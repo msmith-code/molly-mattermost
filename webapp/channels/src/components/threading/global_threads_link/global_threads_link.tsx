@@ -5,7 +5,8 @@ import classNames from 'classnames';
 import React, {useCallback, useEffect} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 import {useSelector, useDispatch} from 'react-redux';
-import {Link, useRouteMatch, useLocation, matchPath} from 'react-router-dom';
+import {Link, useParams} from 'react-router-dom';
+import {useMatch} from 'react-router-dom-v5-compat';
 
 import {getThreadCounts} from 'mattermost-redux/actions/threads';
 import {isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
@@ -37,9 +38,8 @@ const GlobalThreadsLink = () => {
     const dispatch = useDispatch();
     const isFeatureEnabled = useSelector(isCollapsedThreadsEnabled);
 
-    const {url} = useRouteMatch();
-    const {pathname} = useLocation();
-    const inGlobalThreads = matchPath(pathname, {path: '/:team/threads/:threadIdentifier?'}) != null;
+    const {team} = useParams<{team: string}>();
+    const inGlobalThreads = useMatch({path: '/:team/threads/:threadIdentifier?', end: false}) != null;
     const {currentTeamId, currentUserId} = useThreadRouting();
 
     const counts = useSelector(getThreadCountsInCurrentTeam);
@@ -80,7 +80,7 @@ const GlobalThreadsLink = () => {
             >
                 <Link
                     onClick={openThreads}
-                    to={`${url}/threads`}
+                    to={`/${team}/threads`}
                     id='sidebarItem_threads'
                     draggable='false'
                     className={classNames('SidebarLink sidebar-item', {

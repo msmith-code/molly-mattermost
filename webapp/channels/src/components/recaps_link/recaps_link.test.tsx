@@ -1,8 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {createMemoryHistory} from 'history';
 import React from 'react';
-import {MemoryRouter, Route} from 'react-router-dom';
+import {Route} from 'react-router-dom';
 
 import {renderWithContext, screen} from 'tests/react_testing_utils';
 
@@ -34,12 +35,11 @@ const defaultState = {
 
 function renderLink() {
     return renderWithContext(
-        <MemoryRouter initialEntries={['/team1']}>
-            <Route path='/:team'>
-                <RecapsLink/>
-            </Route>
-        </MemoryRouter>,
+        <Route path='/:team'>
+            <RecapsLink/>
+        </Route>,
         defaultState,
+        {history: createMemoryHistory({initialEntries: ['/team1']})},
     );
 }
 

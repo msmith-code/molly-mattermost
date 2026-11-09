@@ -1,8 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {createMemoryHistory} from 'history';
 import React from 'react';
-import {MemoryRouter, Route} from 'react-router-dom';
+import {Route} from 'react-router-dom';
 
 import type {GeneralState} from '@mattermost/types/general';
 import type {DeepPartial} from '@mattermost/types/utilities';
@@ -73,12 +74,11 @@ const baseState: DeepPartial<GlobalState> = {
 // Helper function to render the component with router
 const renderWithRouter = (state: any, initialEntries = ['/team1/channels/town-square']) => {
     return renderWithContext(
-        <MemoryRouter initialEntries={initialEntries}>
-            <Route path='/:team'>
-                <DraftsLink/>
-            </Route>
-        </MemoryRouter>,
+        <Route path='/:team'>
+            <DraftsLink/>
+        </Route>,
         state,
+        {history: createMemoryHistory({initialEntries})},
     );
 };
 

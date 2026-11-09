@@ -3,8 +3,7 @@
 
 import React, {useCallback} from 'react';
 import {useDispatch, useSelector} from 'react-redux';
-import {matchPath} from 'react-router-dom';
-import {useNavigate} from 'react-router-dom-v5-compat';
+import {matchPath, useNavigate} from 'react-router-dom-v5-compat';
 
 import {getPost} from 'mattermost-redux/selectors/entities/posts';
 import {isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
@@ -27,9 +26,12 @@ type LinkParams = {
     teamName: string;
 };
 
-const getTeamAndPostIdFromLink = (link: string) => {
-    const match = matchPath<LinkParams>(link, {path: '/:teamName/pl/:postId'});
-    return match?.params;
+const getTeamAndPostIdFromLink = (link: string): LinkParams | undefined => {
+    const params = matchPath({path: '/:teamName/pl/:postId', end: false}, link)?.params;
+    if (!params?.teamName || !params.postId) {
+        return undefined;
+    }
+    return {teamName: params.teamName, postId: params.postId};
 };
 
 const getElementClassName = (element: EventTarget | null): string => {

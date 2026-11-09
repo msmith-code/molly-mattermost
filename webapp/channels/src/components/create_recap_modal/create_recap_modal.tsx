@@ -4,7 +4,6 @@
 import React, {useState, useCallback, useEffect} from 'react';
 import {useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
-import {useRouteMatch} from 'react-router-dom';
 import {useNavigate} from 'react-router-dom-v5-compat';
 
 import {ChevronLeftIcon, ChevronRightIcon} from '@mattermost/compass-icons/components';
@@ -16,6 +15,7 @@ import {getAgents} from 'mattermost-redux/actions/agents';
 import {createRecap} from 'mattermost-redux/actions/recaps';
 import {getAgents as getAgentsSelector} from 'mattermost-redux/selectors/entities/agents';
 import {getMyChannels, getUnreadChannelIds} from 'mattermost-redux/selectors/entities/channels';
+import {getCurrentRelativeTeamUrl} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
 import {AgentDropdown} from 'components/common/agents';
@@ -37,7 +37,7 @@ const CreateRecapModal = ({onExited}: Props) => {
     const {formatMessage} = useIntl();
     const dispatch = useDispatch();
     const navigate = useNavigate();
-    const {url} = useRouteMatch();
+    const teamUrl = useSelector(getCurrentRelativeTeamUrl);
     const currentUserId = useSelector(getCurrentUserId);
     const myChannels = useSelector(getMyChannels);
     const unreadChannelIds = useSelector(getUnreadChannelIds);
@@ -115,12 +115,12 @@ const CreateRecapModal = ({onExited}: Props) => {
         try {
             await dispatch(createRecap(recapName, selectedChannelIds, selectedBotId));
             onExited();
-            navigate(`${url}/recaps`);
+            navigate(`${teamUrl}/recaps`);
         } catch {
             setError(formatMessage({id: 'recaps.modal.error.createFailed', defaultMessage: 'Failed to create recap. Please try again.'}));
             setIsSubmitting(false);
         }
-    }, [selectedChannelIds, currentUserId, selectedBotId, dispatch, onExited, navigate, url, formatMessage, recapName]);
+    }, [selectedChannelIds, currentUserId, selectedBotId, dispatch, onExited, navigate, teamUrl, formatMessage, recapName]);
 
     const canProceed = () => {
         if (currentStep === 1) {

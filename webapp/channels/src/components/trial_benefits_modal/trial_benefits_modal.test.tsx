@@ -1,24 +1,18 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {createMemoryHistory} from 'history';
 import React from 'react';
 
 import TrialBenefitsModal from 'components/trial_benefits_modal/trial_benefits_modal';
 
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
-const mockLocation = {pathname: '', search: '', hash: ''};
-
 jest.mock('components/admin_console/blockable_link', () => {
     return () => {
         return <div/>;
     };
 });
-
-jest.mock('react-router-dom', () => ({
-    ...jest.requireActual('react-router-dom') as typeof import('react-router-dom'),
-    useLocation: () => mockLocation,
-}));
 
 describe('components/trial_benefits_modal/trial_benefits_modal', () => {
     // required state to mount using the provider
@@ -59,10 +53,6 @@ describe('components/trial_benefits_modal/trial_benefits_modal', () => {
 
     afterAll(() => {
         jest.useRealTimers();
-    });
-
-    beforeEach(() => {
-        mockLocation.pathname = '';
     });
 
     test('should match snapshot', () => {
@@ -188,13 +178,13 @@ describe('components/trial_benefits_modal/trial_benefits_modal', () => {
     test('should show hide the invite people call to action when trial started from system console', () => {
         const cloudState = {...state, entities: {...state.entities, general: {...state.entities.general, license: {Cloud: 'true'}}}};
 
-        mockLocation.pathname = '/admin_console';
         renderWithContext(
             <TrialBenefitsModal
                 {...props}
                 trialJustStarted={true}
             />,
             cloudState,
+            {history: createMemoryHistory({initialEntries: ['/admin_console/billing/subscription']})},
         );
 
         expect(screen.getByText('Your trial has started!')).toBeInTheDocument();

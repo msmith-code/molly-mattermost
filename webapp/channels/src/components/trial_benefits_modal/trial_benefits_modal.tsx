@@ -5,7 +5,7 @@ import moment from 'moment';
 import React, {useCallback, useMemo} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
-import {matchPath, useLocation} from 'react-router-dom';
+import {useMatch} from 'react-router-dom-v5-compat';
 
 import {GenericModal} from '@mattermost/components';
 
@@ -49,8 +49,7 @@ const TrialBenefitsModal = ({
 
     // determine if the modal will be open from admin console so the action button must be close instead of the invite people CTA
     // since console is team/channel agnostic
-    const {pathname} = useLocation();
-    const inAdminConsole = matchPath(pathname, {path: '/admin_console'}) != null;
+    const inAdminConsole = useMatch({path: '/admin_console', end: false}) != null;
 
     const isCloud = license?.Cloud === 'true';
 

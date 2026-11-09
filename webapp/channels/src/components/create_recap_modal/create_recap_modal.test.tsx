@@ -1,6 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {createMemoryHistory} from 'history';
 import React from 'react';
 
 import {getAgents} from 'mattermost-redux/actions/agents';
@@ -15,16 +16,6 @@ jest.mock('mattermost-redux/actions/recaps', () => ({
 
 jest.mock('mattermost-redux/actions/agents', () => ({
     getAgents: jest.fn(() => ({type: 'GET_AGENTS'})),
-}));
-
-jest.mock('react-router-dom', () => ({
-    ...jest.requireActual('react-router-dom'),
-    useHistory: () => ({
-        push: jest.fn(),
-    }),
-    useRouteMatch: () => ({
-        url: '/team/test',
-    }),
 }));
 
 describe('CreateRecapModal', () => {
@@ -348,5 +339,19 @@ describe('CreateRecapModal', () => {
         // OpenAI should still be selected in the header
         expect(screen.getByText('OpenAI')).toBeInTheDocument();
     });
-});
 
+    test('should navigate to the current team recaps page after creating a recap', async () => {
+        const history = createMemoryHistory({initialEntries: ['/test-team/channels/test-channel']});
+        renderWithContext(<CreateRecapModal {...defaultProps}/>, initialState, {history});
+
+        await userEvent.type(screen.getByPlaceholderText('Give your recap a name'), 'Test Recap');
+        await userEvent.click(screen.getByText('Recap all my unreads'));
+        await userEvent.click(screen.getByRole('button', {name: /next/i}));
+        await userEvent.click(screen.getByRole('button', {name: 'Start recap'}));
+
+        await waitFor(() => {
+            expect(history.location.pathname).toBe('/test-team/recaps');
+        });
+        expect(defaultProps.onExited).toHaveBeenCalled();
+    });
+});

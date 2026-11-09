@@ -5,7 +5,8 @@ import classNames from 'classnames';
 import React, {memo, useCallback, useEffect, useMemo, useRef} from 'react';
 import {FormattedMessage} from 'react-intl';
 import {useSelector, useDispatch} from 'react-redux';
-import {NavLink, useRouteMatch} from 'react-router-dom';
+import {NavLink, useParams} from 'react-router-dom';
+import {useMatch} from 'react-router-dom-v5-compat';
 
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
@@ -60,9 +61,9 @@ function DraftsLink() {
 
     const scheduledPostsHasError = useSelector((state: GlobalState) => hasScheduledPostError(state, teamId));
 
-    const {url} = useRouteMatch();
-    const isDraftUrlMatch = useRouteMatch('/:team/drafts');
-    const isScheduledPostUrlMatch = useRouteMatch('/:team/' + SCHEDULED_POST_URL_SUFFIX);
+    const {team} = useParams<{team: string}>();
+    const isDraftUrlMatch = useMatch({path: '/:team/drafts', end: false});
+    const isScheduledPostUrlMatch = useMatch({path: '/:team/' + SCHEDULED_POST_URL_SUFFIX, end: false});
 
     const urlMatches = Boolean(isDraftUrlMatch || isScheduledPostUrlMatch);
 
@@ -120,7 +121,7 @@ function DraftsLink() {
                 id='sidebar-drafts-button'
             >
                 <NavLink
-                    to={`${url}/drafts`}
+                    to={`/${team}/drafts`}
                     id='sidebarItem_drafts'
                     activeClassName='active'
                     draggable='false'

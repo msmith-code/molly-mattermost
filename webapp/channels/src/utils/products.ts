@@ -2,7 +2,8 @@
 // See LICENSE.txt for license information.
 
 import {useSelector} from 'react-redux';
-import {useLocation, matchPath} from 'react-router-dom';
+import {useLocation} from 'react-router-dom';
+import {matchPath} from 'react-router-dom-v5-compat';
 
 import type {Product} from '@mattermost/types/cloud';
 import type {ProductIdentifier, ProductScope} from '@mattermost/types/products';
@@ -25,7 +26,7 @@ export const getCurrentProduct = (
     products: ProductComponent[],
     pathname: string,
 ): ProductComponent | null => {
-    return products?.find(({baseURL}) => matchPath(pathname, {path: baseURL, exact: false, strict: false})) ?? null;
+    return products?.find(({baseURL}) => matchPath({path: baseURL, end: false}, pathname)) ?? null;
 };
 
 export const useProducts = (): ProductComponent[] | undefined => {

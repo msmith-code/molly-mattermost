@@ -5,7 +5,8 @@ import classNames from 'classnames';
 import React from 'react';
 import {defineMessage, FormattedMessage, useIntl} from 'react-intl';
 import {shallowEqual, useSelector} from 'react-redux';
-import {Link, useLocation, matchPath, useRouteMatch} from 'react-router-dom';
+import {Link, useParams} from 'react-router-dom';
+import {useMatch} from 'react-router-dom-v5-compat';
 
 import {AlertOutlineIcon, CreationOutlineIcon} from '@mattermost/compass-icons/components';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -26,14 +27,13 @@ const failedTooltip = defineMessage({
 
 const RecapsLink = () => {
     const {formatMessage} = useIntl();
-    const {url} = useRouteMatch();
-    const {pathname} = useLocation();
+    const {team} = useParams<{team: string}>();
     const currentTeamId = useSelector(getCurrentTeamId);
     const currentUserId = useSelector(getCurrentUserId);
     const {count: unreadCount, hasFailed} = useSelector(getUnreadFinishedRecapsBadge, shallowEqual);
     const enableAIRecaps = useGetFeatureFlagValue('EnableAIRecaps');
 
-    const inRecaps = matchPath(pathname, {path: '/:team/recaps/:recapId?'}) != null;
+    const inRecaps = useMatch({path: '/:team/recaps/:recapId?', end: false}) != null;
 
     if (!currentTeamId || !currentUserId || enableAIRecaps !== 'true') {
         return null;
@@ -52,7 +52,7 @@ const RecapsLink = () => {
                 tabIndex={-1}
             >
                 <Link
-                    to={`${url}/recaps`}
+                    to={`/${team}/recaps`}
                     id='sidebarItem_recaps'
                     draggable='false'
                     className={classNames('SidebarLink sidebar-item', {

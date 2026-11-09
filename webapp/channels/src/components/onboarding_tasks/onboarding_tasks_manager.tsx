@@ -4,7 +4,7 @@
 import React, {useCallback, useMemo} from 'react';
 import {useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
-import {matchPath, useLocation} from 'react-router-dom';
+import {useMatch} from 'react-router-dom-v5-compat';
 
 import {isDesktopApp} from '@mattermost/shared/utils/user_agent';
 
@@ -200,13 +200,12 @@ export const useHandleOnBoardingTaskData = () => {
 
 export const useHandleOnBoardingTaskTrigger = () => {
     const dispatch = useDispatch();
-    const {pathname} = useLocation();
 
     const handleSaveData = useHandleOnBoardingTaskData();
     const currentUserId = useSelector(getCurrentUserId);
     const isGuestUser = useSelector((state: GlobalState) => isCurrentUserGuestUser(state));
-    const inAdminConsole = matchPath(pathname, {path: '/admin_console'}) != null;
-    const inChannels = matchPath(pathname, {path: '/:team/channels/:chanelId'}) != null;
+    const inAdminConsole = useMatch({path: '/admin_console', end: false}) != null;
+    const inChannels = useMatch({path: '/:team/channels/:chanelId', end: false}) != null;
 
     return (taskName: string) => {
         switch (taskName) {
