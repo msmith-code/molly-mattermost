@@ -4,7 +4,7 @@
 import React, {useMemo} from 'react';
 import {defineMessage} from 'react-intl';
 import {useSelector} from 'react-redux';
-import {useParams} from 'react-router-dom';
+import {useParams} from 'react-router-dom-v5-compat';
 
 import LoadingScreen from 'components/loading_screen';
 import SearchResultsHeader from 'components/search_results_header';
@@ -21,7 +21,7 @@ export const RHS_PLUGIN_TITLE = defineMessage({
 });
 
 export default function RhsPluginPopout() {
-    const {pluginId} = useParams<{pluginId: string}>();
+    const {pluginId = ''} = useParams<{pluginId: string}>();
     const pluginDisplayName = useSelector((state: GlobalState) => (pluginId ? state.plugins.plugins[pluginId]?.name : undefined));
     usePopoutTitle(RHS_PLUGIN_TITLE, {pluginDisplayName: pluginDisplayName ?? pluginId});
 

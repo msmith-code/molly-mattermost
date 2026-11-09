@@ -1,8 +1,10 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {createMemoryHistory} from 'history';
 import React from 'react';
-import {MemoryRouter} from 'react-router-dom';
+
+import useGetFeatureFlagValue from 'components/common/hooks/useGetFeatureFlagValue';
 
 import {renderWithContext, waitFor} from 'tests/react_testing_utils';
 
@@ -59,14 +61,17 @@ describe('components/recaps/Recaps', () => {
         mockGetRecaps.mockClear();
         mockMarkRecapsAsViewed.mockClear();
         mockSelectLhsItem.mockClear();
+        jest.mocked(useGetFeatureFlagValue).mockReturnValue('true');
     });
 
+    function renderAt(path: string) {
+        const history = createMemoryHistory({initialEntries: [path]});
+        renderWithContext(<Recaps/>, {}, {history});
+        return history;
+    }
+
     test('selects Recaps in the LHS on mount', async () => {
-        renderWithContext(
-            <MemoryRouter>
-                <Recaps/>
-            </MemoryRouter>,
-        );
+        const history = renderAt('/team/recaps');
 
         expect(mockSelectLhsItem).toHaveBeenCalledWith(LhsItemType.Page, LhsPage.Recaps);
         expect(mockGetRecaps).toHaveBeenCalledWith(0, 60);
@@ -78,5 +83,19 @@ describe('components/recaps/Recaps', () => {
         // markRecapsAsViewed runs asynchronously after getRecaps resolves.
         await waitFor(() => expect(mockMarkRecapsAsViewed).toHaveBeenCalled());
         expect(mockDispatch).toHaveBeenCalledWith({type: 'MARK_RECAPS_VIEWED'});
+        expect(history.location.pathname).toBe('/team/recaps');
+    });
+
+    test('replaces the current entry with / when the feature flag is disabled', async () => {
+        jest.mocked(useGetFeatureFlagValue).mockReturnValue('false');
+
+        const history = renderAt('/team/recaps');
+
+        expect(history.location.pathname).toBe('/');
+        expect(history.length).toBe(1);
+        expect(history.action).toBe('REPLACE');
+        expect(document.querySelector('.recaps-container')).not.toBeInTheDocument();
+
+        await waitFor(() => expect(mockMarkRecapsAsViewed).toHaveBeenCalled());
     });
 });

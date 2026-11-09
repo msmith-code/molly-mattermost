@@ -1,8 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {createMemoryHistory} from 'history';
 import React from 'react';
-import {MemoryRouter, Route} from 'react-router-dom';
 
 import {
     showChannelFiles,
@@ -90,13 +90,9 @@ describe('RhsSearchPopout', () => {
         } : baseState;
 
         return renderWithContext(
-            <MemoryRouter initialEntries={[`/_popout/rhs/test-team/search${search}`]}>
-                <Route
-                    path='/_popout/rhs/:team/search'
-                    component={RhsSearchPopout}
-                />
-            </MemoryRouter>,
+            <RhsSearchPopout/>,
             state,
+            {history: createMemoryHistory({initialEntries: [`/_popout/rhs/test-team/search${search}`]})},
         );
     }
 
@@ -196,13 +192,9 @@ describe('RhsSearchPopout', () => {
         };
 
         renderWithContext(
-            <MemoryRouter initialEntries={['/_popout/rhs/test-team/search?q=test&type=messages&mode=search']}>
-                <Route
-                    path='/_popout/rhs/:team/search'
-                    component={RhsSearchPopout}
-                />
-            </MemoryRouter>,
+            <RhsSearchPopout/>,
             noTeamState,
+            {history: createMemoryHistory({initialEntries: ['/_popout/rhs/test-team/search?q=test&type=messages&mode=search']})},
         );
 
         expect(jest.mocked(updateSearchType)).not.toHaveBeenCalled();

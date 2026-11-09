@@ -3,8 +3,7 @@
 
 import React from 'react';
 import {FormattedMessage, injectIntl, type IntlShape} from 'react-intl';
-import {Route, Switch, Redirect} from 'react-router-dom';
-import type {RouteComponentProps} from 'react-router-dom';
+import {Navigate, Route, Routes} from 'react-router-dom-v5-compat';
 
 import type {Channel} from '@mattermost/types/channels';
 import type {CloudUsage} from '@mattermost/types/cloud';
@@ -37,11 +36,8 @@ export type Props = {
    */
     siteName?: string;
 
-    /*
-   * Object from react-router
-   */
-    match: {
-        url: string;
+    history: {
+        push(path: string): void;
     };
 
     isCloud: boolean;
@@ -56,8 +52,8 @@ type State = {
     wizard: string;
 };
 
-export class CreateTeam extends React.PureComponent<Props & RouteComponentProps, State> {
-    public constructor(props: Props & RouteComponentProps) {
+export class CreateTeam extends React.PureComponent<Props, State> {
+    public constructor(props: Props) {
         super(props);
 
         this.state = {
@@ -86,7 +82,7 @@ export class CreateTeam extends React.PureComponent<Props & RouteComponentProps,
             currentChannel,
             currentTeam,
             customDescriptionText,
-            match,
+            history,
             siteName,
             isCloud,
             isFreeTrial,
@@ -136,35 +132,43 @@ export class CreateTeam extends React.PureComponent<Props & RouteComponentProps,
                                     </div>
                                 </>
                             ) : (
-                                <Switch>
+                                <Routes>
                                     <Route
-                                        path={`${this.props.match.url}/display_name`}
-                                        render={(props) => (
+                                        path='/create_team/display_name'
+                                        element={
                                             <CreateTeamForm
                                                 step='display_name'
                                                 state={this.state}
                                                 updateParent={this.updateParent}
-                                                {...props}
+                                                history={history}
                                             />
-                                        )}
+                                        }
                                     />
 
                                     {
                                         !this.props.useAnonymousURLs &&
                                         <Route
-                                            path={`${this.props.match.url}/team_url`}
-                                            render={(props) => (
+                                            path='/create_team/team_url'
+                                            element={
                                                 <CreateTeamForm
                                                     step='team_url'
                                                     state={this.state}
                                                     updateParent={this.updateParent}
-                                                    {...props}
+                                                    history={history}
                                                 />
-                                            )}
+                                            }
                                         />
                                     }
-                                    <Redirect to={`${match.url}/display_name`}/>
-                                </Switch>
+                                    <Route
+                                        path='*'
+                                        element={
+                                            <Navigate
+                                                to='/create_team/display_name'
+                                                replace={true}
+                                            />
+                                        }
+                                    />
+                                </Routes>
                             )}
                         </div>
                     </div>

@@ -3,8 +3,7 @@
 
 import React from 'react';
 import {FormattedMessage} from 'react-intl';
-import {Route, Switch} from 'react-router-dom';
-import type {RouteComponentProps} from 'react-router-dom';
+import {Route, Routes} from 'react-router-dom-v5-compat';
 
 import {emitUserLoggedOutEvent} from 'actions/global_actions';
 
@@ -16,26 +15,16 @@ import logoImage from 'images/logo.png';
 import Confirm from '../confirm';
 import Setup from '../setup';
 
-type Location = {
-    search: string;
-};
-
 type Props = {
-    location: Location;
-    children?: React.ReactNode;
     mfa: boolean;
     enableMultifactorAuthentication: boolean;
     enforceMultifactorAuthentication: boolean;
-
-    /*
-     * Object from react-router
-     */
-    match: {
-        url: string;
+    history: {
+        push(path: string): void;
     };
 };
 
-export default class MFAController extends React.PureComponent<Props & RouteComponentProps> {
+export default class MFAController extends React.PureComponent<Props> {
     public componentDidMount(): void {
         document.body.classList.add('sticky');
         document.getElementById('root')!.classList.add('container-fluid');
@@ -95,22 +84,16 @@ export default class MFAController extends React.PureComponent<Props & RouteComp
                                     src={logoImage}
                                 />
                                 <div id='mfa'>
-                                    <Switch>
+                                    <Routes>
                                         <Route
-                                            path={`${this.props.match.url}/setup`}
-                                            render={(props) => (
-                                                <Setup
-                                                    {...props}
-                                                />
-                                            )}
+                                            path='/mfa/setup'
+                                            element={<Setup history={this.props.history}/>}
                                         />
                                         <Route
-                                            path={`${this.props.match.url}/confirm`}
-                                            render={() => (
-                                                <Confirm/>
-                                            )}
+                                            path='/mfa/confirm'
+                                            element={<Confirm/>}
                                         />
-                                    </Switch>
+                                    </Routes>
                                 </div>
                             </div>
                         </div>

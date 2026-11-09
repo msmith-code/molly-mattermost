@@ -1,8 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {createMemoryHistory} from 'history';
 import React from 'react';
-import {MemoryRouter, Route} from 'react-router-dom';
+import {Route, Routes} from 'react-router-dom-v5-compat';
 
 import {renderWithContext, screen} from 'tests/react_testing_utils';
 
@@ -29,7 +30,6 @@ jest.mock('plugins/pluggable', () => ({
     ),
 }));
 
-const mockUseParams = jest.spyOn(require('react-router-dom'), 'useParams');
 const pluginId = 'test-plugin';
 const pluggableId = 'pluggable-123';
 const pluginTitle = 'Test Plugin Title';
@@ -63,21 +63,23 @@ const baseState = {
     },
 };
 
+function renderAt(path: string, state: Parameters<typeof renderWithContext>[1]) {
+    return renderWithContext(
+        <Routes>
+            <Route
+                path='/_popout/rhs/:team/plugin/:pluginId'
+                element={<RhsPluginPopout/>}
+            />
+        </Routes>,
+        state,
+        {history: createMemoryHistory({initialEntries: [path]})},
+    );
+}
+
 describe('RhsPluginPopout', () => {
-    beforeEach(() => {
-        mockUseParams.mockReturnValue({pluginId});
-    });
-
     it('should render LoadingScreen when plugin is not found', () => {
-        mockUseParams.mockReturnValue({pluginId: 'non-existent-plugin'});
-
-        renderWithContext(
-            <MemoryRouter initialEntries={['/_popout/rhs/team1/channel1/plugin/non-existent-plugin']}>
-                <Route
-                    path='/_popout/rhs/:team/:identifier/plugin/:pluginId'
-                    component={RhsPluginPopout}
-                />
-            </MemoryRouter>,
+        renderAt(
+            '/_popout/rhs/team1/plugin/non-existent-plugin',
             {
                 ...baseState,
                 plugins: {
@@ -92,13 +94,8 @@ describe('RhsPluginPopout', () => {
     });
 
     it('should render SearchResultsHeader and Pluggable when plugin is found', () => {
-        renderWithContext(
-            <MemoryRouter initialEntries={['/_popout/rhs/team1/channel1/plugin/test-plugin']}>
-                <Route
-                    path='/_popout/rhs/:team/:identifier/plugin/:pluginId'
-                    component={RhsPluginPopout}
-                />
-            </MemoryRouter>,
+        renderAt(
+            '/_popout/rhs/team1/plugin/test-plugin',
             baseState,
         );
 
@@ -113,15 +110,8 @@ describe('RhsPluginPopout', () => {
     });
 
     it('should handle empty title when plugin component has no title', () => {
-        mockUseParams.mockReturnValue({pluginId});
-
-        renderWithContext(
-            <MemoryRouter initialEntries={['/_popout/rhs/team1/channel1/plugin/test-plugin']}>
-                <Route
-                    path='/_popout/rhs/:team/:identifier/plugin/:pluginId'
-                    component={RhsPluginPopout}
-                />
-            </MemoryRouter>,
+        renderAt(
+            '/_popout/rhs/team1/plugin/test-plugin',
             {
                 ...baseState,
                 plugins: {

@@ -13,9 +13,6 @@ describe('component/create_team', () => {
         currentChannel: {},
         currentTeam: {},
         customDescriptionText: '',
-        match: {
-            url: '',
-        },
         siteName: '',
         isCloud: false,
         isFreeTrial: false,
@@ -24,15 +21,25 @@ describe('component/create_team', () => {
                 active: -1,
             },
         },
-        history: jest.fn(),
-        location: jest.fn(),
         intl: {formatMessage: jest.fn()},
     } as any;
 
-    test('should match snapshot default', () => {
-        const {container} = renderWithContext(
-            <CreateTeam {...baseProps}/>,
+    function renderAt(path: string, props = baseProps) {
+        const history = createMemoryHistory({initialEntries: [path]});
+        const result = renderWithContext(
+            <CreateTeam
+                {...props}
+                history={history}
+            />,
+            {},
+            {history},
         );
+
+        return {...result, history};
+    }
+
+    test('should match snapshot default', () => {
+        const {container} = renderAt('/create_team/display_name');
 
         expect(container).toMatchSnapshot();
     });
@@ -49,42 +56,49 @@ describe('component/create_team', () => {
             },
         };
 
-        renderWithContext(
-            <CreateTeam {...props}/>,
-        );
+        renderAt('/create_team', props);
 
         expect(screen.getByText('Professional feature')).toBeInTheDocument();
         expect(screen.getByText('Your workspace plan has reached the limit on the number of teams. Create unlimited teams with a free 30-day trial. Contact your System Administrator.')).toBeInTheDocument();
     });
 
+    test('should render display_name step at /create_team/display_name', () => {
+        const {history} = renderAt('/create_team/display_name');
+
+        expect(history.location.pathname).toBe('/create_team/display_name');
+        expect(screen.getByText('Team Name')).toBeInTheDocument();
+    });
+
+    test('should replace unknown create_team paths with display_name', () => {
+        const {history} = renderAt('/create_team');
+
+        expect(history.location.pathname).toBe('/create_team/display_name');
+        expect(history.length).toBe(1);
+        expect(history.action).toBe('REPLACE');
+        expect(screen.getByText('Team Name')).toBeInTheDocument();
+    });
+
     test('should not render team_url route when UseAnonymousURLs is true', () => {
-        const history = createMemoryHistory({
-            initialEntries: ['/create_team/team_url'],
-        });
         const props = {
             ...baseProps,
-            match: {url: '/create_team'},
             useAnonymousURLs: true,
         };
 
-        renderWithContext(<CreateTeam {...props}/>, {}, {history});
+        const {history} = renderAt('/create_team/team_url', props);
 
         // With UseAnonymousURLs=true the team_url route is not registered,
         // so navigating to it should redirect to display_name
         expect(history.location.pathname).toBe('/create_team/display_name');
+        expect(history.length).toBe(1);
     });
 
     test('should render team_url route when UseAnonymousURLs is false', () => {
-        const history = createMemoryHistory({
-            initialEntries: ['/create_team/team_url'],
-        });
         const props = {
             ...baseProps,
-            match: {url: '/create_team'},
             useAnonymousURLs: false,
         };
 
-        renderWithContext(<CreateTeam {...props}/>, {}, {history});
+        const {history} = renderAt('/create_team/team_url', props);
 
         // With UseAnonymousURLs=false the team_url route is available
         expect(history.location.pathname).toBe('/create_team/team_url');

@@ -1,8 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {createMemoryHistory} from 'history';
 import React from 'react';
-import {Redirect} from 'react-router-dom';
 
 import type {UserProfile} from '@mattermost/types/users';
 
@@ -13,14 +13,6 @@ import LoggedIn from 'components/logged_in/logged_in';
 import type {Props} from 'components/logged_in/logged_in';
 
 import {fireEvent, renderWithContext, screen} from 'tests/react_testing_utils';
-
-jest.mock('react-router-dom', () => {
-    const actual = jest.requireActual('react-router-dom');
-    return {
-        ...actual,
-        Redirect: jest.fn(() => null),
-    };
-});
 
 jest.mock('actions/websocket_actions', () => ({
     initialize: jest.fn(),
@@ -37,10 +29,6 @@ describe('components/logged_in/LoggedIn', () => {
     afterAll(() => {
         global.fetch = originalFetch;
     });
-    afterEach(() => {
-        (Redirect as unknown as jest.Mock).mockClear();
-    });
-
     const children = <span>{'Test'}</span>;
     const baseProps: Props = {
         currentUser: {} as UserProfile,
@@ -77,12 +65,13 @@ describe('components/logged_in/LoggedIn', () => {
             mfaRequired: true,
         };
 
-        renderWithContext(<LoggedIn {...props}>{children}</LoggedIn>);
+        const history = createMemoryHistory({initialEntries: ['/']});
+        renderWithContext(<LoggedIn {...props}>{children}</LoggedIn>, {}, {history});
 
-        expect(Redirect).toHaveBeenCalledWith(
-            expect.objectContaining({to: '/mfa/setup'}),
-            {},
-        );
+        expect(history.location.pathname).toBe('/mfa/setup');
+        expect(history.length).toBe(1);
+        expect(history.action).toBe('REPLACE');
+        expect(screen.queryByText('Test')).not.toBeInTheDocument();
     });
 
     it('should render children when mfa required and already on /mfa/setup', () => {
@@ -122,12 +111,14 @@ describe('components/logged_in/LoggedIn', () => {
             showTermsOfService: true,
         };
 
-        renderWithContext(<LoggedIn {...props}>{children}</LoggedIn>);
+        const history = createMemoryHistory({initialEntries: ['/']});
+        renderWithContext(<LoggedIn {...props}>{children}</LoggedIn>, {}, {history});
 
-        expect(Redirect).toHaveBeenCalledWith(
-            expect.objectContaining({to: '/terms_of_service?redirect_to=%2F'}),
-            {},
-        );
+        expect(history.location.pathname).toBe('/terms_of_service');
+        expect(history.location.search).toBe('?redirect_to=%2F');
+        expect(history.length).toBe(1);
+        expect(history.action).toBe('REPLACE');
+        expect(screen.queryByText('Test')).not.toBeInTheDocument();
     });
 
     it('should render children when mfa is not required and terms of service required and on /terms_of_service', () => {

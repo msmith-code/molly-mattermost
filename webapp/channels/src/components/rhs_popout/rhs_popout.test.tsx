@@ -1,15 +1,16 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {createMemoryHistory} from 'history';
 import React from 'react';
-import {MemoryRouter, Route} from 'react-router-dom';
+import {Route} from 'react-router-dom';
 
 import {fetchChannelsAndMembers, getChannelMembers, selectChannel} from 'mattermost-redux/actions/channels';
 import {selectTeam} from 'mattermost-redux/actions/teams';
 
 import {useTeamByName} from 'components/common/hooks/use_team';
 
-import {renderWithContext, screen, waitFor} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, waitFor} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import RhsPopout from './rhs_popout';
@@ -69,15 +70,17 @@ describe('RhsPopout', () => {
     });
 
     function renderPopout(path: string, state = baseState) {
-        return renderWithContext(
-            <MemoryRouter initialEntries={[path]}>
-                <Route
-                    path='/_popout/rhs/:team'
-                    component={RhsPopout}
-                />
-            </MemoryRouter>,
+        const history = createMemoryHistory({initialEntries: [path]});
+        const result = renderWithContext(
+            <Route
+                path='/_popout/rhs/:team'
+                component={RhsPopout}
+            />,
             state,
+            {history},
         );
+
+        return {...result, history};
     }
 
     it('should dispatch selectTeam and fetchChannelsAndMembers when team is available', async () => {
@@ -115,6 +118,25 @@ describe('RhsPopout', () => {
     it('should render RhsPluginPopout for plugin route', () => {
         renderPopout('/_popout/rhs/team1/plugin/test-plugin');
         expect(screen.getByTestId('rhs-plugin-popout')).toBeInTheDocument();
+        expect(screen.queryByTestId('rhs-search-popout')).not.toBeInTheDocument();
+    });
+
+    it('should render neither child for an unknown rhs popout path', () => {
+        renderPopout('/_popout/rhs/team1/unknown');
+        expect(screen.queryByTestId('rhs-search-popout')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('rhs-plugin-popout')).not.toBeInTheDocument();
+    });
+
+    it('should switch children when the shared history navigates', () => {
+        const {history} = renderPopout('/_popout/rhs/team1/search?q=test');
+        expect(screen.getByTestId('rhs-search-popout')).toBeInTheDocument();
+
+        act(() => {
+            history.push('/_popout/rhs/team1/plugin/test-plugin');
+        });
+
+        expect(screen.getByTestId('rhs-plugin-popout')).toBeInTheDocument();
+        expect(screen.queryByTestId('rhs-search-popout')).not.toBeInTheDocument();
     });
 
     it('should not dispatch channel actions when no channel in query params', async () => {

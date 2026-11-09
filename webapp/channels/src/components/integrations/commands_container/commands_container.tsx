@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {Route, Switch, Redirect} from 'react-router-dom';
+import {Navigate, Route, Routes} from 'react-router-dom-v5-compat';
 
 import type {Command} from '@mattermost/types/integrations';
 import type {Team} from '@mattermost/types/teams';
@@ -15,30 +15,6 @@ import AddCommand from 'components/integrations/add_command';
 import ConfirmIntegration from 'components/integrations/confirm_integration';
 import EditCommand from 'components/integrations/edit_command';
 import InstalledCommands from 'components/integrations/installed_commands';
-
-interface IProps {
-    component: any;
-    extraProps: {
-        loading: boolean;
-        commands: Command[];
-        users?: RelationOneToOne<UserProfile, UserProfile>;
-        team?: Team;
-        user?: UserProfile;
-    };
-    path: string;
-}
-
-const CommandRoute = ({component: Component, extraProps, ...rest}: IProps) => (
-    <Route
-        {...rest}
-        render={(props) => (
-            <Component
-                {...extraProps}
-                {...props}
-            />
-        )}
-    />
-);
 
 type Props = {
 
@@ -67,6 +43,10 @@ type Props = {
      */
     match: {
         url: string;
+    };
+
+    location: {
+        search: string;
     };
 
     actions: {
@@ -104,42 +84,48 @@ export default class CommandsContainer extends React.PureComponent<Props, State>
     }
 
     render() {
+        const baseUrl = this.props.match.url.replace(/\/$/, '');
         const extraProps = {
             loading: this.state.loading,
             commands: this.props.commands || [],
             users: this.props.users,
             team: this.props.team,
             user: this.props.user,
+            location: this.props.location,
         };
+        const renderCommandComponent = (Component: React.ComponentType<any>) => (
+            <Component {...extraProps}/>
+        );
+
         return (
             <div>
-                <Switch>
+                <Routes>
                     <Route
-                        exact={true}
-                        path={`${this.props.match.url}/`}
-                        render={() => (<Redirect to={`${this.props.match.url}/installed`}/>)}
+                        path={baseUrl}
+                        element={
+                            <Navigate
+                                to={`${baseUrl}/installed`}
+                                replace={true}
+                            />
+                        }
                     />
-                    <CommandRoute
-                        extraProps={extraProps}
-                        path={`${this.props.match.url}/installed`}
-                        component={InstalledCommands}
+                    <Route
+                        path={`${baseUrl}/installed`}
+                        element={renderCommandComponent(InstalledCommands)}
                     />
-                    <CommandRoute
-                        extraProps={extraProps}
-                        path={`${this.props.match.url}/add`}
-                        component={AddCommand}
+                    <Route
+                        path={`${baseUrl}/add`}
+                        element={renderCommandComponent(AddCommand)}
                     />
-                    <CommandRoute
-                        extraProps={extraProps}
-                        path={`${this.props.match.url}/edit`}
-                        component={EditCommand}
+                    <Route
+                        path={`${baseUrl}/edit`}
+                        element={renderCommandComponent(EditCommand)}
                     />
-                    <CommandRoute
-                        extraProps={extraProps}
-                        path={`${this.props.match.url}/confirm`}
-                        component={ConfirmIntegration}
+                    <Route
+                        path={`${baseUrl}/confirm`}
+                        element={renderCommandComponent(ConfirmIntegration)}
                     />
-                </Switch>
+                </Routes>
             </div>
         );
     }

@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {Route, Switch} from 'react-router-dom';
+import {Route, Routes} from 'react-router-dom-v5-compat';
 
 import type {AuthChangeResponse} from '@mattermost/types/users';
 
@@ -33,9 +33,6 @@ export type Props = {
     siteName?: string;
     ldapLoginFieldName?: string;
     passwordConfig?: PasswordConfig;
-    match: {
-        url: string;
-    };
     actions: {
         switchLdapToEmail: (ldapPassword: string, email: string, emailPassword: string, mfaCode?: string) => Promise<ActionResult<AuthChangeResponse>>;
     };
@@ -58,49 +55,49 @@ export default class ClaimController extends React.PureComponent<Props> {
                             src={logoImage}
                         />
                         <div id='claim'>
-                            <Switch>
+                            <Routes>
                                 <Route
-                                    path={`${this.props.match.url}/oauth_to_email`}
-                                    render={() => (
+                                    path='/claim/oauth_to_email'
+                                    element={
                                         <OAuthToEmail
                                             currentType={currentType || ''}
                                             email={email || ''}
                                             siteName={this.props.siteName}
                                             passwordConfig={this.props.passwordConfig}
                                         />
-                                    )}
+                                    }
                                 />
                                 <Route
-                                    path={`${this.props.match.url}/email_to_oauth`}
-                                    render={() => (
+                                    path='/claim/email_to_oauth'
+                                    element={
                                         <EmailToOAuth
                                             newType={newType || ''}
                                             email={email || ''}
                                             siteName={this.props.siteName}
                                         />
-                                    )}
+                                    }
                                 />
                                 <Route
-                                    path={`${this.props.match.url}/ldap_to_email`}
-                                    render={() => (
+                                    path='/claim/ldap_to_email'
+                                    element={
                                         <LDAPToEmail
                                             email={email}
                                             passwordConfig={this.props.passwordConfig}
                                             switchLdapToEmail={this.props.actions.switchLdapToEmail}
                                         />
-                                    )}
+                                    }
                                 />
                                 <Route
-                                    path={`${this.props.match.url}/email_to_ldap`}
-                                    render={() => (
+                                    path='/claim/email_to_ldap'
+                                    element={
                                         <EmailToLDAP
                                             email={email}
                                             siteName={this.props.siteName}
                                             ldapLoginFieldName={this.props.ldapLoginFieldName}
                                         />
-                                    )}
+                                    }
                                 />
-                            </Switch>
+                            </Routes>
                         </div>
                     </div>
                 </div>
