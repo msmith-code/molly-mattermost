@@ -7,8 +7,8 @@ import React, {useState, useEffect, useRef, useCallback, useMemo} from 'react';
 import type {FormEvent} from 'react';
 import {useIntl} from 'react-intl';
 import {useSelector, useDispatch} from 'react-redux';
-import {Link, useLocation, Route} from 'react-router-dom';
-import {useNavigate} from 'react-router-dom-v5-compat';
+import {Link, useLocation} from 'react-router-dom';
+import {Route, Routes, useNavigate} from 'react-router-dom-v5-compat';
 
 import {isDesktopApp} from '@mattermost/shared/utils/user_agent';
 import type {Team} from '@mattermost/types/teams';
@@ -918,15 +918,17 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
         // Handle redirect before checking configs. This is to support the Pre-Authentication header flow.
         if (desktopLoginLink || searchParam.get('server_token')) {
             return (
-                <Route
-                    path={'/login/desktop'}
-                    render={() => (
-                        <DesktopAuthToken
-                            href={desktopLoginLink}
-                            onLogin={postSubmit}
-                        />
-                    )}
-                />
+                <Routes>
+                    <Route
+                        path='/login/desktop/*'
+                        element={
+                            <DesktopAuthToken
+                                href={desktopLoginLink}
+                                onLogin={postSubmit}
+                            />
+                        }
+                    />
+                </Routes>
             );
         }
 

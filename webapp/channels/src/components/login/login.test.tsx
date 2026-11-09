@@ -37,6 +37,8 @@ jest.mock('@mattermost/shared/utils/user_agent', () => ({
     isDesktopApp: jest.fn(),
 }));
 
+jest.mock('components/desktop_auth_token', () => () => <div>{'Desktop auth token'}</div>);
+
 describe('components/login/Login', () => {
     const baseState = {
         entities: {
@@ -764,5 +766,25 @@ describe('components/login/Login', () => {
             // Password field should be hidden
             expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
         });
+    });
+
+    it('should render the desktop auth token flow on /login/desktop when a server token is present', () => {
+        renderWithContext(
+            <Login/>,
+            baseState,
+            {history: createMemoryHistory({initialEntries: ['/login/desktop?server_token=token']})},
+        );
+
+        expect(screen.getByText('Desktop auth token')).toBeInTheDocument();
+    });
+
+    it('should not render the desktop auth token flow outside /login/desktop', () => {
+        renderWithContext(
+            <Login/>,
+            baseState,
+            {history: createMemoryHistory({initialEntries: ['/login?server_token=token']})},
+        );
+
+        expect(screen.queryByText('Desktop auth token')).not.toBeInTheDocument();
     });
 });

@@ -6,8 +6,8 @@ import throttle from 'lodash/throttle';
 import React, {useState, useEffect, useRef, useCallback} from 'react';
 import {useIntl} from 'react-intl';
 import {useSelector, useDispatch} from 'react-redux';
-import {useLocation, Route} from 'react-router-dom';
-import {useNavigate} from 'react-router-dom-v5-compat';
+import {useLocation} from 'react-router-dom';
+import {Route, Routes, useNavigate} from 'react-router-dom-v5-compat';
 
 import {isDesktopApp} from '@mattermost/shared/utils/user_agent';
 import type {ServerError} from '@mattermost/types/errors';
@@ -629,15 +629,17 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
 
         if (desktopLoginLink) {
             return (
-                <Route
-                    path={'/signup_user_complete/desktop'}
-                    render={() => (
-                        <DesktopAuthToken
-                            href={desktopLoginLink}
-                            onLogin={postSignupSuccess}
-                        />
-                    )}
-                />
+                <Routes>
+                    <Route
+                        path='/signup_user_complete/desktop/*'
+                        element={
+                            <DesktopAuthToken
+                                href={desktopLoginLink}
+                                onLogin={postSignupSuccess}
+                            />
+                        }
+                    />
+                </Routes>
             );
         }
 
