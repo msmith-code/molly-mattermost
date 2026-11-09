@@ -7,7 +7,6 @@ import {DragDropContext, Droppable} from 'react-beautiful-dnd';
 import type {DroppableProvided, DropResult} from 'react-beautiful-dnd';
 import {injectIntl, FormattedMessage} from 'react-intl';
 import type {WrappedComponentProps} from 'react-intl';
-import type {RouteComponentProps} from 'react-router-dom';
 
 import type {Team} from '@mattermost/types/teams';
 
@@ -28,7 +27,7 @@ import * as Utils from 'utils/utils';
 import type {PropsFromRedux} from './index';
 
 export interface Props extends PropsFromRedux, WrappedComponentProps {
-    location: RouteComponentProps['location'];
+    pathname: string;
 }
 
 type State = {
@@ -190,7 +189,7 @@ export class TeamSidebar extends React.PureComponent<Props, State> {
         const plugins = [];
         const sortedTeams = filterAndSortTeamsByDisplayName(this.props.myTeams, this.props.locale, this.props.userTeamsOrderPreference);
 
-        const currentProduct = getCurrentProduct(this.props.products, this.props.location.pathname);
+        const currentProduct = getCurrentProduct(this.props.products, this.props.pathname);
         if (currentProduct && !currentProduct.showTeamSidebar) {
             return null;
         }

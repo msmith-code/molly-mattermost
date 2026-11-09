@@ -1,9 +1,10 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import React from 'react';
 import {connect} from 'react-redux';
 import type {ConnectedProps} from 'react-redux';
-import {withRouter} from 'react-router-dom';
+import {useLocation} from 'react-router-dom';
 import {bindActionCreators} from 'redux';
 import type {Dispatch} from 'redux';
 
@@ -70,4 +71,10 @@ const connector = connect(mapStateToProps, mapDispatchToProps);
 
 export type PropsFromRedux = ConnectedProps<typeof connector>;
 
-export default withRouter(connector(TeamSidebar));
+const ConnectedTeamSidebar = connector(TeamSidebar);
+
+export default function TeamSidebarWithPathname() {
+    const {pathname} = useLocation();
+
+    return <ConnectedTeamSidebar pathname={pathname}/>;
+}

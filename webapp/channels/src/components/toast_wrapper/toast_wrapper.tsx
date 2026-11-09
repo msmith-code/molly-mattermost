@@ -4,7 +4,6 @@
 import React from 'react';
 import {FormattedMessage, injectIntl} from 'react-intl';
 import type {IntlShape, WrappedComponentProps} from 'react-intl';
-import type {RouteComponentProps} from 'react-router-dom';
 
 import {Preferences} from 'mattermost-redux/constants';
 import {getNewMessagesIndex} from 'mattermost-redux/utils/post_list';
@@ -30,7 +29,10 @@ const TOAST_REL_RANGES = [
     RelativeRanges.TODAY_YESTERDAY,
 ];
 
-export type Props = WrappedComponentProps & RouteComponentProps<{team: string; path?: string; identifier?: string}> & {
+export type Props = WrappedComponentProps & {
+    teamName: string;
+    channelPath?: string;
+    channelIdentifier?: string;
     channelMarkedAsUnread?: boolean;
     postListIds: string[];
     latestPostTimeStamp?: number;
@@ -340,16 +342,16 @@ export class ToastWrapperClass extends React.PureComponent<Props, State> {
     };
 
     changeUrlToRemountChannelView = () => {
-        const {match} = this.props;
+        const {teamName, channelPath, channelIdentifier} = this.props;
 
-        if (isChannelPopoutWindow() && match.params.path && match.params.identifier) {
-            getHistory().replace(`/_popout/channel/${match.params.team}/${match.params.path}/${match.params.identifier}`);
+        if (isChannelPopoutWindow() && channelPath && channelIdentifier) {
+            getHistory().replace(`/_popout/channel/${teamName}/${channelPath}/${channelIdentifier}`);
             return;
         }
 
         // Inorder of mount the channel view we are redirecting to /team url to load the channel again
         // Todo: Can be changed to dispatch if we put focussedPostId in redux state.
-        getHistory().replace(`/${match.params.team}`);
+        getHistory().replace(`/${teamName}`);
     };
 
     scrollToNewMessage = () => {

@@ -1,9 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import React from 'react';
 import {connect} from 'react-redux';
-import {withRouter} from 'react-router-dom';
-import type {RouteComponentProps} from 'react-router-dom';
+import {useParams} from 'react-router-dom';
 
 import type {Channel} from '@mattermost/types/channels';
 import type {Team, TeamMembership} from '@mattermost/types/teams';
@@ -51,12 +51,21 @@ type RouteViewParams = {
     postid?: string;
 };
 
-type Props = {channelId: string} & RouteComponentProps<RouteViewParams>;
+type OwnProps = {
+    channelId: string;
+    teamName?: string;
+    channelIdentifier?: string;
+    permalinkPostId?: string;
+};
 
 function makeMapStateToProps() {
-    return function mapStateToProps(state: GlobalState, ownProps: Props) {
-        const params = ownProps.match?.params;
-        const team = getTeamByName(state, params?.team || '');
+    return function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
+        const params: RouteViewParams = {
+            team: ownProps.teamName,
+            identifier: ownProps.channelIdentifier,
+            postid: ownProps.permalinkPostId,
+        };
+        const team = getTeamByName(state, params.team || '');
         let teammate;
 
         const channel = getChannel(state, ownProps.channelId);
@@ -69,7 +78,7 @@ function makeMapStateToProps() {
         }
 
         const teamMemberships = getTeamMemberships(state);
-        const channelLoading = isChannelLoading(params!, channel, team, teammate, teamMemberships);
+        const channelLoading = isChannelLoading(params, channel, team, teammate, teamMemberships);
         const unreadScrollPosition = getUnreadScrollPositionPreference(state);
         return {
             unreadScrollPosition,
@@ -79,4 +88,22 @@ function makeMapStateToProps() {
     };
 }
 
-export default withRouter(connect(makeMapStateToProps)(PostView));
+const ConnectedPostView = connect(makeMapStateToProps)(PostView);
+
+type Props = {
+    channelId: string;
+    focusedPostId?: string;
+};
+
+export default function PostViewWithRouteParams(props: Props) {
+    const {team, identifier, postid} = useParams<RouteViewParams>();
+
+    return (
+        <ConnectedPostView
+            {...props}
+            teamName={team}
+            channelIdentifier={identifier}
+            permalinkPostId={postid}
+        />
+    );
+}

@@ -4,7 +4,7 @@
 import React from 'react';
 import {Modal} from 'react-bootstrap';
 import {FormattedMessage, useIntl} from 'react-intl';
-import {matchPath} from 'react-router-dom';
+import {matchPath} from 'react-router-dom-v5-compat';
 
 import {Button} from '@mattermost/shared/components/button';
 import * as UserAgent from '@mattermost/shared/utils/user_agent';
@@ -27,9 +27,7 @@ type Props = {
     actions: {
         deleteAndRemovePost: (post: Post) => Promise<ActionResult<boolean>>;
     };
-    location: {
-        pathname: string;
-    };
+    pathname: string;
 };
 
 type State = {
@@ -58,22 +56,18 @@ export default class DeletePostModal extends React.PureComponent<Props, State> {
 
         const result = await actions.deleteAndRemovePost(post);
 
-        const matchUrlForDMGM = matchPath<{postid: string}>(this.props.location.pathname, {
-            path: urlFormatForDMGMPermalink,
-        });
+        const matchUrlForDMGM = matchPath({path: urlFormatForDMGMPermalink, end: false}, this.props.pathname);
 
-        const matchUrlForChannel = matchPath<{postid: string}>(this.props.location.pathname, {
-            path: urlFormatForChannelPermalink,
-        });
+        const matchUrlForChannel = matchPath({path: urlFormatForChannelPermalink, end: false}, this.props.pathname);
 
         if (matchUrlForDMGM) {
-            permalinkPostId = matchUrlForDMGM.params.postid;
+            permalinkPostId = matchUrlForDMGM.params.postid ?? '';
         } else if (matchUrlForChannel) {
-            permalinkPostId = matchUrlForChannel.params.postid;
+            permalinkPostId = matchUrlForChannel.params.postid ?? '';
         }
 
         if (permalinkPostId === post.id) {
-            const channelUrl = this.props.location.pathname.split('/').slice(0, -1).join('/');
+            const channelUrl = this.props.pathname.split('/').slice(0, -1).join('/');
             getHistory().replace(channelUrl);
         }
 

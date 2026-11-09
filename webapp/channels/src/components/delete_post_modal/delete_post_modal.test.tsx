@@ -1,14 +1,22 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {createMemoryHistory} from 'history';
 import React from 'react';
 
 import type {PostType, PostMetadata} from '@mattermost/types/posts';
 
+import {deleteAndRemovePost} from 'actions/post_actions';
+
+import ConnectedDeletePostModal from 'components/delete_post_modal';
 import DeletePostModal from 'components/delete_post_modal/delete_post_modal';
 
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 import {getHistory} from 'utils/browser_history';
+
+jest.mock('actions/post_actions', () => ({
+    deleteAndRemovePost: jest.fn(() => () => Promise.resolve({data: true})),
+}));
 
 describe('components/delete_post_modal', () => {
     const post = {
@@ -42,9 +50,7 @@ describe('components/delete_post_modal', () => {
         onExited: jest.fn(),
         channelName: 'channel_name',
         teamName: 'team_name',
-        location: {
-            pathname: '',
-        },
+        pathname: '',
     };
 
     test('should match snapshot for delete_post_modal with 0 comments', () => {
@@ -135,9 +141,7 @@ describe('components/delete_post_modal', () => {
             actions: {
                 deleteAndRemovePost,
             },
-            location: {
-                pathname: '/teamname/messages/@username',
-            },
+            pathname: '/teamname/messages/@username',
         };
         renderWithContext(
             <DeletePostModal {...props}/>,
@@ -167,9 +171,7 @@ describe('components/delete_post_modal', () => {
             actions: {
                 deleteAndRemovePost,
             },
-            location: {
-                pathname: '/teamname/messages/@username/123',
-            },
+            pathname: '/teamname/messages/@username/123',
         };
 
         renderWithContext(
@@ -192,9 +194,7 @@ describe('components/delete_post_modal', () => {
             actions: {
                 deleteAndRemovePost,
             },
-            location: {
-                pathname: '/teamname/channels/channelName/123',
-            },
+            pathname: '/teamname/channels/channelName/123',
         };
 
         renderWithContext(
@@ -242,5 +242,24 @@ describe('components/delete_post_modal', () => {
 
         expect(screen.getByText('Shared Channel')).toBeInTheDocument();
         expect(screen.getByText(/This message originated from a shared channel/)).toBeInTheDocument();
+    });
+
+    test('should read the pathname from the router when rendered through the index', async () => {
+        renderWithContext(
+            <ConnectedDeletePostModal
+                post={post}
+                isRHS={false}
+                onExited={jest.fn()}
+            />,
+            {},
+            {history: createMemoryHistory({initialEntries: ['/teamname/channels/channelName/123']})},
+        );
+
+        await userEvent.click(screen.getByRole('button', {name: 'Delete'}));
+
+        await waitFor(() => {
+            expect(deleteAndRemovePost).toHaveBeenCalledWith(post);
+        });
+        expect(getHistory().replace).toHaveBeenCalledWith('/teamname/channels/channelName');
     });
 });

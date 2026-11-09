@@ -1,9 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import React from 'react';
 import {connect} from 'react-redux';
-import {withRouter} from 'react-router-dom';
-import type {RouteComponentProps} from 'react-router-dom';
+import {useLocation} from 'react-router-dom';
 import {bindActionCreators} from 'redux';
 import type {Dispatch} from 'redux';
 
@@ -28,12 +28,16 @@ import type {GlobalState} from 'types/store';
 
 import SidebarRight from './sidebar_right';
 
-function mapStateToProps(state: GlobalState, props: RouteComponentProps) {
+type OwnProps = {
+    pathname: string;
+};
+
+function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
     const rhsState = getRhsState(state);
     const channel = getCurrentChannel(state);
     const team = getCurrentTeam(state);
     const teamId = team?.id ?? '';
-    const productId = selectCurrentProductId(state, props.location.pathname);
+    const productId = selectCurrentProductId(state, ownProps.pathname);
 
     const selectedPostId = getSelectedPostId(state);
     const selectedPostCardId = getSelectedPostCardId(state);
@@ -78,4 +82,10 @@ function mapDispatchToProps(dispatch: Dispatch) {
     };
 }
 
-export default withRouter(connect(mapStateToProps, mapDispatchToProps)(SidebarRight));
+const ConnectedSidebarRight = connect(mapStateToProps, mapDispatchToProps)(SidebarRight);
+
+export default function SidebarRightWithPathname() {
+    const {pathname} = useLocation();
+
+    return <ConnectedSidebarRight pathname={pathname}/>;
+}

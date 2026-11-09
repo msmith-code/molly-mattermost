@@ -55,11 +55,7 @@ describe('components/ToastWrapper', () => {
         actions: {
             updateToastStatus: jest.fn(),
         },
-        match: {
-            params: {
-                team: 'team',
-            },
-        } as unknown as Props['match'],
+        teamName: 'team',
     } as unknown as Props;
 
     describe('unread count logic', () => {

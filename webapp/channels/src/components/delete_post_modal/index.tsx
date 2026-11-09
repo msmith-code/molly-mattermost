@@ -1,8 +1,10 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import React from 'react';
+import type {ComponentProps} from 'react';
 import {connect} from 'react-redux';
-import {withRouter} from 'react-router-dom';
+import {useLocation} from 'react-router-dom';
 import {bindActionCreators} from 'redux';
 import type {Dispatch} from 'redux';
 
@@ -26,9 +28,7 @@ type Props = {
     actions: {
         deleteAndRemovePost: (post: Post) => Promise<{data: boolean}>;
     };
-    location: {
-        pathname: string;
-    };
+    pathname: string;
 };
 
 function makeMapStateToProps() {
@@ -51,4 +51,15 @@ function mapDispatchToProps(dispatch: Dispatch) {
     };
 }
 
-export default withRouter(connect<any, any, any>(makeMapStateToProps, mapDispatchToProps)(DeletePostModal));
+const ConnectedDeletePostModal = connect<any, any, any>(makeMapStateToProps, mapDispatchToProps)(DeletePostModal);
+
+export default function DeletePostModalWithPathname(props: ComponentProps<typeof ConnectedDeletePostModal>) {
+    const {pathname} = useLocation();
+
+    return (
+        <ConnectedDeletePostModal
+            {...props}
+            pathname={pathname}
+        />
+    );
+}

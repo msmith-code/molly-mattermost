@@ -1,8 +1,10 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import React from 'react';
+import type {ComponentProps} from 'react';
 import {connect} from 'react-redux';
-import {withRouter} from 'react-router-dom';
+import {useParams} from 'react-router-dom';
 import {bindActionCreators} from 'redux';
 import type {Dispatch} from 'redux';
 
@@ -118,4 +120,23 @@ function mapDispatchToProps(dispatch: Dispatch) {
     };
 }
 
-export default withRouter(connect(makeMapStateToProps, mapDispatchToProps)(ToastWrapper));
+const ConnectedToastWrapper = connect(makeMapStateToProps, mapDispatchToProps)(ToastWrapper);
+
+type RouteParams = {
+    team: string;
+    path?: string;
+    identifier?: string;
+};
+
+export default function ToastWrapperWithRouteParams(props: Omit<ComponentProps<typeof ConnectedToastWrapper>, 'teamName' | 'channelPath' | 'channelIdentifier'>) {
+    const {team, path, identifier} = useParams<RouteParams>();
+
+    return (
+        <ConnectedToastWrapper
+            {...props}
+            teamName={team}
+            channelPath={path}
+            channelIdentifier={identifier}
+        />
+    );
+}
