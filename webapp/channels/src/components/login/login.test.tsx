@@ -383,7 +383,6 @@ describe('components/login/Login', () => {
                 {search: '?redirect_to=' + redirectPath},
             ],
         });
-        history.push = jest.fn().mockImplementation(history.push);
 
         const state = mergeObjects(baseState, {
             entities: {
@@ -406,7 +405,7 @@ describe('components/login/Login', () => {
             },
         );
 
-        expect(history.push).toHaveBeenCalledWith(redirectPath);
+        expect(history.location.pathname).toBe(redirectPath);
     });
 
     it('should not show dont have an account when open server is disabled', () => {

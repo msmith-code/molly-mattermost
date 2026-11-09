@@ -18,7 +18,7 @@ import type {GlobalState} from 'types/store';
 
 let mockState: GlobalState;
 let mockLocation = {pathname: '', search: '', hash: ''};
-const mockHistoryPush = jest.fn();
+const mockNavigate = jest.fn();
 let mockLicense = {IsLicensed: 'true', Cloud: 'false'};
 let mockConfig: Partial<ClientConfig>;
 let mockDispatch = jest.fn();
@@ -32,9 +32,11 @@ jest.mock('react-redux', () => ({
 jest.mock('react-router-dom', () => ({
     ...jest.requireActual('react-router-dom') as typeof import('react-router-dom'),
     useLocation: () => mockLocation,
-    useHistory: () => ({
-        push: mockHistoryPush,
-    }),
+}));
+
+jest.mock('react-router-dom-v5-compat', () => ({
+    ...jest.requireActual('react-router-dom-v5-compat') as typeof import('react-router-dom-v5-compat'),
+    useNavigate: () => mockNavigate,
 }));
 
 jest.mock('mattermost-redux/selectors/entities/general', () => ({
@@ -76,7 +78,7 @@ jest.mock('actions/storage');
 describe('components/signup/Signup', () => {
     beforeEach(() => {
         mockLocation = {pathname: '', search: '', hash: ''};
-        mockHistoryPush.mockClear();
+        mockNavigate.mockClear();
         mockDispatch.mockClear();
         mockCurrentUserId = '';
 
@@ -212,7 +214,7 @@ describe('components/signup/Signup', () => {
         expect(usernameInput).toBeDisabled();
         expect(passwordInput).toBeDisabled();
 
-        expect(mockHistoryPush).toHaveBeenCalledWith('/should_verify_email?email=jdoe%40mm.com&teamname=teamName');
+        expect(mockNavigate).toHaveBeenCalledWith('/should_verify_email?email=jdoe%40mm.com&teamname=teamName');
     });
 
     it('should create user, log in and redirect to default team', async () => {
@@ -339,7 +341,7 @@ describe('components/signup/Signup', () => {
         );
 
         await waitFor(() => {
-            expect(mockHistoryPush).toHaveBeenCalledWith('/teamName/channels/town-square');
+            expect(mockNavigate).toHaveBeenCalledWith('/teamName/channels/town-square');
         });
     });
 
@@ -359,7 +361,7 @@ describe('components/signup/Signup', () => {
         renderWithContext(<Signup/>, mockState);
 
         await waitFor(() => {
-            expect(mockHistoryPush).not.toHaveBeenCalled();
+            expect(mockNavigate).not.toHaveBeenCalled();
             expect(screen.getByText('This invite link is invalid')).toBeInTheDocument();
         });
     });

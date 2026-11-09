@@ -3,7 +3,8 @@
 
 import React, {useCallback} from 'react';
 import {useDispatch, useSelector} from 'react-redux';
-import {matchPath, useHistory} from 'react-router-dom';
+import {matchPath} from 'react-router-dom';
+import {useNavigate} from 'react-router-dom-v5-compat';
 
 import {getPost} from 'mattermost-redux/selectors/entities/posts';
 import {isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
@@ -49,7 +50,7 @@ const getElementClassName = (element: EventTarget | null): string => {
 
 const PostAttachmentContainer = (props: Props) => {
     const {children, className, link, preventClickAction} = props;
-    const history = useHistory();
+    const navigate = useNavigate();
     const attachmentClassName = `attachment attachment--${className}${preventClickAction ? ' attachment--prevent-click' : ''}`;
 
     const params = getTeamAndPostIdFromLink(link);
@@ -85,10 +86,10 @@ const PostAttachmentContainer = (props: Props) => {
                 return;
             }
             if (!classNames.some((className) => targetClassName.includes(className)) && target.id !== 'image-name-text') {
-                history.push(link);
+                navigate(link);
             }
         }
-    }, [className, crtEnabled, dispatch, history, link, params, post, shouldFocusPostWithoutRedirect, currentUserId]);
+    }, [className, crtEnabled, dispatch, navigate, link, params, post, shouldFocusPostWithoutRedirect, currentUserId]);
     return (
         <div
             className={attachmentClassName}

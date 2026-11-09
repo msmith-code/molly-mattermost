@@ -5,7 +5,7 @@ import React from 'react';
 
 import CtaButtons from 'components/admin_console/workspace-optimization/cta_buttons';
 
-import {render, screen} from 'tests/react_testing_utils';
+import {renderWithContext, screen} from 'tests/react_testing_utils';
 
 describe('components/admin_console/workspace-optimization/cta_buttons', () => {
     const baseProps = {
@@ -16,12 +16,12 @@ describe('components/admin_console/workspace-optimization/cta_buttons', () => {
     };
 
     test('should match snapshot', () => {
-        const {container} = render(<CtaButtons {...baseProps}/>);
+        const {container} = renderWithContext(<CtaButtons {...baseProps}/>);
         expect(container).toMatchSnapshot();
     });
 
     test('test ctaButtons list lenght is 2 as defined in baseProps', () => {
-        render(<CtaButtons {...baseProps}/>);
+        renderWithContext(<CtaButtons {...baseProps}/>);
         const ctaButtons = screen.getAllByRole('button');
 
         expect(ctaButtons.length).toBe(2);

@@ -3,8 +3,6 @@
 
 import {createMemoryHistory} from 'history';
 import React from 'react';
-import type {RouteComponentProps} from 'react-router-dom';
-import {Redirect} from 'react-router-dom';
 
 import {getFirstAdminSetupComplete as getFirstAdminSetupCompleteAction} from 'mattermost-redux/actions/general';
 
@@ -27,14 +25,6 @@ jest.mock('mattermost-redux/actions/general', () => ({
     ),
 }));
 
-jest.mock('react-router-dom', () => {
-    const actual = jest.requireActual('react-router-dom');
-    return {
-        ...actual,
-        Redirect: jest.fn(() => null),
-    };
-});
-
 describe('components/RootRedirect', () => {
     const baseProps: Props = {
         currentUserId: '',
@@ -46,29 +36,20 @@ describe('components/RootRedirect', () => {
         },
     };
 
-    const defaultProps = {
-        ...baseProps,
-        location: {
-            pathname: '/',
-        },
-    } as Props & RouteComponentProps;
+    const defaultProps = baseProps;
 
     afterEach(() => {
         jest.clearAllMocks();
     });
 
     test('should redirect to /login when currentUserId is empty', () => {
-        renderWithContext(<RootRedirect {...defaultProps}/>);
+        const history = createMemoryHistory({initialEntries: ['/?extra=expired']});
 
-        expect(Redirect).toHaveBeenCalledTimes(1);
-        expect(Redirect).toHaveBeenCalledWith(
-            expect.objectContaining({
-                to: expect.objectContaining({
-                    pathname: '/login',
-                }),
-            }),
-            {},
-        );
+        renderWithContext(<RootRedirect {...defaultProps}/>, {}, {history});
+
+        expect(history.location.pathname).toBe('/login');
+        expect(history.location.search).toBe('?extra=expired');
+        expect(history.length).toBe(1);
     });
 
     test('should call GlobalActions.redirectUserToDefaultTeam when user is logged in and not eligible for first admin onboarding', () => {
@@ -85,7 +66,6 @@ describe('components/RootRedirect', () => {
 
     test('should redirect to preparing-workspace when eligible for first admin onboarding and no teams created', async () => {
         const history = createMemoryHistory({initialEntries: ['/']});
-        const mockHistoryPush = jest.spyOn(history, 'push');
 
         const props = {
             currentUserId: 'test-user-id',
@@ -102,7 +82,7 @@ describe('components/RootRedirect', () => {
         expect(props.actions.getFirstAdminSetupComplete).toHaveBeenCalledTimes(1);
 
         await waitFor(() => {
-            expect(mockHistoryPush).toHaveBeenCalledWith('/preparing-workspace');
+            expect(history.location.pathname).toBe('/preparing-workspace');
         });
     });
 

@@ -5,7 +5,7 @@ import noop from 'lodash/noop';
 import React, {memo, useCallback, useMemo, useEffect, useState, useRef} from 'react';
 import {useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
-import {useHistory} from 'react-router-dom';
+import {useNavigate} from 'react-router-dom-v5-compat';
 
 import type {ServerError} from '@mattermost/types/errors';
 import type {FileInfo} from '@mattermost/types/files';
@@ -83,7 +83,7 @@ function DraftRow({
 
     const [serverError, setServerError] = useState<(ServerError & {submittedMessage?: string}) | null>(null);
 
-    const history = useHistory();
+    const navigate = useNavigate();
     const dispatch = useDispatch();
 
     const getChannelSelector = useMemo(() => makeGetChannel(), []);
@@ -154,8 +154,8 @@ function DraftRow({
             await dispatch(selectPostById(rootId));
             return;
         }
-        history.push(channelUrl);
-    }, [channelUrl, dispatch, history, rootId, rootPostDeleted, isEditing]);
+        navigate(channelUrl);
+    }, [channelUrl, dispatch, navigate, rootId, rootPostDeleted, isEditing]);
 
     const isBeingScheduled = useRef(false);
     const isScheduledPostBeingSent = useRef(false);

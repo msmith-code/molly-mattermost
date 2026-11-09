@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useEffect} from 'react';
-import {Redirect, useHistory, useLocation} from 'react-router-dom';
+import {Navigate, useLocation, useNavigate} from 'react-router-dom-v5-compat';
 
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
@@ -11,7 +11,6 @@ import * as GlobalActions from 'actions/global_actions';
 export type Props = {
     isElegibleForFirstAdmingOnboarding: boolean;
     currentUserId: string;
-    location?: Location;
     isFirstAdmin: boolean;
     areThereTeams: boolean;
     actions: {
@@ -20,7 +19,7 @@ export type Props = {
 };
 
 export default function RootRedirect(props: Props) {
-    const history = useHistory();
+    const navigate = useNavigate();
     const location = useLocation();
 
     useEffect(() => {
@@ -29,7 +28,7 @@ export default function RootRedirect(props: Props) {
                 props.actions.getFirstAdminSetupComplete().then((firstAdminCompletedSignup) => {
                     // root.tsx ensures admin profiles are eventually loaded
                     if (firstAdminCompletedSignup.data === false && props.isFirstAdmin && !props.areThereTeams) {
-                        history.push('/preparing-workspace');
+                        navigate('/preparing-workspace');
                     } else {
                         GlobalActions.redirectUserToDefaultTeam(new URLSearchParams(location.search));
                     }
@@ -46,11 +45,14 @@ export default function RootRedirect(props: Props) {
     }
 
     return (
-        <Redirect
+        <Navigate
             to={{
-                ...props.location,
                 pathname: '/login',
+                search: location.search,
+                hash: location.hash,
             }}
+            state={location.state}
+            replace={true}
         />
     );
 }

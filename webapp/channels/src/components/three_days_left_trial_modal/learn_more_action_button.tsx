@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback} from 'react';
-import {useHistory} from 'react-router-dom';
+import {useNavigate} from 'react-router-dom-v5-compat';
 
 import './three_days_left_trial_modal.scss';
 
@@ -20,13 +20,13 @@ const LearnMoreActionButton = (
         onClick,
         styleLink = false,
     }: LearnMoreActionButtonProps) => {
-    const history = useHistory();
+    const navigate = useNavigate();
 
     const redirect = useCallback(() => {
         if (route.indexOf('http://') === 0 || route.indexOf('https://') === 0) {
             window.open(route);
         } else {
-            history.push(route);
+            navigate(route);
         }
 
         if (onClick) {
