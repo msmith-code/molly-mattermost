@@ -16,6 +16,7 @@ import type {DeepPartial} from '@mattermost/types/utilities';
 import configureStore from 'store';
 import globalStore from 'stores/redux_store';
 
+import CompatRouter from 'components/compat_router';
 import SharedPackageProvider from 'components/root/shared_package_provider';
 
 import WebSocketClient from 'client/web_websocket_client';
@@ -185,16 +186,18 @@ const Providers = ({children, store, history, options}: RenderStateProps) => {
     return (
         <Provider store={store}>
             <Router history={history}>
-                <SharedPackageProvider>
-                    <IntlProvider
-                        locale={options.locale}
-                        messages={options.intlMessages}
-                    >
-                        <WebSocketContext.Provider value={WebSocketClient}>
-                            {children}
-                        </WebSocketContext.Provider>
-                    </IntlProvider>
-                </SharedPackageProvider>
+                <CompatRouter history={history}>
+                    <SharedPackageProvider>
+                        <IntlProvider
+                            locale={options.locale}
+                            messages={options.intlMessages}
+                        >
+                            <WebSocketContext.Provider value={WebSocketClient}>
+                                {children}
+                            </WebSocketContext.Provider>
+                        </IntlProvider>
+                    </SharedPackageProvider>
+                </CompatRouter>
             </Router>
         </Provider>
     );

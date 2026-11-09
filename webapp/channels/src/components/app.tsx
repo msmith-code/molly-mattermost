@@ -8,6 +8,7 @@ import {Router} from 'react-router-dom';
 import store from 'stores/redux_store';
 
 import {makeAsyncComponent} from 'components/async_load';
+import CompatRouter from 'components/compat_router';
 
 import {getHistory} from 'utils/browser_history';
 const LazyRoot = lazy(() => import('components/root'));
@@ -18,7 +19,9 @@ const App = () => {
     return (
         <Provider store={store}>
             <Router history={getHistory()}>
-                <Root/>
+                <CompatRouter history={getHistory()}>
+                    <Root/>
+                </CompatRouter>
             </Router>
         </Provider>
     );
