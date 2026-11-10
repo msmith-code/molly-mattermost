@@ -2,7 +2,8 @@
 // See LICENSE.txt for license information.
 
 import type {History} from 'history';
-import React, {useLayoutEffect, useMemo, useState} from 'react';
+import React, {useLayoutEffect, useMemo, useRef} from 'react';
+import {useLocation} from 'react-router-dom';
 import {createPath, parsePath, Route, Router, Routes} from 'react-router-dom-v5-compat';
 import type {Navigator, NavigationType, To} from 'react-router-dom-v5-compat';
 
@@ -24,12 +25,16 @@ function toPath(to: To) {
  * desktop push override in utils/browser_history only forwards the pathname of object locations.
  */
 export default function CompatRouter({history, children}: Props) {
-    const [state, setState] = useState(() => ({
-        location: history.location,
-        action: history.action,
-    }));
+    // The location must come from the v5 Router rather than a separate history listener. The app renders with the
+    // legacy root, so two listeners would update in separate renders and v6 routes could briefly see a different
+    // location than the v5 route props passed down to the same components.
+    const location = useLocation();
 
-    useLayoutEffect(() => history.listen((location, action) => setState({location, action})), [history]);
+    // The desktop override in utils/browser_history copies the history object, so its action property goes stale.
+    const action = useRef(history.action);
+    useLayoutEffect(() => history.listen((nextLocation, nextAction) => {
+        action.current = nextAction;
+    }), [history]);
 
     const navigator = useMemo<Navigator>(() => ({
         createHref: (to) => history.createHref(typeof to === 'string' ? parsePath(to) : to),
@@ -40,8 +45,8 @@ export default function CompatRouter({history, children}: Props) {
 
     return (
         <Router
-            location={state.location}
-            navigationType={state.action as NavigationType}
+            location={location}
+            navigationType={action.current as NavigationType}
             navigator={navigator}
         >
             <Routes>

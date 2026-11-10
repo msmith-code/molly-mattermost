@@ -41,6 +41,40 @@ describe('CompatRouter', () => {
         expect(screen.getByText('/team/channels/town-square|/team/channels/town-square?foo=bar')).toBeInTheDocument();
     });
 
+    test('should never render v5 and v6 locations out of sync with a legacy root', () => {
+        const history = createMemoryHistory({initialEntries: ['/start']});
+        const mismatches: string[] = [];
+
+        const LocationReporter = () => {
+            const v5Location = useV5Location();
+            const v6Location = useLocation();
+
+            if (v5Location.search !== v6Location.search) {
+                mismatches.push(`${v5Location.search}|${v6Location.search}`);
+            }
+
+            return null;
+        };
+
+        render(
+            <Router history={history}>
+                <CompatRouter history={history}>
+                    <LocationReporter/>
+                </CompatRouter>
+            </Router>,
+            {legacyRoot: true},
+        );
+
+        history.push('/start/confirm?type=commands&id=abc');
+
+        expect(mismatches).toEqual([]);
+
+        // The app intentionally renders with ReactDOM.render, so its deprecation warning is expected here.
+        expect(console.error).toHaveBeenCalledTimes(1);
+        expect(console.error).toHaveBeenCalledWith(expect.stringContaining('ReactDOM.render is no longer supported'));
+        jest.mocked(console.error).mockClear();
+    });
+
     test('should pass string paths including the query and hash to history.push', () => {
         const history = createMemoryHistory({initialEntries: ['/start']});
         const push = jest.spyOn(history, 'push');
