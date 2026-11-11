@@ -5,7 +5,7 @@ import React from 'react';
 
 import KeyboardShortcutsModal from 'components/keyboard_shortcuts/keyboard_shortcuts_modal/keyboard_shortcuts_modal';
 
-import {renderWithContext} from 'tests/react_testing_utils';
+import {renderWithContext, screen} from 'tests/react_testing_utils';
 import {suitePluginIds} from 'utils/constants';
 
 describe('components/KeyboardShortcutsModal', () => {
@@ -27,6 +27,16 @@ describe('components/KeyboardShortcutsModal', () => {
         );
 
         expect(baseElement).toMatchSnapshot();
+    });
+
+    test('should show each section heading once', () => {
+        renderWithContext(
+            <KeyboardShortcutsModal onExited={jest.fn()}/>,
+            initialState,
+        );
+
+        expect(screen.getByRole('heading', {level: 3, name: 'Navigation'})).toBeInTheDocument();
+        expect(screen.getAllByRole('heading', {level: 3, name: 'Messages'})).toHaveLength(1);
     });
 
     test('should match snapshot modal with Calls enabled', () => {
