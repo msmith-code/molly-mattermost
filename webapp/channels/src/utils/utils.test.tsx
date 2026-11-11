@@ -2,7 +2,19 @@
 // See LICENSE.txt for license information.
 
 import {FileTypes} from './constants';
-import {getFileType, getSuggestionBoxAlgn} from './utils';
+import {fileSizeToString, getFileType, getSuggestionBoxAlgn} from './utils';
+
+describe('Utils.fileSizeToString', () => {
+    test.each([
+        [512, '512B'],
+        [2048, '2KB'],
+        [2.5 * (1024 ** 2), '2.5MB'],
+        [25 * (1024 ** 2), '25MB'],
+        [3.2 * (1024 ** 3), '3.2GB'],
+    ])('formats %d bytes as %s', (bytes, expected) => {
+        expect(fileSizeToString(bytes)).toBe(expected);
+    });
+});
 
 describe('Utils.getFileType', () => {
     test('should identify image files by extension', () => {
