@@ -346,6 +346,22 @@ func TestUserIsValid(t *testing.T) {
 	require.True(t, HasExpectedUserIsValidError(appErr, "roles_limit", user.Id, user.Roles), "expected user is valid error: %s", appErr.Error())
 }
 
+func TestUserSanitize(t *testing.T) {
+	user := User{
+		Password:          "hashed-password",
+		MfaSecret:         "mfa-secret",
+		MfaUsedTimestamps: StringArray{"1234"},
+		LastLogin:         GetMillis(),
+	}
+
+	user.Sanitize(map[string]bool{})
+
+	require.Empty(t, user.Password)
+	require.Empty(t, user.MfaSecret)
+	require.Nil(t, user.MfaUsedTimestamps)
+	require.Zero(t, user.LastLogin)
+}
+
 func TestUserSanitizeInput(t *testing.T) {
 	user := User{}
 	user.CreateAt = GetMillis()
