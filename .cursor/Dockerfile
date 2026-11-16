@@ -1,4 +1,8 @@
-FROM ubuntu:24.04
+# Pull Ubuntu via ECR Public. Docker Hub metadata resolves, but layer blobs
+# come from docker-images-prod.s3.dualstack.us-east-1.amazonaws.com, which is
+# blocked by Cloud Agent egress; public.ecr.aws (and its starport layer bucket)
+# are already allowlisted.
+FROM public.ecr.aws/docker/library/ubuntu:24.04
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
