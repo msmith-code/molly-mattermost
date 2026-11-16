@@ -6,13 +6,12 @@ The Docker build context is `.cursor/` only. The Dockerfile intentionally does n
 
 ## What Is Baked Into The Image
 
-- Ubuntu 24.04.
+- Ubuntu 24.04 via `public.ecr.aws/docker/library/buildpack-deps:noble` (ECR Public mirror; avoids Docker Hub blob hosts blocked by Cloud Agent egress).
 - Docker CE 28.5.2 with `fuse-overlayfs` and `iptables-legacy`, matching Cursor's Docker-in-Cloud guidance for complex compose setups.
 - Go 1.25.9 from `server/.go-version`.
 - Node 24.11.1/npm 11 via nvm, matching `.nvmrc` and `webapp/package.json`.
-- Browser runtime libraries for the Playwright e2e suite.
-- AWS CLI v2 for S3 uploads.
-- Common Mattermost build/test tools: `make`, `jq`, `xmlsec1`, `pgloader`, Git LFS, GitHub CLI, Python 3, and build essentials.
+- Playwright npm deps plus OS libraries installed by `cloud-agent-install.sh` (`npx playwright install-deps`), not the image build.
+- Common Mattermost build/test tools: `make`, `jq`, `xmlsec1`, `pgloader`, Git LFS, Python 3, and build essentials. AWS CLI and GitHub CLI are omitted from the image because their download hosts fail in the Cloud Agent builder.
 
 ## Runtime Hooks
 

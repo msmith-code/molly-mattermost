@@ -166,7 +166,18 @@ hydrate_playwright_dependencies() {
 
   if [ -f e2e-tests/playwright/package-lock.json ]; then
     log "Hydrating Playwright dependencies."
-    (cd e2e-tests/playwright && npm ci)
+    (
+      cd e2e-tests/playwright
+      npm ci
+      # Browser OS libs are intentionally not baked into the Cloud Agent image
+      # (cold Docker builds time out fetching them from archive.ubuntu.com).
+      if command -v sudo >/dev/null 2>&1; then
+        log "Installing Playwright OS dependencies."
+        sudo npx playwright install-deps
+      else
+        log "sudo unavailable; skipping Playwright OS dependency install."
+      fi
+    )
   fi
 }
 

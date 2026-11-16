@@ -1,8 +1,9 @@
-# Pull Ubuntu via ECR Public. Docker Hub metadata resolves, but layer blobs
-# come from docker-images-prod.s3.dualstack.us-east-1.amazonaws.com, which is
-# blocked by Cloud Agent egress; public.ecr.aws (and its starport layer bucket)
-# are already allowlisted.
-FROM public.ecr.aws/docker/library/ubuntu:24.04
+# Use ECR Public mirrors. Docker Hub metadata can resolve, but Hub layer blobs
+# are served from docker-images-prod.s3.dualstack.us-east-1.amazonaws.com, which
+# Cloud Agent egress blocks. public.ecr.aws (and its starport layer bucket) are
+# allowlisted. buildpack-deps:noble is Ubuntu 24.04 plus git/curl/build-essential,
+# which keeps the cold apt layer small enough for the image-build budget.
+FROM public.ecr.aws/docker/library/buildpack-deps:noble
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
@@ -19,47 +20,30 @@ ENV NVM_DIR=/home/ubuntu/.nvm
 ENV GOPATH=/home/ubuntu/go
 ENV PATH=/home/ubuntu/.nvm/versions/node/v${NODE_VERSION}/bin:/usr/local/go/bin:/home/ubuntu/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
+# Force IPv4 and retry flaky archive.ubuntu.com fetches in the build pod.
+RUN printf '%s\n' \
+    'Acquire::Retries "5";' \
+    'Acquire::ForceIPv4 "true";' \
+    'Acquire::http::Timeout "30";' \
+    'Acquire::https::Timeout "30";' \
+    > /etc/apt/apt.conf.d/80-cloud-agent-retries
+
+# Playwright browser system libraries are installed in cloud-agent-install.sh
+# (npx playwright install-deps) so the image build stays under the cold-build
+# time budget when there is no registry cache.
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
     apt-transport-https \
     acl \
-    bash \
-    build-essential \
-    ca-certificates \
-    curl \
     dnsutils \
-    file \
     fuse-overlayfs \
-    git \
     git-lfs \
-    gnupg \
     iproute2 \
     iptables \
     jq \
     less \
-    libasound2t64 \
-    libatk-bridge2.0-0 \
-    libatk1.0-0 \
-    libatspi2.0-0 \
-    libcairo2 \
-    libcups2 \
-    libdrm2 \
-    libgbm1 \
-    libgtk-3-0 \
-    libnspr4 \
-    libnss3 \
-    libpango-1.0-0 \
-    libsecret-1-0 \
-    libx11-xcb1 \
-    libxcomposite1 \
-    libxdamage1 \
-    libxfixes3 \
-    libxkbcommon0 \
-    libxrandr2 \
-    libxshmfence1 \
     locales \
     lsof \
-    make \
     nano \
     netcat-openbsd \
     openssh-server \
@@ -71,12 +55,9 @@ RUN apt-get update && \
     python3-venv \
     rsync \
     sudo \
-    tar \
     tmux \
-    unzip \
     vim \
     xmlsec1 \
-    xz-utils \
     zip && \
     locale-gen en_US.UTF-8 && \
     git lfs install --system && \
