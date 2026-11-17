@@ -5,7 +5,7 @@ import React from 'react';
 
 import {Permissions} from 'mattermost-redux/constants';
 
-import {renderWithContext, screen} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 import {CloudProducts} from 'utils/constants';
 import {FileSizes} from 'utils/file_utils';
 import {TestHelper} from 'utils/test_helper';
@@ -146,11 +146,92 @@ describe('SidebarHeader', () => {
     });
 
     test('should not render anything when team is empty', () => {
-        const state = {...initialState};
-        state.entities.teams.currentTeamId = '';
+        const state = {
+            ...initialState,
+            entities: {
+                ...initialState.entities,
+                teams: {
+                    ...initialState.entities.teams,
+                    currentTeamId: '',
+                },
+            },
+        };
         renderWithContext(<SidebarHeader {...defaultProps}/>, state);
 
         expect(screen.queryByRole('button', {name: team.display_name})).toBeNull();
         expect(screen.queryByRole('button', {name: /Add Channel Dropdown/i})).toBeNull();
+    });
+
+    test('should open browse channels from Browse channels and creation from Create new channel', async () => {
+        const showNewChannelModal = jest.fn();
+        const showMoreChannelsModal = jest.fn();
+
+        renderWithContext(
+            <SidebarHeader
+                {...defaultProps}
+                showNewChannelModal={showNewChannelModal}
+                showMoreChannelsModal={showMoreChannelsModal}
+            />,
+            initialState,
+        );
+
+        const openMenu = () => userEvent.click(screen.getByRole('button', {name: /Browse or create channels/i}));
+
+        await openMenu();
+        await userEvent.click(screen.getByRole('menuitem', {name: /Browse channels/i}));
+
+        await waitFor(() => {
+            expect(showMoreChannelsModal).toHaveBeenCalledTimes(1);
+        });
+        expect(showNewChannelModal).not.toHaveBeenCalled();
+
+        await openMenu();
+        await userEvent.click(screen.getByRole('menuitem', {name: /Create new channel/i}));
+
+        await waitFor(() => {
+            expect(showNewChannelModal).toHaveBeenCalledTimes(1);
+        });
+        expect(showMoreChannelsModal).toHaveBeenCalledTimes(1);
+    });
+
+    test('should keep browse and create items gated by the existing channel permissions', async () => {
+        const joinOnly = renderWithContext(
+            <SidebarHeader
+                {...defaultProps}
+                canCreateChannel={false}
+                canJoinPublicChannel={true}
+            />,
+            initialState,
+        );
+
+        await userEvent.click(screen.getByRole('button', {name: /Browse or create channels/i}));
+        expect(screen.getByRole('menuitem', {name: /Browse channels/i})).toBeInTheDocument();
+        expect(screen.queryByRole('menuitem', {name: /Create new channel/i})).not.toBeInTheDocument();
+        joinOnly.unmount();
+
+        const createOnly = renderWithContext(
+            <SidebarHeader
+                {...defaultProps}
+                canCreateChannel={true}
+                canJoinPublicChannel={false}
+            />,
+            initialState,
+        );
+
+        await userEvent.click(screen.getByRole('button', {name: /Browse or create channels/i}));
+        expect(screen.getByRole('menuitem', {name: /Create new channel/i})).toBeInTheDocument();
+        expect(screen.queryByRole('menuitem', {name: /Browse channels/i})).not.toBeInTheDocument();
+        createOnly.unmount();
+
+        renderWithContext(
+            <SidebarHeader
+                {...defaultProps}
+                canCreateChannel={false}
+                canJoinPublicChannel={false}
+            />,
+            initialState,
+        );
+
+        expect(screen.queryByRole('button', {name: /Browse or create channels/i})).not.toBeInTheDocument();
     });
 });
