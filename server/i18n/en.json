@@ -9279,6 +9279,26 @@
     "translation": "Unable to mark all threads as read by channel"
   },
   {
+    "id": "app.time_off.backup_user_bot.app_error",
+    "translation": "A bot can't be a backup."
+  },
+  {
+    "id": "app.time_off.backup_user_inactive.app_error",
+    "translation": "The backup user is deactivated."
+  },
+  {
+    "id": "app.time_off.backup_user_not_found.app_error",
+    "translation": "The backup user doesn't exist."
+  },
+  {
+    "id": "app.time_off.backup_user_self.app_error",
+    "translation": "You can't be your own backup."
+  },
+  {
+    "id": "app.time_off.save.app_error",
+    "translation": "Unable to save time off."
+  },
+  {
     "id": "app.toast.send_toast_message.message.app_error",
     "translation": "Message is required"
   },
@@ -12923,6 +12943,34 @@
     "translation": "Invalid user ID."
   },
   {
+    "id": "model.time_off.is_valid.backup_user_id.app_error",
+    "translation": "Backup user ID is not valid."
+  },
+  {
+    "id": "model.time_off.is_valid.date_order.app_error",
+    "translation": "End date must be on or after the start date."
+  },
+  {
+    "id": "model.time_off.is_valid.end_date.app_error",
+    "translation": "End date must be a real date in YYYY-MM-DD format."
+  },
+  {
+    "id": "model.time_off.is_valid.in_past.app_error",
+    "translation": "Time off that has already ended can't be saved."
+  },
+  {
+    "id": "model.time_off.is_valid.note.app_error",
+    "translation": "Note must be {{.MaxLength}} characters or fewer."
+  },
+  {
+    "id": "model.time_off.is_valid.start_date.app_error",
+    "translation": "Start date must be a real date in YYYY-MM-DD format."
+  },
+  {
+    "id": "model.time_off.is_valid.too_long.app_error",
+    "translation": "Time off can be at most {{.MaxDays}} days long."
+  },
+  {
     "id": "model.token.is_valid.expiry",
     "translation": "Invalid token expiry"
   },
@@ -13032,7 +13080,7 @@
   },
   {
     "id": "model.user.is_valid.invalidProperty.app_error",
-    "translation": "Invalid props (custom status)"
+    "translation": "Invalid props (custom status or time off)"
   },
   {
     "id": "model.user.is_valid.last_name.app_error",

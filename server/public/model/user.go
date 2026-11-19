@@ -453,7 +453,7 @@ func (u *User) IsValid() *AppError {
 	}
 
 	if u.Props != nil {
-		if !u.ValidateCustomStatus() {
+		if !u.ValidateCustomStatus() || !u.ValidateTimeOff() {
 			return NewAppError("User.IsValid", "model.user.is_valid.invalidProperty.app_error",
 				map[string]any{"Props": u.Props}, "user_id="+u.Id, http.StatusBadRequest)
 		}

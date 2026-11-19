@@ -437,6 +437,10 @@ func (c *Client4) userStatusRoute(userId string) clientRoute {
 	return c.userRoute(userId).Join("status")
 }
 
+func (c *Client4) userTimeOffRoute(userId string) clientRoute {
+	return c.userRoute(userId).Join("time_off")
+}
+
 func (c *Client4) userStatusesRoute() clientRoute {
 	return c.usersRoute().Join("status")
 }
@@ -6128,12 +6132,22 @@ func (c *Client4) RemoveRecentUserCustomStatus(ctx context.Context, userId strin
 
 // SetUserTimeOff saves the time-off window for the given user and returns the stored window.
 func (c *Client4) SetUserTimeOff(ctx context.Context, userId string, timeOff *TimeOff) (*TimeOff, *Response, error) {
-	return nil, nil, errors.New("not implemented")
+	r, err := c.doAPIPutJSON(ctx, c.userTimeOffRoute(userId), timeOff)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*TimeOff](r)
 }
 
 // RemoveUserTimeOff clears the time-off window for the given user.
 func (c *Client4) RemoveUserTimeOff(ctx context.Context, userId string) (*Response, error) {
-	return nil, errors.New("not implemented")
+	r, err := c.doAPIDelete(ctx, c.userTimeOffRoute(userId))
+	if err != nil {
+		return BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return BuildResponse(r), nil
 }
 
 // Emoji Section

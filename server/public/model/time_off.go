@@ -3,7 +3,13 @@
 
 package model
 
-import "time"
+import (
+	"encoding/json"
+	"net/http"
+	"strings"
+	"time"
+	"unicode/utf8"
+)
 
 const (
 	UserPropsKeyTimeOff = "timeOff"
@@ -13,6 +19,9 @@ const (
 	TimeOffDateLayout   = "2006-01-02"
 )
 
+// TimeOff is a window of calendar days, inclusive on both ends, during which a
+// user is away. Dates carry no timezone: each reader compares them with its own
+// local date.
 type TimeOff struct {
 	StartDate    string `json:"start_date"`
 	EndDate      string `json:"end_date"`
@@ -20,22 +29,78 @@ type TimeOff struct {
 	Note         string `json:"note"`
 }
 
-func (to *TimeOff) PreSave() {}
+func (to *TimeOff) PreSave() {
+	to.Note = strings.TrimSpace(to.Note)
+	to.BackupUserId = strings.TrimSpace(to.BackupUserId)
+}
 
+// IsValid checks the window against the calendar date of now in UTC. A window may
+// end as late as yesterday in UTC so that people in timezones behind UTC can still
+// record time off that ends on their today.
 func (to *TimeOff) IsValid(now time.Time) *AppError {
+	start, err := time.Parse(TimeOffDateLayout, to.StartDate)
+	if err != nil {
+		return NewAppError("TimeOff.IsValid", "model.time_off.is_valid.start_date.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	end, err := time.Parse(TimeOffDateLayout, to.EndDate)
+	if err != nil {
+		return NewAppError("TimeOff.IsValid", "model.time_off.is_valid.end_date.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	if end.Before(start) {
+		return NewAppError("TimeOff.IsValid", "model.time_off.is_valid.date_order.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	if days := int(end.Sub(start).Hours()/24) + 1; days > TimeOffMaxDays {
+		return NewAppError("TimeOff.IsValid", "model.time_off.is_valid.too_long.app_error", map[string]any{"MaxDays": TimeOffMaxDays}, "", http.StatusBadRequest)
+	}
+
+	nowUTC := now.UTC()
+	yesterday := time.Date(nowUTC.Year(), nowUTC.Month(), nowUTC.Day()-1, 0, 0, 0, 0, time.UTC)
+	if end.Before(yesterday) {
+		return NewAppError("TimeOff.IsValid", "model.time_off.is_valid.in_past.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	if utf8.RuneCountInString(to.Note) > TimeOffNoteMaxRunes {
+		return NewAppError("TimeOff.IsValid", "model.time_off.is_valid.note.app_error", map[string]any{"MaxLength": TimeOffNoteMaxRunes}, "", http.StatusBadRequest)
+	}
+
+	if to.BackupUserId != "" && !IsValidId(to.BackupUserId) {
+		return NewAppError("TimeOff.IsValid", "model.time_off.is_valid.backup_user_id.app_error", nil, "", http.StatusBadRequest)
+	}
+
 	return nil
 }
 
 func (u *User) SetTimeOff(to *TimeOff) error {
+	u.MakeNonNil()
+	timeOffJSON, err := json.Marshal(to)
+	if err != nil {
+		return err
+	}
+	u.Props[UserPropsKeyTimeOff] = string(timeOffJSON)
 	return nil
 }
 
 func (u *User) GetTimeOff() *TimeOff {
-	return nil
+	var to *TimeOff
+	if err := json.Unmarshal([]byte(u.Props[UserPropsKeyTimeOff]), &to); err != nil {
+		return nil
+	}
+	return to
 }
 
-func (u *User) ClearTimeOff() {}
+// ClearTimeOff removes the prop entirely so that "no time off" has a single
+// representation for readers.
+func (u *User) ClearTimeOff() {
+	delete(u.Props, UserPropsKeyTimeOff)
+}
 
 func (u *User) ValidateTimeOff() bool {
-	return true
+	data, exists := u.Props[UserPropsKeyTimeOff]
+	if !exists || data == "" {
+		return true
+	}
+	return u.GetTimeOff() != nil
 }
