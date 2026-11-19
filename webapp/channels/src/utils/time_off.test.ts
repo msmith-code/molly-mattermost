@@ -40,8 +40,23 @@ describe('getUserTimeOff', () => {
         ['a missing end date', {props: {timeOff: JSON.stringify({start_date: '2026-12-21'})}}],
         ['a non-string start date', {props: {timeOff: JSON.stringify({start_date: 20261221, end_date: '2026-12-28'})}}],
         ['a date that is not YYYY-MM-DD', {props: {timeOff: JSON.stringify({start_date: 'next monday', end_date: '2026-12-28'})}}],
+        ['an impossible start date', {props: {timeOff: JSON.stringify({start_date: '2026-02-30', end_date: '2026-12-28'})}}],
+        ['an impossible end date', {props: {timeOff: JSON.stringify({start_date: '2026-12-21', end_date: '2026-13-01'})}}],
+        ['an end date before the start date', {props: {timeOff: JSON.stringify({start_date: '2026-12-28', end_date: '2026-12-21'})}}],
     ])('returns undefined for %s', (_, user) => {
         expect(getUserTimeOff(user)).toBeUndefined();
+    });
+
+    test('accepts a leap day', () => {
+        const leapDay = {...timeOff, start_date: '2028-02-29', end_date: '2028-02-29'};
+
+        expect(getUserTimeOff({props: {timeOff: JSON.stringify(leapDay)}})).toEqual(leapDay);
+    });
+
+    test('keeps a window that is already over', () => {
+        const pastWindow = {...timeOff, start_date: '2020-01-01', end_date: '2020-01-02'};
+
+        expect(getUserTimeOff({props: {timeOff: JSON.stringify(pastWindow)}})).toEqual(pastWindow);
     });
 });
 
@@ -112,26 +127,8 @@ describe('formatTimeOffDate', () => {
         expect(formatTimeOffDate('2026-12-28', 'es', '2026-11-19')).toBe('lun, 28 dic');
     });
 
-    describe('in a timezone west of UTC', () => {
-        let originalTimeZone: string | undefined;
-
-        beforeAll(() => {
-            // eslint-disable-next-line no-process-env
-            originalTimeZone = process.env.TZ;
-
-            // eslint-disable-next-line no-process-env
-            process.env.TZ = 'America/Los_Angeles';
-        });
-
-        afterAll(() => {
-            if (originalTimeZone === undefined) {
-                // eslint-disable-next-line no-process-env
-                delete process.env.TZ;
-            } else {
-                // eslint-disable-next-line no-process-env
-                process.env.TZ = originalTimeZone;
-            }
-        });
+    describe('when the runtime timezone is west of UTC', () => {
+        useRuntimeTimeZone('America/Los_Angeles');
 
         test('never shifts the day', () => {
             expect(formatTimeOffDate('2026-12-28', 'en', '2026-11-19')).toBe('Mon, Dec 28');
@@ -139,3 +136,29 @@ describe('formatTimeOffDate', () => {
         });
     });
 });
+
+describe('getLocalDateString without a timezone', () => {
+    useRuntimeTimeZone('America/Los_Angeles');
+
+    test('uses the runtime timezone', () => {
+        expect(getLocalDateString(new Date('2026-12-28T03:00:00Z'))).toBe('2026-12-27');
+    });
+});
+
+// Jest sandboxes process.env, so setting TZ inside a test file has no effect.
+// Changing the default timeZone of Intl.DateTimeFormat is what a browser in that
+// timezone would do.
+function useRuntimeTimeZone(timeZone: string) {
+    beforeEach(() => {
+        const RealDateTimeFormat = Intl.DateTimeFormat;
+        jest.spyOn(Intl, 'DateTimeFormat').mockImplementation((locales, options) => (
+            new RealDateTimeFormat(locales, {...options, timeZone: options?.timeZone ?? timeZone})
+        ));
+
+        expect(new Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(timeZone);
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+}

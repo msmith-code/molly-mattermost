@@ -73,6 +73,51 @@ func TestTimeOffIsValid(t *testing.T) {
 			})
 		}
 	})
+
+	t.Run("judges the past by the UTC date when now is in another zone", func(t *testing.T) {
+		// 10:00 on November 20 at UTC+14 is 20:00 on November 19 in UTC.
+		nowAheadOfUTC := time.Date(2026, time.November, 20, 10, 0, 0, 0, time.FixedZone("UTC+14", 14*60*60))
+
+		to := validTimeOff()
+		to.StartDate = "2026-11-17"
+		to.EndDate = "2026-11-18"
+		assert.Nil(t, to.IsValid(nowAheadOfUTC))
+
+		to.EndDate = "2026-11-17"
+		appErr := to.IsValid(nowAheadOfUTC)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "model.time_off.is_valid.in_past.app_error", appErr.Id)
+	})
+}
+
+func TestTimeOffIsActiveOn(t *testing.T) {
+	to := &TimeOff{StartDate: "2026-12-21", EndDate: "2026-12-28"}
+
+	for date, active := range map[string]bool{
+		"2026-12-20": false,
+		"2026-12-21": true,
+		"2026-12-24": true,
+		"2026-12-28": true,
+		"2026-12-29": false,
+	} {
+		assert.Equal(t, active, to.IsActiveOn(date), date)
+	}
+}
+
+func TestTimeOffAuditable(t *testing.T) {
+	backupUserId := NewId()
+	to := &TimeOff{
+		StartDate:    "2026-12-21",
+		EndDate:      "2026-12-28",
+		BackupUserId: backupUserId,
+		Note:         "Medical leave",
+	}
+
+	assert.Equal(t, map[string]any{
+		"start_date":     "2026-12-21",
+		"end_date":       "2026-12-28",
+		"backup_user_id": backupUserId,
+	}, to.Auditable(), "the note is free text and stays out of audit records")
 }
 
 func TestTimeOffPreSave(t *testing.T) {

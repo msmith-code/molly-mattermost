@@ -73,6 +73,14 @@ func (to *TimeOff) IsValid(now time.Time) *AppError {
 	return nil
 }
 
+func (to *TimeOff) IsActiveOn(date string) bool {
+	return false
+}
+
+func (to *TimeOff) Auditable() map[string]any {
+	return nil
+}
+
 func (u *User) SetTimeOff(to *TimeOff) error {
 	u.MakeNonNil()
 	timeOffJSON, err := json.Marshal(to)
