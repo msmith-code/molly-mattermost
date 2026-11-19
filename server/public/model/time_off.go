@@ -5,6 +5,7 @@ package model
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"strings"
 	"time"
@@ -74,9 +75,22 @@ func (to *TimeOff) IsValid(now time.Time) *AppError {
 }
 
 // IsActiveOn reports whether date, a YYYY-MM-DD calendar date in the reader's
-// own timezone, falls inside the window.
+// own timezone, falls inside the window. Plugins and shared channel sync can
+// store a window without validation, so a malformed one is never active.
 func (to *TimeOff) IsActiveOn(date string) bool {
-	return to.StartDate <= date && date <= to.EndDate
+	start, err := time.Parse(TimeOffDateLayout, to.StartDate)
+	if err != nil {
+		return false
+	}
+	end, err := time.Parse(TimeOffDateLayout, to.EndDate)
+	if err != nil {
+		return false
+	}
+	day, err := time.Parse(TimeOffDateLayout, date)
+	if err != nil {
+		return false
+	}
+	return !day.Before(start) && !day.After(end)
 }
 
 // Auditable leaves out the note: it is free text and may say why someone is away.
@@ -86,6 +100,21 @@ func (to *TimeOff) Auditable() map[string]any {
 		"end_date":       to.EndDate,
 		"backup_user_id": to.BackupUserId,
 	}
+}
+
+// auditableUserProps copies props for an audit record, with the time-off note
+// left out. The copy also keeps later edits to props out of a record that has
+// already been taken.
+func auditableUserProps(props StringMap) StringMap {
+	audited := maps.Clone(props)
+
+	var timeOff *TimeOff
+	if err := json.Unmarshal([]byte(audited[UserPropsKeyTimeOff]), &timeOff); err != nil || timeOff == nil {
+		return audited
+	}
+	timeOffJSON, _ := json.Marshal(timeOff.Auditable())
+	audited[UserPropsKeyTimeOff] = string(timeOffJSON)
+	return audited
 }
 
 func (u *User) SetTimeOff(to *TimeOff) error {

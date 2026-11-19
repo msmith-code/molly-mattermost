@@ -135,7 +135,7 @@ func (u *User) Auditable() map[string]any {
 		"position":                   u.Position,
 		"roles":                      u.Roles,
 		"allow_marketing":            u.AllowMarketing,
-		"props":                      u.Props,
+		"props":                      auditableUserProps(u.Props),
 		"notify_props":               u.NotifyProps,
 		"last_password_update":       u.LastPasswordUpdate,
 		"last_picture_update":        u.LastPictureUpdate,
@@ -213,7 +213,7 @@ func (u *UserPatch) Auditable() map[string]any {
 		"last_name":    u.LastName,
 		"position":     u.Position,
 		"email":        u.Email,
-		"props":        u.Props,
+		"props":        auditableUserProps(u.Props),
 		"notify_props": u.NotifyProps,
 		"locale":       u.Locale,
 		"timezone":     u.Timezone,
@@ -739,6 +739,8 @@ func (u *User) SanitizeInput(isAdmin bool) {
 	u.MfaUsedTimestamps = StringArray{}
 	u.Email = strings.TrimSpace(u.Email)
 	u.LastActivityAt = 0
+	// New users start without time off; /users/{user_id}/time_off validates it.
+	delete(u.Props, UserPropsKeyTimeOff)
 }
 
 func (u *User) ClearNonProfileFields(asAdmin bool) {
