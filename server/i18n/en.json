@@ -9288,7 +9288,7 @@
   },
   {
     "id": "app.time_off.backup_user_not_found.app_error",
-    "translation": "The backup user doesn't exist."
+    "translation": "Couldn't find the backup user."
   },
   {
     "id": "app.time_off.backup_user_self.app_error",
@@ -9297,6 +9297,10 @@
   {
     "id": "app.time_off.save.app_error",
     "translation": "Unable to save time off."
+  },
+  {
+    "id": "app.time_off.target_bot.app_error",
+    "translation": "Bots can't take time off."
   },
   {
     "id": "app.toast.send_toast_message.message.app_error",

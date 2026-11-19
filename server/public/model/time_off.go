@@ -73,12 +73,19 @@ func (to *TimeOff) IsValid(now time.Time) *AppError {
 	return nil
 }
 
+// IsActiveOn reports whether date, a YYYY-MM-DD calendar date in the reader's
+// own timezone, falls inside the window.
 func (to *TimeOff) IsActiveOn(date string) bool {
-	return false
+	return to.StartDate <= date && date <= to.EndDate
 }
 
+// Auditable leaves out the note: it is free text and may say why someone is away.
 func (to *TimeOff) Auditable() map[string]any {
-	return nil
+	return map[string]any{
+		"start_date":     to.StartDate,
+		"end_date":       to.EndDate,
+		"backup_user_id": to.BackupUserId,
+	}
 }
 
 func (u *User) SetTimeOff(to *TimeOff) error {

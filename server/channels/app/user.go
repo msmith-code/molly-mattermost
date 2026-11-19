@@ -1354,6 +1354,12 @@ func (a *App) SanitizeProfile(user *model.User, asAdmin bool) {
 }
 
 func (a *App) UpdateUserAsUser(rctx request.CTX, user *model.User, asAdmin bool) (*model.User, *model.AppError) {
+	stored, err := a.GetUser(user.Id)
+	if err != nil {
+		return nil, err
+	}
+	keepStoredTimeOff(stored.Props, user)
+
 	updatedUser, err := a.UpdateUser(rctx, user, true)
 	if err != nil {
 		return nil, err
@@ -1399,7 +1405,9 @@ func (a *App) PatchUser(rctx request.CTX, userID string, patch *model.UserPatch,
 		return nil, err
 	}
 
+	storedProps := user.Props
 	user.Patch(patch)
+	keepStoredTimeOff(storedProps, user)
 
 	updatedUser, err := a.UpdateUser(rctx, user, true)
 	if err != nil {

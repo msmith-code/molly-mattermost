@@ -18,8 +18,12 @@ func (a *App) SetTimeOff(rctx request.CTX, userID string, timeOff *model.TimeOff
 		return nil, appErr
 	}
 
+	if user.IsBot {
+		return nil, model.NewAppError("SetTimeOff", "app.time_off.target_bot.app_error", nil, "", http.StatusBadRequest)
+	}
+
 	if timeOff.BackupUserId != "" {
-		if appErr := a.validateTimeOffBackup(userID, timeOff.BackupUserId); appErr != nil {
+		if appErr := a.validateTimeOffBackup(rctx, userID, timeOff.BackupUserId); appErr != nil {
 			return nil, appErr
 		}
 	}
@@ -35,9 +39,19 @@ func (a *App) SetTimeOff(rctx request.CTX, userID string, timeOff *model.TimeOff
 	return timeOff, nil
 }
 
-func (a *App) validateTimeOffBackup(userID, backupUserID string) *model.AppError {
+// validateTimeOffBackup answers "not found" for anyone the caller can't see, so
+// its errors never reveal whether a hidden user exists, is deactivated, or is a bot.
+func (a *App) validateTimeOffBackup(rctx request.CTX, userID, backupUserID string) *model.AppError {
 	if backupUserID == userID {
 		return model.NewAppError("SetTimeOff", "app.time_off.backup_user_self.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	canSee, appErr := a.UserCanSeeOtherUser(rctx, rctx.Session().UserId, backupUserID)
+	if appErr != nil {
+		return appErr
+	}
+	if !canSee {
+		return model.NewAppError("SetTimeOff", "app.time_off.backup_user_not_found.app_error", nil, "backup_user_id="+backupUserID, http.StatusBadRequest)
 	}
 
 	backup, appErr := a.GetUser(backupUserID)
@@ -77,4 +91,18 @@ func (a *App) RemoveTimeOff(rctx request.CTX, userID string) *model.AppError {
 	}
 
 	return nil
+}
+
+// keepStoredTimeOff makes SetTimeOff and RemoveTimeOff, which validate the window,
+// the only writers of props.timeOff. Generic user updates replace props wholesale,
+// and clients send back cached copies of the user, so they keep the stored value.
+func keepStoredTimeOff(storedProps model.StringMap, user *model.User) {
+	timeOff, exists := storedProps[model.UserPropsKeyTimeOff]
+	if !exists {
+		delete(user.Props, model.UserPropsKeyTimeOff)
+		return
+	}
+
+	user.MakeNonNil()
+	user.Props[model.UserPropsKeyTimeOff] = timeOff
 }

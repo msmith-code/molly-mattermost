@@ -472,6 +472,7 @@ const (
 	AuditEventMigrateAuthToSaml            = "migrateAuthToSaml"            // migrate user authentication method to SAML
 	AuditEventPatchUser                    = "patchUser"                    // update user properties
 	AuditEventPromoteGuestToUser           = "promoteGuestToUser"           // promote guest account to regular user
+	AuditEventRemoveUserTimeOff            = "removeUserTimeOff"            // clear a user's scheduled time off
 	AuditEventResetPassword                = "resetPassword"                // reset user password
 	AuditEventResetPasswordFailedAttempts  = "resetPasswordFailedAttempts"  // reset failed password attempt counter
 	AuditEventRevokeAllSessionsAllUsers    = "revokeAllSessionsAllUsers"    // revoke all active sessions for all users
@@ -483,6 +484,7 @@ const (
 	AuditEventSendVerificationEmail        = "sendVerificationEmail"        // send email verification link to user
 	AuditEventSetDefaultProfileImage       = "setDefaultProfileImage"       // set user profile image to default avatar
 	AuditEventSetProfileImage              = "setProfileImage"              // set custom profile image for user
+	AuditEventSetUserTimeOff               = "setUserTimeOff"               // schedule or replace a user's time off
 	AuditEventSwitchAccountType            = "switchAccountType"            // switch user authentication method from one to another
 	AuditEventUpdatePassword               = "updatePassword"               // update user password
 	AuditEventUpdateUser                   = "updateUser"                   // update user account properties

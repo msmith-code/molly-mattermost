@@ -23,6 +23,10 @@ func setUserTimeOff(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	auditRec := c.MakeAuditRecord(model.AuditEventSetUserTimeOff, model.AuditStatusFail)
+	model.AddEventParameterToAuditRec(auditRec, "user_id", c.Params.UserId)
+	defer c.LogAuditRec(auditRec)
+
 	if !c.App.SessionHasPermissionToUser(*c.AppContext.Session(), c.Params.UserId) {
 		c.SetPermissionError(model.PermissionEditOtherUsers)
 		return
@@ -35,6 +39,7 @@ func setUserTimeOff(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	timeOff.PreSave()
+	model.AddEventParameterAuditableToAuditRec(auditRec, "time_off", &timeOff)
 	if appErr := timeOff.IsValid(time.Now()); appErr != nil {
 		c.Err = appErr
 		return
@@ -45,6 +50,10 @@ func setUserTimeOff(c *Context, w http.ResponseWriter, r *http.Request) {
 		c.Err = appErr
 		return
 	}
+
+	auditRec.AddEventResultState(saved)
+	auditRec.AddEventObjectType("time_off")
+	auditRec.Success()
 
 	if err := json.NewEncoder(w).Encode(saved); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
@@ -57,6 +66,10 @@ func removeUserTimeOff(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	auditRec := c.MakeAuditRecord(model.AuditEventRemoveUserTimeOff, model.AuditStatusFail)
+	model.AddEventParameterToAuditRec(auditRec, "user_id", c.Params.UserId)
+	defer c.LogAuditRec(auditRec)
+
 	if !c.App.SessionHasPermissionToUser(*c.AppContext.Session(), c.Params.UserId) {
 		c.SetPermissionError(model.PermissionEditOtherUsers)
 		return
@@ -67,5 +80,7 @@ func removeUserTimeOff(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	auditRec.AddEventObjectType("time_off")
+	auditRec.Success()
 	ReturnStatusOK(w)
 }
