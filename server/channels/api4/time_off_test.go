@@ -5,6 +5,8 @@ package api4
 
 import (
 	"context"
+	"fmt"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -80,74 +82,6 @@ func TestSetUserTimeOff(t *testing.T) {
 		assert.Equal(t, validTimeOff(), user.GetTimeOff())
 	})
 
-	t.Run("regular users cannot set someone else's time off", func(t *testing.T) {
-		_, resp, err := th.Client.SetUserTimeOff(context.Background(), th.BasicUser2.Id, validTimeOff())
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
-	})
-
-	t.Run("system admins can set time off on someone's behalf", func(t *testing.T) {
-		onBehalf := validTimeOff()
-		onBehalf.BackupUserId = ""
-		saved, resp, err := th.SystemAdminClient.SetUserTimeOff(context.Background(), th.BasicUser2.Id, onBehalf)
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
-		assert.Equal(t, onBehalf, saved)
-	})
-
-	t.Run("system admins get not found for an unknown user", func(t *testing.T) {
-		_, resp, err := th.SystemAdminClient.SetUserTimeOff(context.Background(), model.NewId(), validTimeOff())
-		require.Error(t, err)
-		CheckNotFoundStatus(t, resp)
-	})
-
-	t.Run("system admins can set a deactivated user's time off", func(t *testing.T) {
-		deactivated := th.CreateUser(t)
-		th.UpdateActiveUser(t, deactivated, false)
-
-		onBehalf := validTimeOff()
-		onBehalf.BackupUserId = ""
-		_, resp, err := th.SystemAdminClient.SetUserTimeOff(context.Background(), deactivated.Id, onBehalf)
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
-	})
-
-	t.Run("bots can't take time off", func(t *testing.T) {
-		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableBotAccountCreation = true })
-		bot := th.CreateBotWithSystemAdminClient(t)
-
-		onBehalf := validTimeOff()
-		onBehalf.BackupUserId = ""
-		_, resp, err := th.SystemAdminClient.SetUserTimeOff(context.Background(), bot.UserId, onBehalf)
-		CheckErrorID(t, err, "app.time_off.target_bot.app_error")
-		CheckBadRequestStatus(t, resp)
-	})
-
-	t.Run("user managers", func(t *testing.T) {
-		managerClient := createUserManagerClient(t, th)
-		onBehalf := validTimeOff()
-		onBehalf.BackupUserId = ""
-
-		t.Run("can set a regular user's time off", func(t *testing.T) {
-			saved, resp, err := managerClient.SetUserTimeOff(context.Background(), th.BasicUser2.Id, onBehalf)
-			require.NoError(t, err)
-			CheckOKStatus(t, resp)
-			assert.Equal(t, onBehalf, saved)
-		})
-
-		t.Run("can't set a system admin's time off", func(t *testing.T) {
-			_, resp, err := managerClient.SetUserTimeOff(context.Background(), th.SystemAdminUser.Id, onBehalf)
-			require.Error(t, err)
-			CheckForbiddenStatus(t, resp)
-		})
-
-		t.Run("get forbidden rather than not found for an unknown user", func(t *testing.T) {
-			_, resp, err := managerClient.SetUserTimeOff(context.Background(), model.NewId(), onBehalf)
-			require.Error(t, err)
-			CheckForbiddenStatus(t, resp)
-		})
-	})
-
 	t.Run("rejects invalid windows with a specific error", func(t *testing.T) {
 		for _, tc := range []struct {
 			name    string
@@ -201,11 +135,10 @@ func TestSetUserTimeOff(t *testing.T) {
 		CheckBadRequestStatus(t, model.BuildResponse(resp))
 	})
 
-	t.Run("requires a session", func(t *testing.T) {
-		anonymous := th.CreateClient()
-		_, resp, err := anonymous.SetUserTimeOff(context.Background(), th.BasicUser.Id, validTimeOff())
-		require.Error(t, err)
-		CheckUnauthorizedStatus(t, resp)
+	t.Run("rejects a malformed user id", func(t *testing.T) {
+		_, resp, err := th.Client.SetUserTimeOff(context.Background(), "junk", validTimeOff())
+		CheckErrorID(t, err, "api.context.invalid_url_param.app_error")
+		CheckBadRequestStatus(t, resp)
 	})
 }
 
@@ -214,18 +147,12 @@ func TestRemoveUserTimeOff(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 	timeOffDate := timeOffDates()
 
-	setTimeOff := func(t *testing.T, client *model.Client4, userId string) {
-		t.Helper()
-		_, resp, err := client.SetUserTimeOff(context.Background(), userId, &model.TimeOff{
+	t.Run("clears own time off", func(t *testing.T) {
+		_, _, err := th.Client.SetUserTimeOff(context.Background(), th.BasicUser.Id, &model.TimeOff{
 			StartDate: timeOffDate(1),
 			EndDate:   timeOffDate(3),
 		})
 		require.NoError(t, err)
-		CheckOKStatus(t, resp)
-	}
-
-	t.Run("clears own time off", func(t *testing.T) {
-		setTimeOff(t, th.Client, th.BasicUser.Id)
 
 		resp, err := th.Client.RemoveUserTimeOff(context.Background(), th.BasicUser.Id)
 		require.NoError(t, err)
@@ -244,47 +171,169 @@ func TestRemoveUserTimeOff(t *testing.T) {
 		CheckOKStatus(t, resp)
 	})
 
-	t.Run("regular users cannot clear someone else's time off", func(t *testing.T) {
-		resp, err := th.Client.RemoveUserTimeOff(context.Background(), th.BasicUser2.Id)
+	t.Run("rejects a malformed user id", func(t *testing.T) {
+		resp, err := th.Client.RemoveUserTimeOff(context.Background(), "junk")
+		CheckErrorID(t, err, "api.context.invalid_url_param.app_error")
+		CheckBadRequestStatus(t, resp)
+	})
+}
+
+// TestTimeOffCallersAndTargets runs each caller against each kind of target
+// for both methods, and checks what's stored afterwards: the new window after
+// a successful PUT, nothing after a successful DELETE, and the previous window
+// after any error.
+func TestTimeOffCallersAndTargets(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	timeOffDate := timeOffDates()
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.GuestAccountsSettings.Enable = true
+		*cfg.ServiceSettings.EnableBotAccountCreation = true
+	})
+	th.App.Srv().SetLicense(model.NewTestLicense())
+
+	otherAdmin := th.CreateUser(t)
+	_, appErr := th.App.UpdateUserRoles(th.Context, otherAdmin.Id, model.SystemAdminRoleId+" "+model.SystemUserRoleId, false)
+	require.Nil(t, appErr)
+	deactivated := th.CreateUser(t)
+	th.UpdateActiveUser(t, deactivated, false)
+
+	bot := th.CreateBotWithSystemAdminClient(t)
+	botToken, _, err := th.SystemAdminClient.CreateUserAccessToken(context.Background(), bot.UserId, "time off", 0)
+	require.NoError(t, err)
+	botClient := th.CreateClient()
+	botClient.SetToken(botToken.Token)
+
+	managerClient := createUserManagerClient(t, th)
+	_, guestClient := th.CreateGuestAndClient(t)
+	anonymousClient := th.CreateClient()
+
+	type target struct {
+		name   string
+		id     string
+		exists bool
+	}
+	themselves := func(userId string) target { return target{"themselves", userId, true} }
+	regular := target{"a regular user", th.BasicUser2.Id, true}
+	admin := target{"a system admin", otherAdmin.Id, true}
+	botTarget := target{"a bot", bot.UserId, true}
+	inactive := target{"a deactivated user", deactivated.Id, true}
+	unknown := target{"an unknown id", model.NewId(), false}
+
+	previous := &model.TimeOff{StartDate: timeOffDate(20), EndDate: timeOffDate(22)}
+	sent := &model.TimeOff{StartDate: timeOffDate(7), EndDate: timeOffDate(11), Note: "Family trip"}
+
+	storeTimeOff := func(t *testing.T, userId string, timeOff *model.TimeOff) {
+		t.Helper()
+		user, appErr := th.App.GetUser(userId)
+		require.Nil(t, appErr)
+		require.NoError(t, user.SetTimeOff(timeOff))
+		_, appErr = th.App.UpdateUser(th.Context, user, false)
+		require.Nil(t, appErr)
+	}
+	storedTimeOff := func(t *testing.T, userId string) *model.TimeOff {
+		t.Helper()
+		user, appErr := th.App.GetUser(userId)
+		require.Nil(t, appErr)
+		return user.GetTimeOff()
+	}
+	checkStatus := func(t *testing.T, resp *model.Response, err error, status int, errorId string) {
+		t.Helper()
+		require.NotNil(t, resp)
+		require.Equal(t, status, resp.StatusCode)
+		if status == http.StatusOK {
+			require.NoError(t, err)
+			return
+		}
 		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
-	})
+		if errorId != "" {
+			CheckErrorID(t, err, errorId)
+		}
+	}
 
-	t.Run("system admins can clear time off on someone's behalf", func(t *testing.T) {
-		setTimeOff(t, th.SystemAdminClient, th.BasicUser2.Id)
+	const targetBot = "app.time_off.target_bot.app_error"
+	for _, tc := range []struct {
+		caller       string
+		client       *model.Client4
+		target       target
+		putStatus    int
+		putErrorId   string
+		deleteStatus int
+	}{
+		{"a regular user", th.Client, themselves(th.BasicUser.Id), http.StatusOK, "", http.StatusOK},
+		{"a system admin", th.SystemAdminClient, themselves(th.SystemAdminUser.Id), http.StatusOK, "", http.StatusOK},
+		{"a bot", botClient, themselves(bot.UserId), http.StatusBadRequest, targetBot, http.StatusOK},
 
-		resp, err := th.SystemAdminClient.RemoveUserTimeOff(context.Background(), th.BasicUser2.Id)
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
+		{"a system admin", th.SystemAdminClient, regular, http.StatusOK, "", http.StatusOK},
+		{"a system admin", th.SystemAdminClient, admin, http.StatusOK, "", http.StatusOK},
+		{"a system admin", th.SystemAdminClient, botTarget, http.StatusBadRequest, targetBot, http.StatusOK},
+		{"a system admin", th.SystemAdminClient, inactive, http.StatusOK, "", http.StatusOK},
+		{"a system admin", th.SystemAdminClient, unknown, http.StatusNotFound, "", http.StatusNotFound},
 
-		user, _, err := th.SystemAdminClient.GetUser(context.Background(), th.BasicUser2.Id, "")
-		require.NoError(t, err)
-		assert.Nil(t, user.GetTimeOff())
-	})
+		{"a user manager", managerClient, regular, http.StatusOK, "", http.StatusOK},
+		{"a user manager", managerClient, admin, http.StatusForbidden, "", http.StatusForbidden},
+		{"a user manager", managerClient, botTarget, http.StatusBadRequest, targetBot, http.StatusOK},
+		{"a user manager", managerClient, inactive, http.StatusOK, "", http.StatusOK},
+		{"a user manager", managerClient, unknown, http.StatusForbidden, "", http.StatusForbidden},
 
-	t.Run("system admins can clear a bot's time off", func(t *testing.T) {
-		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableBotAccountCreation = true })
-		bot := th.CreateBotWithSystemAdminClient(t)
+		{"another user", th.Client, regular, http.StatusForbidden, "", http.StatusForbidden},
+		{"another user", th.Client, admin, http.StatusForbidden, "", http.StatusForbidden},
+		{"another user", th.Client, botTarget, http.StatusForbidden, "", http.StatusForbidden},
+		{"another user", th.Client, inactive, http.StatusForbidden, "", http.StatusForbidden},
+		{"another user", th.Client, unknown, http.StatusForbidden, "", http.StatusForbidden},
 
-		resp, err := th.SystemAdminClient.RemoveUserTimeOff(context.Background(), bot.UserId)
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
-	})
+		{"a guest", guestClient, regular, http.StatusForbidden, "", http.StatusForbidden},
+		{"a guest", guestClient, admin, http.StatusForbidden, "", http.StatusForbidden},
+		{"a guest", guestClient, botTarget, http.StatusForbidden, "", http.StatusForbidden},
+		{"a guest", guestClient, inactive, http.StatusForbidden, "", http.StatusForbidden},
+		{"a guest", guestClient, unknown, http.StatusForbidden, "", http.StatusForbidden},
 
-	t.Run("user managers can't clear a system admin's time off", func(t *testing.T) {
-		managerClient := createUserManagerClient(t, th)
+		{"an anonymous client", anonymousClient, regular, http.StatusUnauthorized, "", http.StatusUnauthorized},
+		{"an anonymous client", anonymousClient, admin, http.StatusUnauthorized, "", http.StatusUnauthorized},
+		{"an anonymous client", anonymousClient, botTarget, http.StatusUnauthorized, "", http.StatusUnauthorized},
+		{"an anonymous client", anonymousClient, inactive, http.StatusUnauthorized, "", http.StatusUnauthorized},
+		{"an anonymous client", anonymousClient, unknown, http.StatusUnauthorized, "", http.StatusUnauthorized},
+	} {
+		t.Run(fmt.Sprintf("PUT by %s on %s", tc.caller, tc.target.name), func(t *testing.T) {
+			if tc.target.exists {
+				storeTimeOff(t, tc.target.id, previous)
+			}
 
-		resp, err := managerClient.RemoveUserTimeOff(context.Background(), th.SystemAdminUser.Id)
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
-	})
+			saved, resp, err := tc.client.SetUserTimeOff(context.Background(), tc.target.id, sent)
+			checkStatus(t, resp, err, tc.putStatus, tc.putErrorId)
 
-	t.Run("requires a session", func(t *testing.T) {
-		anonymous := th.CreateClient()
-		resp, err := anonymous.RemoveUserTimeOff(context.Background(), th.BasicUser.Id)
-		require.Error(t, err)
-		CheckUnauthorizedStatus(t, resp)
-	})
+			if tc.putStatus == http.StatusOK {
+				assert.Equal(t, sent, saved)
+			}
+			if !tc.target.exists {
+				return
+			}
+			if tc.putStatus == http.StatusOK {
+				assert.Equal(t, sent, storedTimeOff(t, tc.target.id))
+			} else {
+				assert.Equal(t, previous, storedTimeOff(t, tc.target.id))
+			}
+		})
+
+		t.Run(fmt.Sprintf("DELETE by %s on %s", tc.caller, tc.target.name), func(t *testing.T) {
+			if tc.target.exists {
+				storeTimeOff(t, tc.target.id, previous)
+			}
+
+			resp, err := tc.client.RemoveUserTimeOff(context.Background(), tc.target.id)
+			checkStatus(t, resp, err, tc.deleteStatus, "")
+
+			if !tc.target.exists {
+				return
+			}
+			if tc.deleteStatus == http.StatusOK {
+				assert.Nil(t, storedTimeOff(t, tc.target.id))
+			} else {
+				assert.Equal(t, previous, storedTimeOff(t, tc.target.id))
+			}
+		})
+	}
 }
 
 // createUserManagerClient logs in a new user whose only extra permission is
@@ -337,14 +386,17 @@ func TestSetUserTimeOffBackupVisibility(t *testing.T) {
 	hiddenDeactivated := th.CreateUser(t)
 	th.UpdateActiveUser(t, hiddenDeactivated, false)
 
-	for name, backupUserId := range map[string]string{
-		"an active user":     th.CreateUser(t).Id,
-		"a deactivated user": hiddenDeactivated.Id,
-		"a bot":              th.CreateBotWithSystemAdminClient(t).UserId,
-		"an unknown id":      model.NewId(),
+	for _, tc := range []struct {
+		name         string
+		backupUserId string
+	}{
+		{"an active user", th.CreateUser(t).Id},
+		{"a deactivated user", hiddenDeactivated.Id},
+		{"a bot", th.CreateBotWithSystemAdminClient(t).UserId},
+		{"an unknown id", model.NewId()},
 	} {
-		t.Run("guests get not found for "+name+" they can't see", func(t *testing.T) {
-			_, resp, err := guestClient.SetUserTimeOff(context.Background(), guest.Id, withBackup(backupUserId))
+		t.Run("guests get not found for "+tc.name+" they can't see", func(t *testing.T) {
+			_, resp, err := guestClient.SetUserTimeOff(context.Background(), guest.Id, withBackup(tc.backupUserId))
 			CheckErrorID(t, err, "app.time_off.backup_user_not_found.app_error")
 			CheckBadRequestStatus(t, resp)
 		})
@@ -365,8 +417,15 @@ func TestGenericUserUpdatesKeepTimeOff(t *testing.T) {
 		require.NoError(t, err)
 		return user
 	}
+	setWindow := func(t *testing.T) {
+		t.Helper()
+		_, _, err := th.Client.SetUserTimeOff(context.Background(), th.BasicUser.Id, window)
+		require.NoError(t, err)
+	}
 
 	t.Run("patch can't add time off but still updates other props", func(t *testing.T) {
+		require.Nil(t, th.App.RemoveTimeOff(th.Context, th.BasicUser.Id))
+
 		patched, _, err := th.Client.PatchUser(context.Background(), th.BasicUser.Id, &model.UserPatch{
 			Props: model.StringMap{model.UserPropsKeyTimeOff: forged, "favorite_color": "teal"},
 		})
@@ -377,18 +436,22 @@ func TestGenericUserUpdatesKeepTimeOff(t *testing.T) {
 		assert.False(t, exists)
 	})
 
-	propsThatTouchTimeOff := map[string]model.StringMap{
-		"replacing it": {model.UserPropsKeyTimeOff: forged},
-		"removing it":  {},
+	// An empty props map would be dropped by omitempty before it reached the
+	// server, so the "removing it" case sends another prop without the key.
+	propsThatTouchTimeOff := []struct {
+		name  string
+		props model.StringMap
+	}{
+		{"replacing it", model.StringMap{model.UserPropsKeyTimeOff: forged}},
+		{"removing it", model.StringMap{"favorite_color": "teal"}},
 	}
 
 	t.Run("patch can't change time off", func(t *testing.T) {
-		_, _, err := th.Client.SetUserTimeOff(context.Background(), th.BasicUser.Id, window)
-		require.NoError(t, err)
+		for _, tc := range propsThatTouchTimeOff {
+			t.Run(tc.name, func(t *testing.T) {
+				setWindow(t)
 
-		for name, props := range propsThatTouchTimeOff {
-			t.Run(name, func(t *testing.T) {
-				_, _, err := th.Client.PatchUser(context.Background(), th.BasicUser.Id, &model.UserPatch{Props: props})
+				_, _, err := th.Client.PatchUser(context.Background(), th.BasicUser.Id, &model.UserPatch{Props: tc.props})
 				require.NoError(t, err)
 				assert.Equal(t, window, getStoredUser(t).GetTimeOff())
 			})
@@ -396,13 +459,12 @@ func TestGenericUserUpdatesKeepTimeOff(t *testing.T) {
 	})
 
 	t.Run("update can't change time off", func(t *testing.T) {
-		_, _, err := th.Client.SetUserTimeOff(context.Background(), th.BasicUser.Id, window)
-		require.NoError(t, err)
+		for _, tc := range propsThatTouchTimeOff {
+			t.Run(tc.name, func(t *testing.T) {
+				setWindow(t)
 
-		for name, props := range propsThatTouchTimeOff {
-			t.Run(name, func(t *testing.T) {
 				user := getStoredUser(t)
-				user.Props = props
+				user.Props = tc.props
 				_, _, err := th.Client.UpdateUser(context.Background(), user)
 				require.NoError(t, err)
 				assert.Equal(t, window, getStoredUser(t).GetTimeOff())
@@ -431,6 +493,81 @@ func TestGenericUserUpdatesKeepTimeOff(t *testing.T) {
 	})
 }
 
+func TestCreateUserIgnoresTimeOff(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.TeamSettings.EnableOpenServer = true })
+
+	forged := `{"start_date":"2026-01-01","end_date":"2037-01-01","backup_user_id":"","note":"forged"}`
+
+	for _, tc := range []struct {
+		name   string
+		client *model.Client4
+	}{
+		{"signing up", th.CreateClient()},
+		{"a system admin creating a user", th.SystemAdminClient},
+	} {
+		t.Run(tc.name+" can't set time off but keeps other props", func(t *testing.T) {
+			created, resp, err := tc.client.CreateUser(context.Background(), &model.User{
+				Email:    th.GenerateTestEmail(),
+				Username: GenerateTestUsername(),
+				Password: model.NewTestPassword(),
+				Props:    model.StringMap{model.UserPropsKeyTimeOff: forged, "favorite_color": "teal"},
+			})
+			require.NoError(t, err)
+			CheckCreatedStatus(t, resp)
+
+			stored, appErr := th.App.GetUser(created.Id)
+			require.Nil(t, appErr)
+			assert.Equal(t, "teal", stored.Props["favorite_color"])
+			assert.NotContains(t, stored.Props, model.UserPropsKeyTimeOff)
+		})
+	}
+}
+
+func TestConvertBotToUserIgnoresTimeOff(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableBotAccountCreation = true })
+	bot := th.CreateBotWithSystemAdminClient(t)
+
+	forged := `{"start_date":"2026-01-01","end_date":"2037-01-01","backup_user_id":"","note":"forged"}`
+	_, resp, err := th.SystemAdminClient.ConvertBotToUser(context.Background(), bot.UserId, &model.UserPatch{
+		Password: new(model.NewTestPassword()),
+		Props:    model.StringMap{model.UserPropsKeyTimeOff: forged, "favorite_color": "teal"},
+	}, false)
+	require.NoError(t, err)
+	CheckOKStatus(t, resp)
+
+	stored, appErr := th.App.GetUser(bot.UserId)
+	require.Nil(t, appErr)
+	assert.False(t, stored.IsBot)
+	assert.Equal(t, "teal", stored.Props["favorite_color"])
+	assert.NotContains(t, stored.Props, model.UserPropsKeyTimeOff)
+}
+
+func TestConvertUserToBotClearsTimeOff(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	timeOffDate := timeOffDates()
+
+	user := th.CreateUser(t)
+	_, _, err := th.SystemAdminClient.SetUserTimeOff(context.Background(), user.Id, &model.TimeOff{
+		StartDate: timeOffDate(7),
+		EndDate:   timeOffDate(11),
+	})
+	require.NoError(t, err)
+
+	_, resp, err := th.SystemAdminClient.ConvertUserToBot(context.Background(), user.Id)
+	require.NoError(t, err)
+	CheckOKStatus(t, resp)
+
+	stored, appErr := th.App.GetUser(user.Id)
+	require.Nil(t, appErr)
+	assert.True(t, stored.IsBot)
+	assert.NotContains(t, stored.Props, model.UserPropsKeyTimeOff)
+}
+
 func TestUserTimeOffWebsocketEvents(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -448,28 +585,29 @@ func TestUserTimeOffWebsocketEvents(t *testing.T) {
 		BackupUserId: th.BasicUser2.Id,
 		Note:         "Family trip",
 	}
+	assertUserUpdated := func(t *testing.T, timeOff *model.TimeOff) {
+		t.Helper()
+		assertExpectedWebsocketEvent(t, webSocketClient, model.WebsocketEventUserUpdated, func(event *model.WebSocketEvent) {
+			eventUser, ok := event.GetData()["user"].(*model.User)
+			require.True(t, ok, "expected user")
+			assert.Equal(t, th.BasicUser.Id, eventUser.Id)
+			assert.Equal(t, timeOff, eventUser.GetTimeOff())
+		})
+	}
 
 	t.Run("teammates hear about new time off", func(t *testing.T) {
 		_, _, err := th.Client.SetUserTimeOff(context.Background(), th.BasicUser.Id, window)
 		require.NoError(t, err)
-
-		assertExpectedWebsocketEvent(t, webSocketClient, model.WebsocketEventUserUpdated, func(event *model.WebSocketEvent) {
-			eventUser, ok := event.GetData()["user"].(*model.User)
-			require.True(t, ok, "expected user")
-			assert.Equal(t, th.BasicUser.Id, eventUser.Id)
-			assert.Equal(t, window, eventUser.GetTimeOff())
-		})
+		assertUserUpdated(t, window)
 	})
 
 	t.Run("teammates hear when time off is cleared", func(t *testing.T) {
-		_, err := th.Client.RemoveUserTimeOff(context.Background(), th.BasicUser.Id)
+		_, _, err := th.Client.SetUserTimeOff(context.Background(), th.BasicUser.Id, window)
 		require.NoError(t, err)
+		assertUserUpdated(t, window)
 
-		assertExpectedWebsocketEvent(t, webSocketClient, model.WebsocketEventUserUpdated, func(event *model.WebSocketEvent) {
-			eventUser, ok := event.GetData()["user"].(*model.User)
-			require.True(t, ok, "expected user")
-			assert.Equal(t, th.BasicUser.Id, eventUser.Id)
-			assert.Nil(t, eventUser.GetTimeOff())
-		})
+		_, err = th.Client.RemoveUserTimeOff(context.Background(), th.BasicUser.Id)
+		require.NoError(t, err)
+		assertUserUpdated(t, nil)
 	})
 }

@@ -93,15 +93,36 @@ func TestTimeOffIsValid(t *testing.T) {
 func TestTimeOffIsActiveOn(t *testing.T) {
 	to := &TimeOff{StartDate: "2026-12-21", EndDate: "2026-12-28"}
 
-	for date, active := range map[string]bool{
-		"2026-12-20": false,
-		"2026-12-21": true,
-		"2026-12-24": true,
-		"2026-12-28": true,
-		"2026-12-29": false,
+	for _, tc := range []struct {
+		date   string
+		active bool
+	}{
+		{"2026-12-20", false},
+		{"2026-12-21", true},
+		{"2026-12-24", true},
+		{"2026-12-28", true},
+		{"2026-12-29", false},
 	} {
-		assert.Equal(t, active, to.IsActiveOn(date), date)
+		assert.Equal(t, tc.active, to.IsActiveOn(tc.date), tc.date)
 	}
+
+	t.Run("malformed windows and dates are never active", func(t *testing.T) {
+		for _, tc := range []struct {
+			name string
+			to   *TimeOff
+			date string
+		}{
+			{"impossible start date", &TimeOff{StartDate: "2026-02-30", EndDate: "2026-03-05"}, "2026-03-01"},
+			{"blank start date", &TimeOff{StartDate: "", EndDate: "9999-99-99"}, "2026-12-24"},
+			{"start date without zero padding", &TimeOff{StartDate: "2026-12-1", EndDate: "2026-12-28"}, "2026-12-24"},
+			{"end before start", &TimeOff{StartDate: "2026-12-28", EndDate: "2026-12-21"}, "2026-12-24"},
+			{"date with a time", to, "2026-12-24T00:00:00Z"},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				assert.False(t, tc.to.IsActiveOn(tc.date), "%q to %q on %q", tc.to.StartDate, tc.to.EndDate, tc.date)
+			})
+		}
+	})
 }
 
 func TestTimeOffAuditable(t *testing.T) {
@@ -118,6 +139,51 @@ func TestTimeOffAuditable(t *testing.T) {
 		"end_date":       "2026-12-28",
 		"backup_user_id": backupUserId,
 	}, to.Auditable(), "the note is free text and stays out of audit records")
+}
+
+func TestUserAuditableLeavesOutTimeOffNote(t *testing.T) {
+	backupUserId := NewId()
+	newProps := func() StringMap {
+		return StringMap{
+			UserPropsKeyTimeOff: `{"start_date":"2026-12-21","end_date":"2026-12-28","backup_user_id":"` + backupUserId + `","note":"Medical leave"}`,
+			"favorite_color":    "teal",
+		}
+	}
+
+	for _, tc := range []struct {
+		name      string
+		auditable func(props StringMap) map[string]any
+	}{
+		{"user", func(props StringMap) map[string]any { return (&User{Props: props}).Auditable() }},
+		{"user patch", func(props StringMap) map[string]any { return (&UserPatch{Props: props}).Auditable() }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			props := newProps()
+			audited, ok := tc.auditable(props)["props"].(StringMap)
+			require.True(t, ok, "props should be audited as a StringMap")
+
+			assert.Equal(t, "teal", audited["favorite_color"])
+			var timeOff map[string]any
+			require.NoError(t, json.Unmarshal([]byte(audited[UserPropsKeyTimeOff]), &timeOff))
+			assert.Equal(t, map[string]any{
+				"start_date":     "2026-12-21",
+				"end_date":       "2026-12-28",
+				"backup_user_id": backupUserId,
+			}, timeOff)
+			assert.Equal(t, newProps(), props, "the object's own props keep the note")
+		})
+	}
+}
+
+func TestUserSanitizeInputDropsTimeOff(t *testing.T) {
+	for _, isAdmin := range []bool{false, true} {
+		user := &User{Props: StringMap{
+			UserPropsKeyTimeOff: `{"start_date":"2026-12-21","end_date":"2026-12-28"}`,
+			"favorite_color":    "teal",
+		}}
+		user.SanitizeInput(isAdmin)
+		assert.Equal(t, StringMap{"favorite_color": "teal"}, user.Props, "isAdmin=%v", isAdmin)
+	}
 }
 
 func TestTimeOffPreSave(t *testing.T) {
