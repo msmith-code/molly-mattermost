@@ -2889,7 +2889,9 @@ func (a *App) ConvertBotToUser(rctx request.CTX, bot *model.Bot, userPatch *mode
 		}
 	}
 
+	storedProps := user.Props
 	user.Patch(userPatch)
+	keepStoredTimeOff(storedProps, user)
 
 	user, err := a.UpdateUser(rctx, user, false)
 	if err != nil {

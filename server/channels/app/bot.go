@@ -683,5 +683,10 @@ func (a *App) ConvertUserToBot(rctx request.CTX, user *model.User) (*model.Bot, 
 	}
 	a.InvalidateCacheForUser(user.Id)
 
+	// Bots can't take time off.
+	if err := a.RemoveTimeOff(rctx, user.Id); err != nil {
+		return nil, err
+	}
+
 	return bot, nil
 }

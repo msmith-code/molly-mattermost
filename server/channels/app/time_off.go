@@ -4,6 +4,7 @@
 package app
 
 import (
+	"maps"
 	"net/http"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -93,10 +94,14 @@ func (a *App) RemoveTimeOff(rctx request.CTX, userID string) *model.AppError {
 	return nil
 }
 
-// keepStoredTimeOff makes SetTimeOff and RemoveTimeOff, which validate the window,
-// the only writers of props.timeOff. Generic user updates replace props wholesale,
-// and clients send back cached copies of the user, so they keep the stored value.
+// keepStoredTimeOff leaves props.timeOff to SetTimeOff and RemoveTimeOff, which
+// validate the window. Generic user updates replace props wholesale, and clients
+// send back cached copies of the user, so they keep the stored value. The
+// incoming map belongs to the caller, whose audit record is written after the
+// update, so it is copied rather than edited.
 func keepStoredTimeOff(storedProps model.StringMap, user *model.User) {
+	user.Props = maps.Clone(user.Props)
+
 	timeOff, exists := storedProps[model.UserPropsKeyTimeOff]
 	if !exists {
 		delete(user.Props, model.UserPropsKeyTimeOff)
