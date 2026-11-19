@@ -63,7 +63,7 @@ export function getLocalDateString(now: Date, timeZone?: string): string {
 }
 
 export function isTimeOffActive(timeOff: TimeOff | undefined, today: string): boolean {
-    if (!timeOff) {
+    if (!timeOff || !isCalendarDate(timeOff.start_date) || !isCalendarDate(timeOff.end_date) || !isCalendarDate(today)) {
         return false;
     }
 
