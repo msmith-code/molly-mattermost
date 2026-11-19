@@ -1205,12 +1205,18 @@ export default class Client4 {
         );
     };
 
-    setTimeOff = (userId: string, timeOff: TimeOff): Promise<TimeOff> => {
-        return Promise.reject(new Error('not implemented'));
+    setTimeOff = (userId: string, timeOff: TimeOff) => {
+        return this.doFetch<TimeOff>(
+            `${this.getUserRoute(userId)}/time_off`,
+            {method: 'put', body: JSON.stringify(timeOff)},
+        );
     };
 
-    removeTimeOff = (userId: string): Promise<StatusOK> => {
-        return Promise.reject(new Error('not implemented'));
+    removeTimeOff = (userId: string) => {
+        return this.doFetch<StatusOK>(
+            `${this.getUserRoute(userId)}/time_off`,
+            {method: 'delete'},
+        );
     };
 
     moveThread = (postId: string, channelId: string) => {
