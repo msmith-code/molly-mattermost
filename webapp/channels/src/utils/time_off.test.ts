@@ -112,6 +112,16 @@ describe('isTimeOffActive', () => {
     test('is false without a window', () => {
         expect(isTimeOffActive(undefined, '2026-12-24')).toBe(false);
     });
+
+    test.each([
+        {name: 'an impossible start date', window: {...timeOff, start_date: '2026-02-30', end_date: '2026-03-05'}, today: '2026-03-01'},
+        {name: 'a blank start date', window: {...timeOff, start_date: '', end_date: '9999-99-99'}, today: '2026-12-24'},
+        {name: 'a start date without zero padding', window: {...timeOff, start_date: '2026-12-1'}, today: '2026-12-24'},
+        {name: 'an end date before the start date', window: {...timeOff, start_date: '2026-12-28', end_date: '2026-12-21'}, today: '2026-12-24'},
+        {name: 'a date with a time', window: timeOff, today: '2026-12-24T00:00:00Z'},
+    ])('is false for $name', ({window, today}) => {
+        expect(isTimeOffActive(window, today)).toBe(false);
+    });
 });
 
 describe('formatTimeOffDate', () => {
