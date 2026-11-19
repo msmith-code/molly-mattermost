@@ -1,0 +1,150 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+package model
+
+import (
+	"encoding/json"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestTimeOffIsValid(t *testing.T) {
+	now := time.Date(2026, time.November, 19, 21, 0, 0, 0, time.UTC)
+
+	validTimeOff := func() *TimeOff {
+		return &TimeOff{
+			StartDate:    "2026-12-21",
+			EndDate:      "2026-12-28",
+			BackupUserId: NewId(),
+			Note:         "Family trip",
+		}
+	}
+
+	t.Run("accepts valid windows", func(t *testing.T) {
+		for name, mutate := range map[string]func(*TimeOff){
+			"full window":                  func(*TimeOff) {},
+			"no backup and no note":        func(to *TimeOff) { to.BackupUserId = ""; to.Note = "" },
+			"single day":                   func(to *TimeOff) { to.StartDate = "2026-12-21"; to.EndDate = "2026-12-21" },
+			"leap day":                     func(to *TimeOff) { to.StartDate = "2028-02-29"; to.EndDate = "2028-02-29" },
+			"ends yesterday in UTC":        func(to *TimeOff) { to.StartDate = "2026-11-17"; to.EndDate = "2026-11-18" },
+			"exactly 365 days":             func(to *TimeOff) { to.StartDate = "2027-01-01"; to.EndDate = "2027-12-31" },
+			"100 character note":           func(to *TimeOff) { to.Note = strings.Repeat("a", TimeOffNoteMaxRunes) },
+			"100 emoji count as 100 runes": func(to *TimeOff) { to.Note = strings.Repeat("🌴", TimeOffNoteMaxRunes) },
+		} {
+			t.Run(name, func(t *testing.T) {
+				to := validTimeOff()
+				mutate(to)
+				assert.Nil(t, to.IsValid(now))
+			})
+		}
+	})
+
+	t.Run("rejects invalid windows with a specific error", func(t *testing.T) {
+		for _, tc := range []struct {
+			name    string
+			mutate  func(*TimeOff)
+			errorId string
+		}{
+			{"missing start date", func(to *TimeOff) { to.StartDate = "" }, "model.time_off.is_valid.start_date.app_error"},
+			{"start date without zero padding", func(to *TimeOff) { to.StartDate = "2026-12-1" }, "model.time_off.is_valid.start_date.app_error"},
+			{"start date with a time", func(to *TimeOff) { to.StartDate = "2026-12-21T00:00:00Z" }, "model.time_off.is_valid.start_date.app_error"},
+			{"impossible start date", func(to *TimeOff) { to.StartDate = "2026-02-30" }, "model.time_off.is_valid.start_date.app_error"},
+			{"missing end date", func(to *TimeOff) { to.EndDate = "" }, "model.time_off.is_valid.end_date.app_error"},
+			{"impossible end date", func(to *TimeOff) { to.EndDate = "2026-13-01" }, "model.time_off.is_valid.end_date.app_error"},
+			{"end before start", func(to *TimeOff) { to.StartDate = "2026-12-28"; to.EndDate = "2026-12-21" }, "model.time_off.is_valid.date_order.app_error"},
+			{"366 days", func(to *TimeOff) { to.StartDate = "2027-01-01"; to.EndDate = "2028-01-01" }, "model.time_off.is_valid.too_long.app_error"},
+			{"over before yesterday in UTC", func(to *TimeOff) { to.StartDate = "2026-11-10"; to.EndDate = "2026-11-17" }, "model.time_off.is_valid.in_past.app_error"},
+			{"101 character note", func(to *TimeOff) { to.Note = strings.Repeat("a", TimeOffNoteMaxRunes+1) }, "model.time_off.is_valid.note.app_error"},
+			{"malformed backup id", func(to *TimeOff) { to.BackupUserId = "not-a-user-id" }, "model.time_off.is_valid.backup_user_id.app_error"},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				to := validTimeOff()
+				tc.mutate(to)
+				appErr := to.IsValid(now)
+				require.NotNil(t, appErr)
+				assert.Equal(t, tc.errorId, appErr.Id)
+				assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+			})
+		}
+	})
+}
+
+func TestTimeOffPreSave(t *testing.T) {
+	to := &TimeOff{
+		StartDate:    "2026-12-21",
+		EndDate:      "2026-12-28",
+		BackupUserId: "  " + NewId() + "  ",
+		Note:         "  " + strings.Repeat("a", TimeOffNoteMaxRunes) + "  ",
+	}
+
+	to.PreSave()
+
+	assert.Equal(t, strings.Repeat("a", TimeOffNoteMaxRunes), to.Note)
+	assert.Len(t, to.BackupUserId, 26)
+	assert.Nil(t, to.IsValid(time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC)))
+}
+
+func TestUserTimeOffProps(t *testing.T) {
+	user := &User{}
+	assert.Nil(t, user.GetTimeOff())
+
+	timeOff := &TimeOff{
+		StartDate:    "2026-12-21",
+		EndDate:      "2026-12-28",
+		BackupUserId: NewId(),
+		Note:         "Family trip",
+	}
+	require.NoError(t, user.SetTimeOff(timeOff))
+	assert.Equal(t, timeOff, user.GetTimeOff())
+
+	var stored TimeOff
+	require.NoError(t, json.Unmarshal([]byte(user.Props[UserPropsKeyTimeOff]), &stored))
+	assert.Equal(t, *timeOff, stored)
+
+	user.ClearTimeOff()
+	_, exists := user.Props[UserPropsKeyTimeOff]
+	assert.False(t, exists, "clearing should remove the prop rather than leave an empty value")
+	assert.Nil(t, user.GetTimeOff())
+}
+
+func TestValidateTimeOff(t *testing.T) {
+	user := &User{Id: NewId()}
+	assert.True(t, user.ValidateTimeOff(), "nil props are valid")
+
+	user.Props = StringMap{UserPropsKeyTimeOff: ""}
+	assert.True(t, user.ValidateTimeOff(), "an empty value means no time off")
+
+	user.Props[UserPropsKeyTimeOff] = `{"start_date":"2026-12-21","end_date":"2026-12-28"}`
+	assert.True(t, user.ValidateTimeOff())
+
+	user.Props[UserPropsKeyTimeOff] = "out until monday"
+	assert.False(t, user.ValidateTimeOff())
+
+	user.Props[UserPropsKeyTimeOff] = `{"start_date": 20261221}`
+	assert.False(t, user.ValidateTimeOff())
+}
+
+func TestUserIsValidRejectsMalformedTimeOff(t *testing.T) {
+	user := User{
+		Id:       NewId(),
+		CreateAt: GetMillis(),
+		UpdateAt: GetMillis(),
+		Username: NewUsername(),
+		Email:    "user@example.com",
+	}
+	require.Nil(t, user.IsValid())
+
+	user.Props = StringMap{UserPropsKeyTimeOff: `{"start_date":"2026-12-21","end_date":"2026-12-28"}`}
+	require.Nil(t, user.IsValid())
+
+	user.Props[UserPropsKeyTimeOff] = "{not json"
+	appErr := user.IsValid()
+	require.NotNil(t, appErr)
+	assert.Equal(t, "model.user.is_valid.invalidProperty.app_error", appErr.Id)
+}

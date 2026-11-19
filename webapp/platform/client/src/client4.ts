@@ -154,6 +154,7 @@ import type {
     UserStatus,
     GetFilteredUsersStatsOpts,
     UserCustomStatus,
+    TimeOff,
 } from '@mattermost/types/users';
 import type {DeepPartial, PartialExcept, RelationOneToOne} from '@mattermost/types/utilities';
 
@@ -1202,6 +1203,14 @@ export default class Client4 {
             `${this.getUserRoute('me')}/status/custom/recent/delete`,
             {method: 'post', body: JSON.stringify(customStatus)},
         );
+    };
+
+    setTimeOff = (userId: string, timeOff: TimeOff): Promise<TimeOff> => {
+        return Promise.reject(new Error('not implemented'));
+    };
+
+    removeTimeOff = (userId: string): Promise<StatusOK> => {
+        return Promise.reject(new Error('not implemented'));
     };
 
     moveThread = (postId: string, channelId: string) => {

@@ -6126,6 +6126,16 @@ func (c *Client4) RemoveRecentUserCustomStatus(ctx context.Context, userId strin
 	return BuildResponse(r), nil
 }
 
+// SetUserTimeOff saves the time-off window for the given user and returns the stored window.
+func (c *Client4) SetUserTimeOff(ctx context.Context, userId string, timeOff *TimeOff) (*TimeOff, *Response, error) {
+	return nil, nil, errors.New("not implemented")
+}
+
+// RemoveUserTimeOff clears the time-off window for the given user.
+func (c *Client4) RemoveUserTimeOff(ctx context.Context, userId string) (*Response, error) {
+	return nil, errors.New("not implemented")
+}
+
 // Emoji Section
 
 // CreateEmoji will save an emoji to the server if the current user has permission

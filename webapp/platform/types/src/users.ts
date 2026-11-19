@@ -128,6 +128,19 @@ export type UserCustomStatus = {
     expires_at?: string;
 };
 
+export type TimeOff = {
+
+    /** First day out, as a `YYYY-MM-DD` calendar date. */
+    start_date: string;
+
+    /** Last day out (inclusive), as a `YYYY-MM-DD` calendar date. */
+    end_date: string;
+
+    /** Who to contact instead, or an empty string. */
+    backup_user_id: string;
+    note: string;
+};
+
 export type UserAccessToken = {
     id: string;
     token?: string;

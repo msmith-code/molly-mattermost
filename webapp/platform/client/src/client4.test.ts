@@ -204,6 +204,70 @@ describe('Client4', () => {
         });
     });
 
+    describe('time off routes', () => {
+        let client: Client4;
+
+        beforeEach(() => {
+            client = new Client4();
+            client.setUrl('http://mattermost.example.com');
+        });
+
+        const timeOff = {
+            start_date: '2026-12-21',
+            end_date: '2026-12-28',
+            backup_user_id: 'backup1',
+            note: 'Family trip',
+        };
+
+        test('setTimeOff PUTs the window to the user time_off route', async () => {
+            let receivedBody: any;
+            nock(client.getBaseRoute()).
+                put('/users/user1/time_off', (body) => {
+                    receivedBody = body;
+                    return true;
+                }).
+                reply(200, timeOff);
+
+            const result = await client.setTimeOff('user1', timeOff);
+
+            expect(receivedBody).toEqual(timeOff);
+            expect(result).toEqual(timeOff);
+        });
+
+        test('setTimeOff supports the me alias', async () => {
+            nock(client.getBaseRoute()).
+                put('/users/me/time_off').
+                reply(200, timeOff);
+
+            await expect(client.setTimeOff('me', timeOff)).resolves.toEqual(timeOff);
+        });
+
+        test('setTimeOff surfaces the server error id', async () => {
+            nock(client.getBaseRoute()).
+                put('/users/user1/time_off').
+                reply(400, {
+                    id: 'model.time_off.is_valid.date_order.app_error',
+                    message: 'End date must be on or after the start date.',
+                    status_code: 400,
+                });
+
+            await expect(client.setTimeOff('user1', timeOff)).rejects.toMatchObject({
+                server_error_id: 'model.time_off.is_valid.date_order.app_error',
+                status_code: 400,
+            });
+        });
+
+        test('removeTimeOff DELETEs the user time_off route', async () => {
+            nock(client.getBaseRoute()).
+                delete('/users/user1/time_off').
+                reply(200, {status: 'OK'});
+
+            const result = await client.removeTimeOff('user1');
+
+            expect(result).toEqual({status: 'OK'});
+        });
+    });
+
     describe('team access control routes', () => {
         let client: Client4;
 
