@@ -2992,6 +2992,84 @@
           $ref: "#/components/responses/Unauthorized"
         '403':
           $ref: "#/components/responses/Forbidden"
+  "/api/v4/users/{user_id}/time_off":
+    put:
+      tags:
+        - users
+      summary: Set a user's time off
+      description: >
+        Schedules time off for a user, replacing any existing window. The window
+        is stored on the user object as a JSON string in `props.timeOff`, and a
+        `user_updated` websocket event is sent.
+
+        Dates are calendar days with no timezone. Clients decide whether time off
+        is active by comparing them with the viewer's local date.
+
+        ##### Permissions
+
+        Must be logged in as the user, or have the `edit_other_users` permission.
+      operationId: SetUserTimeOff
+      parameters:
+        - name: user_id
+          in: path
+          description: User GUID, or `me`
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TimeOff"
+        description: The time-off window to save
+        required: true
+      responses:
+        '200':
+          description: Time off saved. Returns the stored window.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimeOff"
+        '400':
+          $ref: "#/components/responses/BadRequest"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '403':
+          $ref: "#/components/responses/Forbidden"
+        '404':
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags:
+        - users
+      summary: Clear a user's time off
+      description: >
+        Removes `props.timeOff` from the user. Succeeds even if no time off is
+        set.
+
+        ##### Permissions
+
+        Must be logged in as the user, or have the `edit_other_users` permission.
+      operationId: RemoveUserTimeOff
+      parameters:
+        - name: user_id
+          in: path
+          description: User GUID, or `me`
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Time off cleared.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusOK"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '403':
+          $ref: "#/components/responses/Forbidden"
+        '404':
+          $ref: "#/components/responses/NotFound"
   "/api/v4/users/{user_id}/uploads":
     get:
       tags:

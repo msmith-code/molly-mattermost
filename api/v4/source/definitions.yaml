@@ -3468,6 +3468,29 @@ components:
           description: The time in milliseconds that this action was performed.
           type: integer
           format: int64
+    TimeOff:
+      type: object
+      required:
+        - start_date
+        - end_date
+      properties:
+        start_date:
+          type: string
+          format: date
+          description: First day of time off as a `YYYY-MM-DD` calendar date.
+          example: "2026-12-21"
+        end_date:
+          type: string
+          format: date
+          description: Last day of time off (inclusive) as a `YYYY-MM-DD` calendar date. At most 365 days after `start_date`, and no earlier than yesterday in UTC.
+          example: "2026-12-28"
+        backup_user_id:
+          type: string
+          description: The user to contact instead. Must be an active, non-bot user other than the person taking time off. Empty for no backup.
+        note:
+          type: string
+          description: Optional note, trimmed and at most 100 characters.
+          example: Family trip
     PostIdToReactionsMap:
       type: object
       additionalProperties:
