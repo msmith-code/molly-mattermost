@@ -3482,14 +3482,14 @@ components:
         end_date:
           type: string
           format: date
-          description: Last day of time off (inclusive) as a `YYYY-MM-DD` calendar date. At most 365 days after `start_date`, and no earlier than yesterday in UTC.
+          description: Last day of time off (inclusive) as a `YYYY-MM-DD` calendar date. At most 364 days after `start_date` (365 days counting both ends), and no earlier than yesterday in UTC.
           example: "2026-12-28"
         backup_user_id:
           type: string
-          description: The user to contact instead. Must be an active, non-bot user other than the person taking time off. Empty for no backup.
+          description: The user to contact instead. Must be an active, non-bot user other than the person taking time off, and one the caller can see. Empty for no backup.
         note:
           type: string
-          description: Optional note, trimmed and at most 100 characters.
+          description: Optional note, trimmed and at most 100 Unicode code points. Visible to everyone who can see the user.
           example: Family trip
     PostIdToReactionsMap:
       type: object

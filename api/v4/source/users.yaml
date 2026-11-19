@@ -1094,7 +1094,8 @@
         Update a user by providing the user object. The fields that can be
         updated are defined in the request body, all other provided fields will
         be ignored. Any fields not included in the request body will be set to
-        null or reverted to default values.
+        null or reverted to default values. `props.timeOff` keeps its stored
+        value; change it with `/users/{user_id}/time_off`.
 
         ##### Permissions
 
@@ -1200,6 +1201,8 @@
         Partially update a user by providing only the fields you want to update.
         Omitted fields will not be updated. The fields that can be updated are
         defined in the request body, all other provided fields will be ignored.
+        `props.timeOff` keeps its stored value; change it with
+        `/users/{user_id}/time_off`.
 
         ##### Permissions
 
@@ -3000,14 +3003,21 @@
       description: >
         Schedules time off for a user, replacing any existing window. The window
         is stored on the user object as a JSON string in `props.timeOff`, and a
-        `user_updated` websocket event is sent.
+        `user_updated` websocket event is sent. Only this endpoint and its
+        `DELETE` change `props.timeOff`; user update and patch requests keep
+        the stored value.
 
         Dates are calendar days with no timezone. Clients decide whether time off
         is active by comparing them with the viewer's local date.
 
+        Bots can't take time off. A backup user the caller can't see is
+        reported as not found.
+
         ##### Permissions
 
         Must be logged in as the user, or have the `edit_other_users` permission.
+        Changing a system admin's time off requires `manage_system`. Without
+        `manage_system`, an unknown `user_id` returns 403 rather than 404.
       operationId: SetUserTimeOff
       parameters:
         - name: user_id
@@ -3043,12 +3053,15 @@
         - users
       summary: Clear a user's time off
       description: >
-        Removes `props.timeOff` from the user. Succeeds even if no time off is
-        set.
+        Removes `props.timeOff` from the user and sends a `user_updated`
+        websocket event. Succeeds without changing anything if no time off is
+        set. Works for any user, including bots and deactivated users.
 
         ##### Permissions
 
         Must be logged in as the user, or have the `edit_other_users` permission.
+        Changing a system admin's time off requires `manage_system`. Without
+        `manage_system`, an unknown `user_id` returns 403 rather than 404.
       operationId: RemoveUserTimeOff
       parameters:
         - name: user_id
