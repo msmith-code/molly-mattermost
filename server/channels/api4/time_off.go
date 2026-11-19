@@ -45,6 +45,10 @@ func setUserTimeOff(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !addTimeOffPriorState(c, auditRec) {
+		return
+	}
+
 	saved, appErr := c.App.SetTimeOff(c.AppContext, c.Params.UserId, &timeOff)
 	if appErr != nil {
 		c.Err = appErr
@@ -75,6 +79,10 @@ func removeUserTimeOff(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !addTimeOffPriorState(c, auditRec) {
+		return
+	}
+
 	if appErr := c.App.RemoveTimeOff(c.AppContext, c.Params.UserId); appErr != nil {
 		c.Err = appErr
 		return
@@ -83,4 +91,19 @@ func removeUserTimeOff(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddEventObjectType("time_off")
 	auditRec.Success()
 	ReturnStatusOK(w)
+}
+
+// addTimeOffPriorState records the window being replaced or cleared, if any. It
+// returns false, with c.Err set, when the user can't be loaded.
+func addTimeOffPriorState(c *Context, auditRec *model.AuditRecord) bool {
+	user, appErr := c.App.GetUser(c.Params.UserId)
+	if appErr != nil {
+		c.Err = appErr
+		return false
+	}
+
+	if timeOff := user.GetTimeOff(); timeOff != nil {
+		auditRec.AddEventPriorState(timeOff)
+	}
+	return true
 }
