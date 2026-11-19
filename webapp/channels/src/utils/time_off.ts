@@ -5,8 +5,8 @@ import type {TimeOff, UserProfile} from '@mattermost/types/users';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-// Time off is stored as JSON in a user prop that can also be written raw through
-// the user patch API, so anything that isn't a well-formed window reads as none.
+// Plugins and imports can write the user prop without the server's checks, so
+// anything that isn't a well-formed window reads as none.
 export function getUserTimeOff(user?: Pick<UserProfile, 'props'>): TimeOff | undefined {
     const value = user?.props?.timeOff;
     if (!value) {
@@ -25,7 +25,7 @@ export function getUserTimeOff(user?: Pick<UserProfile, 'props'>): TimeOff | und
     }
 
     const {start_date: startDate, end_date: endDate, backup_user_id: backupUserId, note} = parsed as Record<string, unknown>;
-    if (!isDateString(startDate) || !isDateString(endDate)) {
+    if (!isCalendarDate(startDate) || !isCalendarDate(endDate) || endDate < startDate) {
         return undefined;
     }
 
@@ -37,8 +37,15 @@ export function getUserTimeOff(user?: Pick<UserProfile, 'props'>): TimeOff | und
     };
 }
 
-function isDateString(value: unknown): value is string {
-    return typeof value === 'string' && DATE_PATTERN.test(value);
+function isCalendarDate(value: unknown): value is string {
+    if (typeof value !== 'string' || !DATE_PATTERN.test(value)) {
+        return false;
+    }
+
+    const [year, month, day] = value.split('-').map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
 export function getLocalDateString(now: Date, timeZone?: string): string {
