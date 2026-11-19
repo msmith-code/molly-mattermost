@@ -5,8 +5,8 @@ import type {TimeOff, UserProfile} from '@mattermost/types/users';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-// Plugins and imports can write the user prop without the server's checks, so
-// anything that isn't a well-formed window reads as none.
+// Server plugins and shared channel sync can write the user prop without the
+// server's checks, so anything that isn't a well-formed window reads as none.
 export function getUserTimeOff(user?: Pick<UserProfile, 'props'>): TimeOff | undefined {
     const value = user?.props?.timeOff;
     if (!value) {

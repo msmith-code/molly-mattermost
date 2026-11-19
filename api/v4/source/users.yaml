@@ -401,7 +401,8 @@
       description: >
         Create a new user on the system. Password is required for email login.
         For other authentication types such as LDAP or SAML, auth_data and
-        auth_service fields are required.
+        auth_service fields are required. `props.timeOff` is ignored; set it
+        with `/users/{user_id}/time_off`.
 
         ##### Permissions
 
@@ -1811,7 +1812,8 @@
         - users
       summary: Convert a user into a bot
       description: |
-        Convert a user into a bot.
+        Convert a user into a bot. Any time off the user had scheduled is
+        cleared, since bots can't take time off.
 
         __Minimum server version__: 5.26
 
@@ -3003,9 +3005,11 @@
       description: >
         Schedules time off for a user, replacing any existing window. The window
         is stored on the user object as a JSON string in `props.timeOff`, and a
-        `user_updated` websocket event is sent. Only this endpoint and its
-        `DELETE` change `props.timeOff`; user update and patch requests keep
-        the stored value.
+        `user_updated` websocket event is sent. Creating a user ignores
+        `props.timeOff`; updating, patching, and converting a bot to a user keep
+        the stored value; converting a user to a bot clears it. Server plugins
+        and shared channel sync can still write `props.timeOff` without these
+        checks, so readers should treat a malformed window as no time off.
 
         Dates are calendar days with no timezone. Clients decide whether time off
         is active by comparing them with the viewer's local date.
@@ -3077,6 +3081,8 @@
             application/json:
               schema:
                 $ref: "#/components/schemas/StatusOK"
+        '400':
+          $ref: "#/components/responses/BadRequest"
         '401':
           $ref: "#/components/responses/Unauthorized"
         '403':

@@ -286,7 +286,8 @@
         - users
       summary: Convert a bot into a user
       description: |
-        Convert a bot into a user.
+        Convert a bot into a user. `props.timeOff` in the patch is ignored; set
+        it with `/users/{user_id}/time_off`.
 
         __Minimum server version__: 5.26
 
