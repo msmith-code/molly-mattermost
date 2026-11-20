@@ -92,3 +92,18 @@ func removeUserTimeOff(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.Success()
 	ReturnStatusOK(w)
 }
+
+// keepStoredTimeOff makes props.timeOff server-owned on the generic user update and patch paths:
+// whatever value the client sent, or its absence, is replaced by ouser's stored value.
+func keepStoredTimeOff(props model.StringMap, ouser *model.User) model.StringMap {
+	stored, ok := ouser.Props[model.UserPropsKeyTimeOff]
+	if !ok {
+		delete(props, model.UserPropsKeyTimeOff)
+		return props
+	}
+	if props == nil {
+		props = model.StringMap{}
+	}
+	props[model.UserPropsKeyTimeOff] = stored
+	return props
+}

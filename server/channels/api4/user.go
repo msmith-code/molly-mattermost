@@ -1529,6 +1529,8 @@ func updateUser(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	user.Props = keepStoredTimeOff(user.Props, ouser)
+
 	ruser, err := c.App.UpdateUserAsUser(c.AppContext, &user, c.IsSystemAdmin())
 	if err != nil {
 		c.Err = err
@@ -1609,6 +1611,10 @@ func patchUser(c *Context, w http.ResponseWriter, r *http.Request) {
 			c.Err = err
 			return
 		}
+	}
+
+	if patch.Props != nil {
+		patch.Props = keepStoredTimeOff(patch.Props, ouser)
 	}
 
 	ruser, err := c.App.PatchUser(c.AppContext, c.Params.UserId, &patch, c.IsSystemAdmin())
