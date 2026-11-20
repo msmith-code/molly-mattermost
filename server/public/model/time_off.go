@@ -44,7 +44,13 @@ func parseTimeOffDate(s string) (time.Time, bool) {
 		return time.Time{}, false
 	}
 	d, err := time.Parse(timeOffDateLayout, s)
-	return d, err == nil
+	if err != nil {
+		return time.Time{}, false
+	}
+	if d.Format(timeOffDateLayout) != s {
+		return time.Time{}, false
+	}
+	return d, true
 }
 
 func (t *TimeOff) PreSave() {
