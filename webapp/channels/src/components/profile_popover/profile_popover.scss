@@ -257,6 +257,10 @@ $profilePopoverBorderWidth: 1px;
                 overflow-wrap: anywhere;
                 white-space: normal;
             }
+
+            .user-popover__time-off-note {
+                white-space: pre-line;
+            }
         }
     }
 

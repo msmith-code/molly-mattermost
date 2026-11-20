@@ -54,7 +54,7 @@ const ProfilePopoverTimeOff = ({user, haveOverrideProp}: Props) => {
                 </p>
             )}
             {timeOff.note && (
-                <p className='user-popover__subtitle-text'>
+                <p className='user-popover__subtitle-text user-popover__time-off-note'>
                     {timeOff.note}
                 </p>
             )}
