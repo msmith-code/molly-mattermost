@@ -37,7 +37,8 @@ export function useActiveTimeOff(user?: UserProfile): ActiveTimeOff | undefined 
         timeOff: activeTimeOff,
         endDate: formatTimeOffDate(activeTimeOff.end_date, locale, today),
 
-        // The backup was an active, non-bot user when the window was saved, but can be deactivated or converted to a bot later.
+        // The time-off API checks that the backup is an active, non-bot user when the window is saved, but plugins and shared
+        // channel sync can write a window without that check, and the backup can be deactivated or converted to a bot later.
         backup: backup && backup.delete_at === 0 && !backup.is_bot ? backup : undefined,
     };
 }
