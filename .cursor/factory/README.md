@@ -15,6 +15,7 @@ coordinator hands tickets to workers and relays reviews.
 | reflect | `.cursor/skills/reflect/` | Traces each review point to the skill that should have caught it and adds a general rule there. |
 | implement-task | `.cursor/agents/implement-task.md` | The worker. Runs the skills in order and loops on failures and feedback. |
 | backlog | `.cursor/factory/backlog/` | Tickets for when Jira isn't connected. `PTO.md` is a time-off epic used to exercise the loop. |
+| demo | `.cursor/factory/DEMO.md`, `.cursor/factory/demo/` | A script for showing the loop to a customer, and a seeder for the time-off demo data. |
 
 `temp-docs/` is git-ignored because plans, logs, and proof are working files.
 The worker copies what a reviewer needs to `/opt/cursor/artifacts/<TICKET ID>/`,
@@ -84,7 +85,8 @@ Keep up with Jira:
    name. The summary says who reviewed and what wasn't covered.
 3. You answer in the Project chat:
    - "Approve" opens the PR. If the ticket depends on a PR that hasn't merged,
-     the new PR is stacked on it.
+     the new PR is stacked on it. A worker without the PR tool hands back the
+     title and body, and the coordinator opens it.
    - Feedback runs reflect. You get the skill diff first; then the loop starts
      again from plan and comes back with a "Changes since the last review"
      section.
@@ -92,5 +94,8 @@ Keep up with Jira:
    (`Factory: reflect on <TICKET ID> review round <n>`) and merged separately
    from the ticket's PR, so the next worker starts with them.
 
-`git log -- .cursor/skills` shows how the skills got here: one commit for each
-review round on PTO-1, and one for the rules validate found between rounds.
+`git log -- .cursor/skills` shows how the skills got here: after the first
+skills, one commit for each review round on PTO-1 and PTO-2, two for rules
+validate found during PTO-1's rounds 2 and 3, and three for what the
+coordinator saw at the end of PTO-2 (a reviewer's wording note, workers without
+computer use or the PR tool, and CI that fails before it reaches the code).
