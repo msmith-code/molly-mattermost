@@ -18,6 +18,8 @@ const (
 	TimeOffNoteMaxRunes = 100
 	TimeOffMaxDays      = 365
 	TimeOffDateLayout   = "2006-01-02"
+
+	auditUnparseableTimeOff = "<unparseable>"
 )
 
 // TimeOff is a window of calendar days, inclusive on both ends, during which a
@@ -76,8 +78,12 @@ func (to *TimeOff) IsValid(now time.Time) *AppError {
 
 // IsActiveOn reports whether date, a YYYY-MM-DD calendar date in the reader's
 // own timezone, falls inside the window. Plugins and shared channel sync can
-// store a window without validation, so a malformed one is never active.
+// store a window without validation, so a malformed one is never active, and
+// neither is a missing one.
 func (to *TimeOff) IsActiveOn(date string) bool {
+	if to == nil {
+		return false
+	}
 	start, err := time.Parse(TimeOffDateLayout, to.StartDate)
 	if err != nil {
 		return false
@@ -103,13 +109,22 @@ func (to *TimeOff) Auditable() map[string]any {
 }
 
 // auditableUserProps copies props for an audit record, with the time-off note
-// left out. The copy also keeps later edits to props out of a record that has
-// already been taken.
+// left out. A value that doesn't parse as a window is replaced whole, because
+// the note can't be picked out of it. The copy also keeps later edits to props
+// out of a record that has already been taken.
 func auditableUserProps(props StringMap) StringMap {
 	audited := maps.Clone(props)
+	value := audited[UserPropsKeyTimeOff]
+	if value == "" {
+		return audited
+	}
 
 	var timeOff *TimeOff
-	if err := json.Unmarshal([]byte(audited[UserPropsKeyTimeOff]), &timeOff); err != nil || timeOff == nil {
+	if err := json.Unmarshal([]byte(value), &timeOff); err != nil {
+		audited[UserPropsKeyTimeOff] = auditUnparseableTimeOff
+		return audited
+	}
+	if timeOff == nil {
 		return audited
 	}
 	timeOffJSON, _ := json.Marshal(timeOff.Auditable())
