@@ -400,11 +400,11 @@ test('keeps the line breaks of a note in the profile card', {tag: '@time_off'}, 
 });
 
 /**
- * @objective Verify a note that is mostly line breaks shows at most one blank line in a row in the profile card, so the card keeps a normal height
+ * @objective Verify a run of line breaks in a note shows as one blank line in the profile card: a, 98 line breaks, and b show as a, one blank line, and b, three lines tall, with Local Time still in view
  * @precondition The note is the longest the time-off API accepts: a, 98 line breaks, and b (100 code points)
  */
 test(
-    'shows a note that is mostly line breaks at a normal height in the profile card',
+    'shows a run of line breaks in a note as one blank line in the profile card',
     {tag: '@time_off'},
     async ({pw}, testInfo) => {
         test.setTimeout(120000);
