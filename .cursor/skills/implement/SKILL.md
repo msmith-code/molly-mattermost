@@ -118,8 +118,9 @@ Keep to the plan's scope. If you find something the plan missed, add it to
 Comments only state constraints the code can't show (why a value is deleted
 rather than blanked, why "yesterday in UTC"). No narration. A comment that says
 how data got into its current state ("checked when it was saved") must hold for
-every writer the plan lists. If some writers skip the check (plugins, sync, a
-later deactivation), the comment says so.
+every writer the plan lists, and for later changes to what the data points at
+(a user deactivated or converted to a bot). If some writers skip the check
+(plugins, sync), or a later change can undo it, the comment says so.
 
 ## 4. Finish the ticket
 

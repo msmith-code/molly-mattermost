@@ -84,10 +84,12 @@ Follow the conventions of the closest existing test in each layer:
 - **Webapp client** (`webapp/platform/client/src/client4.test.ts`): `nock` the
   route, capture the body, assert method, path, body, and that server error ids
   come through on `ClientError`.
-- **Webapp code** (colocated `*.test.ts(x)`): import testing helpers from
-  `tests/react_testing_utils`, as `webapp/STYLE_GUIDE.md` says. When the style
-  guide and the file you're editing disagree, your new lines follow the style
-  guide and the file's existing lines stay as they are. `npm test` runs in UTC
+- **Webapp code** (colocated `*.test.ts(x)`): import testing helpers from the
+  style guide's helper module, now at `tests/react_testing_utils`
+  (`webapp/STYLE_GUIDE.md` still says `utils/react_testing_utils`, which no
+  longer exists). When the style guide and the file you're editing disagree,
+  your new lines follow the style guide and the file's existing lines stay as
+  they are. `npm test` runs in UTC
   (`TZ=Etc/UTC`). Setting `process.env.TZ` inside a test does nothing, because
   Jest sandboxes `process.env`. For timezone-sensitive code, pass the timezone in,
   or spy on `Intl.DateTimeFormat` so its default `timeZone` is a zone west of UTC
@@ -99,13 +101,22 @@ Follow the conventions of the closest existing test in each layer:
 - **Async UI** (Jest and Playwright): a check that something is absent after a
   response, an event, or a timer (no error line, no raw id, nothing new after a
   failed load) already passes before the app has handled it. Wait for the
-  handling first. In Playwright, use `page.waitForResponse` with the request's
-  predicate, then `response.finished()` and two animation frames. In Jest, use
-  `await act(...)` on the promise of a pass-through `jest.spyOn` of the client
-  call. Code that fetches on render (a hook or an effect) also gets a test that
-  it fetches once: render again with an equal but new object, replay the update
-  event the feature listens for (for another user, `user_updated` dispatches
-  `RECEIVED_PROFILE`), and assert the request or dispatch count.
+  handling first:
+  - A response: in Playwright, start `page.waitForResponse` with the request's
+    predicate before the action that sends the request, then await it and
+    `response.finished()`. In Jest, `await act(...)` on the promise of a
+    pass-through `jest.spyOn` of the client call.
+  - An event or a timer: in Playwright, start
+    `webSocket.waitForEvent('framereceived', ...)` before the action that causes
+    the event, or move the clock past the timer (`page.clock.runFor`). In Jest,
+    dispatch the event's action, or advance fake timers, inside `act(...)`.
+  - Then, if the app shows something once it has handled it (a line that
+    appears, a count that changes), wait for that. Use two animation frames
+    only when the end state is an absence.
+- **Fetch once** (a hook or an effect that fetches on render): render again with
+  an equal but new object, replay the update event the feature listens for (for
+  another user, `user_updated` dispatches `RECEIVED_PROFILE`), and assert the
+  request or dispatch count stays at one.
 - **Readers of stored data** (anything that parses or compares what another
   layer wrote, in Go and TypeScript, including helpers that take an
   already-parsed struct: decoding JSON doesn't check dates): test wrong types,

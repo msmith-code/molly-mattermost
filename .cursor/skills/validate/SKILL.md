@@ -75,7 +75,13 @@ Then confirm:
 
 Use the ticket's **Journey to validate** section as the script, step by step, as
 real users with real sessions. Create fresh users per run so results don't depend
-on leftover data.
+on leftover data. The unlicensed dev server allows 250 active non-bot users, and
+fresh users per run add up. To free room, deactivate only users your ticket's
+runs created: match the spec's username prefixes and the creation times in your
+own run logs, never prefixes alone (other tickets' specs use the same prefixes).
+Save the list with an undo command
+(`server/bin/mmctl --local user activate <id> ...`) and say whose users they
+were.
 
 **UI tickets.** Two kinds of proof:
 
@@ -149,6 +155,14 @@ runtime. Redact `"password"` fields in logs, allowing spaces around the colon
 (Python's `json.dumps` writes `"password": "…"`), never log tokens (including access
 tokens that come back in a response body: fetch those outside the logging
 helper), and never run scripts that hold tokens with `bash -x`.
+
+Traces and HTML reports record every request's cookies and auth headers. Read
+them only through a script that prints allowlisted fields (method, path, status,
+the body fields you check); never print raw entries or headers. Redact `Cookie`,
+`Set-Cookie`, `Authorization`, `X-CSRF-Token`, and token fields before copying a
+trace to `/opt/cursor/artifacts/`, then scan the copies, including files inside
+zips and the report data each HTML report embeds. If a token is printed anyway,
+end that session (deactivate the throwaway user) and say so in the summary.
 
 ## 6. Write the proof
 

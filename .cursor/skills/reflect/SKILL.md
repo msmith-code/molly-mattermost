@@ -50,13 +50,12 @@ Snapshot the skills first:
 
 ```bash
 SNAPSHOT=/tmp/skills-before-reflect-<TICKET ID>-<n>
-test ! -e "$SNAPSHOT" && cp -r .cursor/skills "$SNAPSHOT"
+mkdir "$SNAPSHOT" && cp -r .cursor/skills/. "$SNAPSHOT"/
 ```
 
-If the path already exists, stop and pick a free one. `cp -r` into an existing
-directory nests the copy inside it, and the diff then compares against an old
-snapshot. Every ticket on the machine shares `/tmp`, so name any scratch path
-there by ticket and round.
+If `mkdir` fails with "File exists", stop and find out which run made that
+snapshot; never copy into it. Every ticket on the machine shares `/tmp`, so name
+any scratch path there by ticket and round.
 
 Then edit the SKILL.md for each point. A good rule:
 
@@ -74,8 +73,12 @@ command.
 ## 5. Show the diffs
 
 ```bash
-diff -ru /tmp/skills-before-reflect-<TICKET ID>-<n> .cursor/skills > temp-docs/<TICKET ID>-artifacts/reflect-<n>.diff
+diff -ru -x mattermost-local-demo -x matty-read-issue-thread -x 'react-router-*' -x solve-ticket \
+  /tmp/skills-before-reflect-<TICKET ID>-<n> .cursor/skills > temp-docs/<TICKET ID>-artifacts/reflect-<n>.diff
 ```
+
+The `-x` flags leave out the skills that aren't part of the factory loop. If you
+edited one of them, drop its flag.
 
 Reply with one line per feedback point (point, skill, rule) followed by the diff,
 before any code changes. Then start again from the plan skill with the feedback
