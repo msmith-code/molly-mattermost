@@ -54,8 +54,9 @@ Follow the plan's subtask order (respect "depends on"). For each subtask:
 2. Replace the stub with real code. Remove placeholder sentinels and `not_implemented` ids.
 3. After every Go change, run `go build ./...` (from `server/`) and `go vet` on the package.
    Then run that subtask's tests and revise until they pass.
-4. If a touched function is existing code (handlers, `SanitizeInput`, conversions), also run
-   its existing tests, such as `-run 'TestUpdateUser$|TestPatchUser|TestCreateUser'`.
+4. If the subtask edits existing code (a handler, a sanitizer, a conversion, a store method),
+   also run that code's existing tests. Find them with `rg -l '<FuncName>\(' --glob '*_test.go'`
+   (or `--glob '*.test.ts*'`), and build an exact `-run "^(TestA|TestB)$"` list from their names.
 5. Commit only that subtask's files, by path, with the subject
    `<TICKET> S<n>: <what changed>`. Never run `git add -A` (`temp-docs/` may be untracked).
 
@@ -67,24 +68,26 @@ that are tests only (already written) or docs-only need no code commit. Say so i
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| A malformed id like `not-a-user-id` gets 404, but the test expects 400 | `BaseRoutes.User` matches only `[A-Za-z0-9]+`, so the router rejects it | Register on `BaseRoutes.Users` with `/{user_id}/...` so `c.RequireUserId()` returns 400 |
+| A malformed path id (such as `not-an-id`) gets 404, but the test expects 400 | The single-item routers in `server/channels/api4/api.go` (`BaseRoutes.User`, `.Channel`, `.Team`, `.Post`, ...) match ids against `[A-Za-z0-9]+`, so an id with any other character never reaches your handler | Register on the parent router with an unrestricted variable (`BaseRoutes.Users` with `/{user_id}/...`, `BaseRoutes.Channels` with `/{channel_id}/...`, and so on), so the handler's `c.Require<Thing>Id()` returns 400 |
 | `make i18n-extract` deletes your new strings | The extractor only finds ids passed as literals to `NewAppError`/`T` | Pass each id literally; don't route ids through a helper |
-| `make i18n-extract` deletes ~160 unrelated ids | Their code is in the enterprise repo, which isn't checked out | Restore `en.json` and commit only your entries, in sorted order |
-| `api4` i18n test passes the id through untranslated | The string is missing from `server/i18n/en.json` | Add it in id-sorted order |
-| A test expects a uniform error, but `DetailedError` differs | The test runs with `EnableDeveloper=true`, which keeps `DetailedError` | Build each variant with the same id, message and an empty detail, and log the cause at debug |
-| A Jest timezone test runs the module in a child Node process and fails on import | The module has a runtime import | Keep the helper free of runtime imports (`import type` only) |
+| `make i18n-extract` deletes many unrelated ids | Their code is in the enterprise repo, which isn't checked out | Restore `en.json` and commit only your entries, in sorted order |
+| A test sees an error id come back untranslated | The string is missing from `server/i18n/en.json` (or the webapp's `i18n/en.json`) | Add it in id-sorted order |
+| A test expects one uniform error for several causes, but `DetailedError` differs | The test runs with `EnableDeveloper=true`, which keeps `DetailedError` | Build each variant with the same id, message and an empty detail, and log the cause at debug |
+| A test that loads the module in a child Node process (timezone, locale) fails on import | The module has a runtime import | Keep that module free of runtime imports (`import type` only) |
 
 ## 3. Quality gates
 
-Run each gate and fix anything it reports (without touching tests):
+Run each gate on the packages and files the branch touched, and fix anything it reports
+(without touching tests). `server/public` is its own Go module, so run its packages from there:
 
 ```bash
-cd server && go build ./... && go vet ./channels/app/ ./channels/api4/
+git diff --name-only origin/master...HEAD -- 'server/*.go' | xargs -n1 dirname | sort -u   # touched Go packages
+cd server && go build ./... && go vet <touched packages outside public/>
 go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2
-$(go env GOPATH)/bin/golangci-lint run ./channels/app/ ./channels/api4/ ./public/model/
-cd server/public && go test ./model/ -count=1          # whole model package
-cd server && make i18n-extract && git diff i18n/en.json   # no new-string removals; then git checkout i18n/en.json
-cd webapp && npm run check-types && npx eslint <changed files>
+cd server && $(go env GOPATH)/bin/golangci-lint run <touched packages outside public/>
+cd server/public && go vet <touched packages> && go test <touched packages> -count=1   # whole packages
+cd server && make i18n-extract && git diff i18n/en.json   # when you added server strings: no removals of yours; then git checkout i18n/en.json
+cd webapp && npm run check-types && (cd <workspace> && npx eslint <changed files>)   # when the webapp changed
 cd api && make build-v4                                 # when the plan touches api/v4/source
 ```
 
