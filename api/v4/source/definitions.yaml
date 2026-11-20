@@ -3159,6 +3159,40 @@ components:
           type: string
           description: This value is set automatically when the "useAutomaticTimezone" is
             set to "true".
+    TimeOff:
+      type: object
+      description: >
+        A user's time-off window. It is stored as JSON under the user's
+        `props.timeOff`, so every user object and `user_updated` event carries it.
+        Dates are inclusive calendar dates with no timezone.
+      required:
+        - start_date
+        - end_date
+      properties:
+        start_date:
+          type: string
+          format: date
+          description: First day off, as `YYYY-MM-DD`.
+          example: "2026-12-21"
+        end_date:
+          type: string
+          format: date
+          description: >
+            Last day off, as `YYYY-MM-DD`. Must be on or after `start_date`, at most
+            365 days after it (inclusive), and no earlier than yesterday in UTC.
+          example: "2026-12-28"
+        backup_user_id:
+          type: string
+          description: >
+            Optional id of an active, non-bot user the caller can see, who covers
+            while the user is away. Can't be the user themselves.
+          example: ""
+        note:
+          type: string
+          description: >
+            Optional note. Surrounding whitespace is trimmed, and it can be at most
+            100 Unicode code points.
+          example: "Family trip"
     ChannelNotifyProps:
       type: object
       properties:
