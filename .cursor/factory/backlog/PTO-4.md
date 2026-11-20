@@ -14,14 +14,10 @@ clear it if my plans change, without asking an admin.
    and offers "Clear time off".
 2. "Set time off" opens a modal with: start date, end date, backup (search people on
    the current team; optional), and note (optional, 100 characters with a counter).
-   Helper text under the note says it's visible to everyone who can see your
-   profile. When time off is already set, the modal opens pre-filled for editing.
+   When time off is already set, the modal opens pre-filled for editing.
 3. Client-side validation matches the API: both dates required, end on or after
-   start, at most 365 days counting both ends, note at most 100 characters after
-   trimming. Count characters the way the server does, in Unicode code points
-   (`[...note.trim()].length`, not `note.length`), so an emoji counts as one. Save
-   stays disabled until the form is valid, and each problem is explained next to
-   its field.
+   start, at most 365 days, note at most 100 characters. Save stays disabled until
+   the form is valid, and each problem is explained next to its field.
 4. Save calls `PUT /api/v4/users/me/time_off` (via the PTO-1 client). If the server
    rejects it, the server's message is shown in the modal and the modal stays open.
 5. "Clear time off" calls `DELETE /api/v4/users/me/time_off` and the menu returns to
