@@ -5,6 +5,7 @@ import React from 'react';
 
 import Permissions from 'mattermost-redux/constants/permissions';
 
+import {onSubmit} from 'actions/views/create_comment';
 import {removeDraft, updateDraft} from 'actions/views/drafts';
 
 import type {FileUpload} from 'components/file_upload/file_upload';
@@ -26,6 +27,11 @@ jest.mock('actions/views/drafts', () => ({
     removeDraft: jest.fn((...args) => ({type: 'MOCK_REMOVE_DRAFT', args})),
 }));
 
+jest.mock('actions/views/create_comment', () => ({
+    ...jest.requireActual('actions/views/create_comment'),
+    onSubmit: jest.fn(() => () => Promise.resolve({created: true})),
+}));
+
 jest.mock('utils/exec_commands.ts', () => ({
     focusAndInsertText: (element: HTMLElement, text: string) => {
         element.focus();
@@ -44,6 +50,7 @@ jest.mock('utils/exec_commands.ts', () => ({
 
 const mockedRemoveDraft = jest.mocked(removeDraft);
 const mockedUpdateDraft = jest.mocked(updateDraft);
+const mockedOnSubmit = jest.mocked(onSubmit);
 
 const currentUserId = 'current_user_id';
 const channelId = 'current_channel_id';
@@ -668,6 +675,137 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.getByPlaceholderText(
                 'This channel is read-only. Only members with permission can post here. (encrypted)',
             )).toBeInTheDocument();
+        });
+    });
+
+    describe('out of office notice', () => {
+        const dmChannelId = 'dm_channel_id';
+        const teammateId = 'teammate_user_id';
+
+        function utcDate(daysFromToday: number) {
+            const date = new Date();
+            date.setUTCDate(date.getUTCDate() + daysFromToday);
+            return date.toISOString().slice(0, 10);
+        }
+
+        const activeTimeOff = JSON.stringify({start_date: utcDate(-2), end_date: utcDate(3), backup_user_id: 'backup_user_id', note: ''});
+
+        function dmState({timeOff = activeTimeOff, status = 'dnd'}: {timeOff?: string; status?: string} = {}) {
+            return mergeObjects(initialState, {
+                entities: {
+                    general: {
+                        config: {TeammateNameDisplay: 'full_name'},
+                    },
+                    channels: {
+                        channels: {
+                            [dmChannelId]: TestHelper.getChannelMock({
+                                id: dmChannelId,
+                                team_id: '',
+                                type: Constants.DM_CHANNEL,
+                                name: `${currentUserId}__${teammateId}`,
+                            }),
+                        },
+                        stats: {
+                            [dmChannelId]: {member_count: 2},
+                        },
+                        roles: {
+                            [dmChannelId]: new Set(['channel_roles']),
+                        },
+                    },
+                    users: {
+                        profiles: {
+                            current_user_id: TestHelper.getUserMock({
+                                id: currentUserId,
+                                roles: 'user_roles',
+                                timezone: {useAutomaticTimezone: 'false', automaticTimezone: '', manualTimezone: 'UTC'},
+                            }),
+                            [teammateId]: TestHelper.getUserMock({
+                                id: teammateId,
+                                username: 'alex',
+                                first_name: 'Alex',
+                                last_name: 'Rivera',
+                                props: timeOff ? {timeOff} : {},
+                            }),
+                            backup_user_id: TestHelper.getUserMock({id: 'backup_user_id', username: 'jordan'}),
+                        },
+                        statuses: {
+                            [teammateId]: status,
+                        },
+                    },
+                },
+            });
+        }
+
+        it('shows only the out of office notice when the DM teammate is also set to Do Not Disturb', () => {
+            const {container} = renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    channelId={dmChannelId}
+                />,
+                dmState(),
+            );
+
+            expect(container.querySelector('.OutOfOfficeWarning')).toHaveTextContent(/^Alex Rivera is out of office until .+\. Backup: @jordan$/);
+            expect(container.querySelector('.DoNotDisturbWarning')).not.toBeInTheDocument();
+            expect(screen.queryByText('Do Not Disturb')).not.toBeInTheDocument();
+        });
+
+        it('shows the out of office notice above the message box', () => {
+            const {container} = renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    channelId={dmChannelId}
+                />,
+                dmState({status: 'online'}),
+            );
+
+            const notice = container.querySelector('.OutOfOfficeWarning');
+            const editor = container.querySelector('.AdvancedTextEditor');
+            expect(notice).toBeInTheDocument();
+            expect(editor).toBeInTheDocument();
+            expect(notice!.compareDocumentPosition(editor!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        });
+
+        it('still shows the Do Not Disturb notice when the DM teammate has no time off', () => {
+            const {container} = renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    channelId={dmChannelId}
+                />,
+                dmState({timeOff: ''}),
+            );
+
+            expect(container.querySelector('.DoNotDisturbWarning')).toBeInTheDocument();
+            expect(container.querySelector('.OutOfOfficeWarning')).not.toBeInTheDocument();
+        });
+
+        it('shows no out of office notice in a channel', () => {
+            const {container} = renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                />,
+                dmState(),
+            );
+
+            expect(container.querySelector('.OutOfOfficeWarning')).not.toBeInTheDocument();
+        });
+
+        it('sends the message normally while the out of office notice is shown', async () => {
+            const {container} = renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    channelId={dmChannelId}
+                />,
+                dmState(),
+            );
+            expect(container.querySelector('.OutOfOfficeWarning')).toBeInTheDocument();
+
+            const textbox = screen.getByRole('textbox');
+            await userEvent.type(textbox, 'Are you around?');
+            await userEvent.type(textbox, '{enter}');
+
+            expect(mockedOnSubmit).toHaveBeenCalledTimes(1);
+            expect(mockedOnSubmit.mock.calls[0][0]).toMatchObject({channelId: dmChannelId, message: 'Are you around?'});
         });
     });
 });
