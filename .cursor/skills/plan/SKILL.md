@@ -91,8 +91,10 @@ Create `temp-docs/` if needed (it is gitignored). Use these sections:
    - **What stored text can contain.** For free text the UI shows, list what
      the writers let through (line breaks, leading spaces, markup, long words
      with no spaces) and the worst case the limits allow (a 100-character note
-     can be 98 line breaks), and decide how each one renders. Trimming and a
-     length limit still let line breaks through.
+     can be 98 line breaks), and decide how each one renders. Then work out the
+     worst case again for what is shown (collapsing runs of blank lines still
+     lets a 100-character note show as 67 lines). Trimming and a length limit
+     still let line breaks through.
    - Timezones and date boundaries (day and year turnovers for viewers on both
      sides of UTC), idempotency (a repeated request, re-render, or event adds no
      writes or fetches), and concurrent edits.

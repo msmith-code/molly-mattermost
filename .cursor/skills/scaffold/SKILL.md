@@ -108,8 +108,10 @@ Follow the conventions of the closest existing test in each layer:
     pass-through `jest.spyOn` of the client call.
   - An event or a timer: in Playwright, start
     `webSocket.waitForEvent('framereceived', ...)` before the action that causes
-    the event, or move the clock past the timer (`page.clock.runFor`). In Jest,
-    dispatch the event's action, or advance fake timers, inside `act(...)`.
+    the event, or move the clock past the timer (`page.clock.install()` before
+    the page loads, then `page.clock.runFor`; a timer the page set before the
+    install stays on the real clock). In Jest, dispatch the event's action, or
+    advance fake timers, inside `act(...)`.
   - Then, if the app shows something once it has handled it (a line that
     appears, a count that changes), wait for that. Use two animation frames
     only when the end state is an absence.
