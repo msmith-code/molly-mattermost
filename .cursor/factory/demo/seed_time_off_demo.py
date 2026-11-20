@@ -127,11 +127,14 @@ def main():
 
         # Current windows start yesterday in UTC so they're active today for a
         # viewer in any time zone; PTO-1 only rejects windows that ended earlier.
+        # Drew's starts at least two days after today in UTC, because no time
+        # zone is more than a day ahead of UTC.
         today = datetime.datetime.now(datetime.timezone.utc).date()
         yesterday = today - datetime.timedelta(days=1)
         next_friday = today + datetime.timedelta(days=(4 - today.weekday()) % 7 or 7)
         first_of_next_month = (today.replace(day=1) + datetime.timedelta(days=32)).replace(day=1)
-        next_month_monday = first_of_next_month + datetime.timedelta(days=(7 - first_of_next_month.weekday()) % 7)
+        not_before = max(first_of_next_month, today + datetime.timedelta(days=2))
+        next_month_monday = not_before + datetime.timedelta(days=(7 - not_before.weekday()) % 7)
         windows = {
             'alex.rivera': {'start_date': yesterday.isoformat(), 'end_date': next_friday.isoformat(),
                             'backup_user_id': ids['blake.chen'],
