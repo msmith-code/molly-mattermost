@@ -368,6 +368,72 @@ describe('Client4', () => {
             expect(await result.text()).toEqual('zip contents');
         });
     });
+
+    describe('time off routes', () => {
+        let client: Client4;
+        const timeOff = {start_date: '2026-12-21', end_date: '2026-12-28', backup_user_id: 'backup1', note: 'Family trip'};
+
+        beforeEach(() => {
+            client = new Client4();
+            client.setUrl('http://mattermost.example.com');
+        });
+
+        afterEach(() => {
+            nock.cleanAll();
+        });
+
+        test('setUserTimeOff should PUT the window and resolve to the saved object', async () => {
+            const saved = {...timeOff, note: 'Family trip (saved)'};
+            const scope = nock(client.getBaseRoute()).
+                put('/users/user1/time_off', timeOff).
+                reply(200, saved);
+
+            await expect(client.setUserTimeOff('user1', timeOff)).resolves.toEqual(saved);
+            expect(scope.isDone()).toBe(true);
+        });
+
+        test('setUserTimeOff should support the me alias', async () => {
+            const scope = nock(client.getBaseRoute()).
+                put('/users/me/time_off', timeOff).
+                reply(200, timeOff);
+
+            await expect(client.setUserTimeOff('me', timeOff)).resolves.toEqual(timeOff);
+            expect(scope.isDone()).toBe(true);
+        });
+
+        test('setUserTimeOff should reject with the server error id on 400', async () => {
+            nock(client.getBaseRoute()).
+                put('/users/user1/time_off').
+                reply(400, {
+                    id: 'api.user.time_off.end_before_start.app_error',
+                    message: 'The end date must be on or after the start date.',
+                    status_code: 400,
+                });
+
+            await expect(client.setUserTimeOff('user1', {...timeOff, end_date: '2026-12-20'})).rejects.toMatchObject({
+                server_error_id: 'api.user.time_off.end_before_start.app_error',
+                status_code: 400,
+            });
+        });
+
+        test('removeUserTimeOff should DELETE and resolve to status OK', async () => {
+            const scope = nock(client.getBaseRoute()).
+                delete('/users/user1/time_off').
+                reply(200, {status: 'OK'});
+
+            await expect(client.removeUserTimeOff('user1')).resolves.toEqual({status: 'OK'});
+            expect(scope.isDone()).toBe(true);
+        });
+
+        test('removeUserTimeOff should support the me alias', async () => {
+            const scope = nock(client.getBaseRoute()).
+                delete('/users/me/time_off').
+                reply(200, {status: 'OK'});
+
+            await expect(client.removeUserTimeOff('me')).resolves.toEqual({status: 'OK'});
+            expect(scope.isDone()).toBe(true);
+        });
+    });
 });
 
 describe('ClientError', () => {

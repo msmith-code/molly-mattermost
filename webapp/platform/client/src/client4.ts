@@ -154,6 +154,7 @@ import type {
     UserStatus,
     GetFilteredUsersStatsOpts,
     UserCustomStatus,
+    TimeOff,
 } from '@mattermost/types/users';
 import type {DeepPartial, PartialExcept, RelationOneToOne} from '@mattermost/types/utilities';
 
@@ -1202,6 +1203,16 @@ export default class Client4 {
             `${this.getUserRoute('me')}/status/custom/recent/delete`,
             {method: 'post', body: JSON.stringify(customStatus)},
         );
+    };
+
+    // RMFB-1 stub: PUT /users/{userId}/time_off, resolving to the saved window.
+    setUserTimeOff = async (userId: string, timeOff: TimeOff): Promise<TimeOff> => { // eslint-disable-line @typescript-eslint/no-unused-vars
+        throw new Error('setUserTimeOff is not implemented');
+    };
+
+    // RMFB-1 stub: DELETE /users/{userId}/time_off.
+    removeUserTimeOff = async (userId: string): Promise<StatusOK> => { // eslint-disable-line @typescript-eslint/no-unused-vars
+        throw new Error('removeUserTimeOff is not implemented');
     };
 
     moveThread = (postId: string, channelId: string) => {

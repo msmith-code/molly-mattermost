@@ -6116,6 +6116,18 @@ func (c *Client4) RemoveUserCustomStatus(ctx context.Context, userId string) (*R
 	return BuildResponse(r), nil
 }
 
+// SetUserTimeOff saves a user's time-off window and returns the saved window.
+// RMFB-1 stub: not implemented yet.
+func (c *Client4) SetUserTimeOff(ctx context.Context, userId string, timeOff *TimeOff) (*TimeOff, *Response, error) {
+	return nil, &Response{StatusCode: http.StatusNotImplemented}, errTimeOffNotImplemented
+}
+
+// RemoveUserTimeOff clears a user's time-off window.
+// RMFB-1 stub: not implemented yet.
+func (c *Client4) RemoveUserTimeOff(ctx context.Context, userId string) (*Response, error) {
+	return &Response{StatusCode: http.StatusNotImplemented}, errTimeOffNotImplemented
+}
+
 // RemoveRecentUserCustomStatus remove a recent user's custom status based on the provided user id string.
 func (c *Client4) RemoveRecentUserCustomStatus(ctx context.Context, userId string) (*Response, error) {
 	r, err := c.doAPIDelete(ctx, c.userStatusRoute(userId).Join("custom", "recent"))

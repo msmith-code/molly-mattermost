@@ -128,6 +128,14 @@ export type UserCustomStatus = {
     expires_at?: string;
 };
 
+// Stored as JSON in UserProfile.props.timeOff. Dates are inclusive calendar dates (YYYY-MM-DD) with no timezone.
+export type TimeOff = {
+    start_date: string;
+    end_date: string;
+    backup_user_id: string;
+    note: string;
+};
+
 export type UserAccessToken = {
     id: string;
     token?: string;
