@@ -701,7 +701,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                             [dmChannelId]: TestHelper.getChannelMock({
                                 id: dmChannelId,
                                 team_id: '',
-                                type: Constants.DM_CHANNEL,
+                                type: 'D',
                                 name: `${currentUserId}__${teammateId}`,
                             }),
                         },
