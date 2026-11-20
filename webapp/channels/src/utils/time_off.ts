@@ -43,9 +43,16 @@ function isCalendarDate(value: unknown): value is string {
     }
 
     const [year, month, day] = value.split('-').map(Number);
-    const date = new Date(Date.UTC(year, month - 1, day));
+    const date = utcDate(year, month, day);
 
     return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+// Date.UTC reads years 0 to 99 as 1900 to 1999; setUTCFullYear takes them as given.
+function utcDate(year: number, month: number, day: number): Date {
+    const date = new Date(0);
+    date.setUTCFullYear(year, month - 1, day);
+    return date;
 }
 
 export function getLocalDateString(now: Date, timeZone?: string): string {
@@ -82,5 +89,5 @@ export function formatTimeOffDate(date: string, locale: string, today: string): 
         month: 'short',
         day: 'numeric',
         year: sameYear ? undefined : 'numeric',
-    }).format(new Date(Date.UTC(year, month - 1, day)));
+    }).format(utcDate(year, month, day));
 }
