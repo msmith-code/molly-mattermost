@@ -5,7 +5,7 @@ import cloneDeep from 'lodash/cloneDeep';
 
 import {WebSocketEvents} from '@mattermost/client';
 
-import {ChannelTypes, CloudTypes, TeamTypes} from 'mattermost-redux/action_types';
+import {ChannelTypes, CloudTypes, TeamTypes, UserTypes} from 'mattermost-redux/action_types';
 import {fetchMyCategories} from 'mattermost-redux/actions/channel_categories';
 import {fetchAllMyTeamsChannels} from 'mattermost-redux/actions/channels';
 import {getCustomProfileAttributeFields} from 'mattermost-redux/actions/general';
@@ -57,6 +57,7 @@ import {
     handleCloudSubscriptionChanged,
     handleGroupAddedMemberEvent,
     handleStatusChangedEvent,
+    handleUserUpdatedEvent,
     handleCustomAttributeValuesUpdated,
     handleCustomAttributesCreated,
     handleCustomAttributesUpdated,
@@ -1509,6 +1510,33 @@ describe('handleLeaveTeam', () => {
             type: 'BATCHING_REDUCER.BATCH',
         };
         expect(store.dispatch).toHaveBeenCalledWith(expectedAction);
+    });
+});
+
+describe('handleUserUpdatedEvent', () => {
+    test('stores another user without a props key as having no props, since the server omits empty props', async () => {
+        await handleUserUpdatedEvent({
+            event: WebSocketEvents.UserUpdated,
+            data: {user: {id: 'user', username: 'user', roles: 'system_user', update_at: 2}},
+        });
+
+        expect(store.dispatch).toHaveBeenCalledWith({
+            type: UserTypes.RECEIVED_PROFILE,
+            data: {id: 'user', username: 'user', roles: 'system_user', update_at: 2, props: {}},
+        });
+    });
+
+    test('stores another user with the props the event carries', async () => {
+        const props = {timeOff: '{"start_date":"2026-12-21","end_date":"2026-12-28","backup_user_id":"","note":""}'};
+        await handleUserUpdatedEvent({
+            event: WebSocketEvents.UserUpdated,
+            data: {user: {id: 'user', username: 'user', roles: 'system_user', update_at: 2, props}},
+        });
+
+        expect(store.dispatch).toHaveBeenCalledWith({
+            type: UserTypes.RECEIVED_PROFILE,
+            data: {id: 'user', username: 'user', roles: 'system_user', update_at: 2, props},
+        });
     });
 });
 

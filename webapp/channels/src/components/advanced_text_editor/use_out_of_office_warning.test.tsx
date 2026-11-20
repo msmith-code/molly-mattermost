@@ -1,6 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import type {WebSocketMessages} from '@mattermost/client';
+import {WebSocketEvents} from '@mattermost/client';
 import type {TimeOff, UserProfile} from '@mattermost/types/users';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
@@ -323,6 +325,24 @@ describe('useOutOfOfficeWarning', () => {
 
             await act(async () => {
                 store.dispatch({type: UserTypes.RECEIVED_PROFILE, data: teammate({props: {}})});
+            });
+
+            expect(result.current).toBeUndefined();
+        });
+
+        test('goes away when user_updated arrives without a props key (the server omits empty props)', async () => {
+            const {result} = renderWarning('dm_channel_id');
+            expect(result.current).toBeDefined();
+
+            const {props, ...withoutProps} = teammate();
+            expect(props.timeOff).toBeDefined();
+
+            // websocket_actions binds the global store's getState and dispatch when it loads, so load it only after the
+            // render above has pointed the global store at the test store.
+            const {handleUserUpdatedEvent} = require('actions/websocket_actions');
+
+            await act(async () => {
+                await handleUserUpdatedEvent({event: WebSocketEvents.UserUpdated, data: {user: {...withoutProps, update_at: 2}}} as WebSocketMessages.UserUpdated);
             });
 
             expect(result.current).toBeUndefined();
