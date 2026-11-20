@@ -126,7 +126,11 @@ title and body to `/opt/cursor/artifacts/<TICKET ID>/pr/`, and end your turn wit
 them, the base branch, and the stack parent, so the coordinator opens it.
 
 Reply with the PR link. If CI fails or a reviewer comments later, fix it through
-implement and validate, push, and update the PR.
+implement and validate, push, and update the PR. Read a failing job's log before
+changing code: a job that stops before it reaches the code (checkout, runner
+setup, or permissions, such as a 403 from an IP allow list) is an environment
+problem. Report it to the coordinator with the log line, and don't push changes
+for it.
 
 ## 6. On feedback: reflect first
 
