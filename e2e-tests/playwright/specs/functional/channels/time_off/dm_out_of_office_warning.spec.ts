@@ -87,7 +87,8 @@ test('warns before messaging someone who is out of office', {tag: '@time_off'}, 
 
     // * Once C's page shows A as Do Not Disturb in the channel header, only the out-of-office notice is shown
     const channelHeader = page.getByRole('banner', {name: 'channel header region'});
-    await expect(channelHeader.getByRole('img', {name: 'Do Not Disturb'})).toBeVisible();
+    // The server sends status_change only to the user whose status changed; other clients poll statuses once a minute.
+    await expect(channelHeader.getByRole('img', {name: 'Do Not Disturb'})).toBeVisible({timeout: 75000});
     await expect(outOfOffice).toHaveText(expectedNotice);
     await expect(page.locator('.DoNotDisturbWarning')).toHaveCount(0);
     await saveScreenshot(testInfo, page, '1-dm-out-of-office-notice');
