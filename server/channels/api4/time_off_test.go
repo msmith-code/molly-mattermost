@@ -589,8 +589,8 @@ func TestTimeOffAuditRecords(t *testing.T) {
 	first := &model.TimeOff{StartDate: timeOffDate(7), EndDate: timeOffDate(9), Note: note}
 	second := &model.TimeOff{StartDate: timeOffDate(14), EndDate: timeOffDate(15), Note: note}
 	for _, timeOff := range []*model.TimeOff{first, second} {
-		_, resp, err := th.Client.SetUserTimeOff(context.Background(), th.BasicUser.Id, timeOff)
-		require.NoError(t, err)
+		_, resp, setErr := th.Client.SetUserTimeOff(context.Background(), th.BasicUser.Id, timeOff)
+		require.NoError(t, setErr)
 		CheckOKStatus(t, resp)
 	}
 	_, err = th.Client.RemoveUserTimeOff(context.Background(), th.BasicUser.Id)
@@ -606,7 +606,7 @@ func TestTimeOffAuditRecords(t *testing.T) {
 	require.NoError(t, err)
 
 	var priorStates []map[string]any
-	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(string(data)), "\n") {
 		var record struct {
 			EventName string `json:"event_name"`
 			Status    string `json:"status"`
