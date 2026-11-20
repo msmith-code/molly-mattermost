@@ -93,7 +93,11 @@ were.
    the screen. Tell it the URL, the users to log in as, every step, and what to
    check at each one, including keyboard-only use for anything interactive. Ask it
    to report anything that looks wrong, not just whether the steps passed.
-   Save the recording and key screenshots.
+   Save the recording and key screenshots. If you can't start a `computerUse`
+   subagent (a Task subagent on the coordinator's machine can't), say so in the
+   summary's **Not covered** row and ask the coordinator to record the
+   walkthrough before approval. Until it does, the Playwright screenshots and
+   traces are the UI proof.
 
 **API tickets.** Write `temp-docs/<TICKET ID>-artifacts/journey.sh` (or `.mjs`)
 that creates the users, runs each step, and prints `PASS`/`FAIL` per check with

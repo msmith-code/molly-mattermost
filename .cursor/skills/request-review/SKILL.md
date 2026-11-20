@@ -120,6 +120,11 @@ If the ticket depends on another ticket whose PR hasn't merged, the branch was c
 from that PR's branch: open this PR with `base_branch` set to the parent's branch
 and `stack_on` set to the parent PR number.
 
+If the `ManagePullRequest` tool isn't in your session (a Task subagent on the
+coordinator's machine doesn't have it), don't open the PR another way. Save the
+title and body to `/opt/cursor/artifacts/<TICKET ID>/pr/`, and end your turn with
+them, the base branch, and the stack parent, so the coordinator opens it.
+
 Reply with the PR link. If CI fails or a reviewer comments later, fix it through
 implement and validate, push, and update the PR.
 
