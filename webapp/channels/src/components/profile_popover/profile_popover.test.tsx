@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {screen} from '@testing-library/react';
+import {screen, within} from '@testing-library/react';
 // eslint-disable-next-line @typescript-eslint/consistent-type-imports
 import React from 'react';
 import type {ComponentProps} from 'react';
@@ -758,5 +758,60 @@ describe('components/ProfilePopover', () => {
 
         expect(await screen.findByText('Private')).toBeInTheDocument();
         expect(await screen.findByText('Seargent York')).toBeInTheDocument();
+    });
+
+    describe('out of office', () => {
+        const backupUser = TestHelper.getUserMock({id: 'backupUser', username: 'jordan'});
+        const timeOff = JSON.stringify({
+            start_date: '2026-12-21',
+            end_date: '2026-12-28',
+            backup_user_id: backupUser.id,
+            note: 'Family trip',
+        });
+
+        beforeAll(() => {
+            jest.useFakeTimers({advanceTimers: true});
+            jest.setSystemTime(new Date('2026-12-24T17:00:00Z'));
+        });
+
+        afterAll(() => {
+            jest.useRealTimers();
+        });
+
+        test('should show out of office for a user whose time off is active today', async () => {
+            const [props, initialState] = getBasePropsAndState();
+            initialState.entities!.users!.profiles!.user1!.props!.timeOff = timeOff;
+            initialState.entities!.users!.profiles![backupUser.id] = backupUser;
+
+            renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
+
+            const group = await screen.findByRole('group', {name: 'Out of office'});
+            expect(within(group).getByText('Until Mon, Dec 28')).toBeVisible();
+            expect(within(group).getByText('Backup: @jordan')).toBeVisible();
+            expect(within(group).getByText('Family trip')).toBeVisible();
+        });
+
+        test('should show out of office on your own profile card', async () => {
+            const [props, initialState] = getBasePropsAndState();
+            initialState.entities!.users!.profiles!.currentUser!.props = {timeOff};
+            initialState.entities!.users!.profiles![backupUser.id] = backupUser;
+            props.userId = initialState.entities!.users!.currentUserId!;
+
+            renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
+
+            const group = await screen.findByRole('group', {name: 'Out of office'});
+            expect(within(group).getByText('Until Mon, Dec 28')).toBeVisible();
+            expect(within(group).getByText('Backup: @jordan')).toBeVisible();
+        });
+
+        test('should not show out of office for a user without time off', async () => {
+            const [props, initialState] = getBasePropsAndState();
+
+            renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
+
+            // Use find to wait for the first re-render because of the calls fetch
+            await screen.findByText('user');
+            expect(screen.queryByRole('group', {name: 'Out of office'})).not.toBeInTheDocument();
+        });
     });
 });
