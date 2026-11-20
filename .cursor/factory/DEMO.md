@@ -37,10 +37,12 @@ person has reviewed #75 or #77.
    #75, and #77 stays the finished example.
 2. Add the secrets from `README.md` (Set up the Project, step 2) in the Cloud
    Agents dashboard, and check that the environment's latest build succeeded.
-3. Decide what to say about CI. Every GitHub Actions check on these PRs fails
-   at checkout, because the org's IP allow list blocks GitHub-hosted runners
-   (`The repository owner has an IP allow list enabled ... 403`). No check has
-   run against the code; Bugbot is the only GitHub check that reviewed it. To
+3. Decide what to say about CI. No GitHub Actions job has run against the code
+   on these PRs, because the org's IP allow list blocks GitHub-hosted runners.
+   14 of the 15 failing checks stop at checkout (`The repository owner has an
+   IP allow list enabled ... 403`); the 15th, #75's Server CI Report, gets the
+   same allow-list error downloading test artifacts. Bugbot is the only GitHub
+   check that reviewed the code. To
    get real CI, an org admin has to move the workflows to self-hosted runners or
    to larger GitHub-hosted runners whose static IP ranges are on the allow list
    ([GitHub's docs](https://docs.github.com/en/enterprise-cloud@latest/admin/configuring-settings/hardening-security-for-your-enterprise/restricting-network-traffic-to-your-enterprise-with-an-ip-allow-list#using-github-actions-with-an-ip-allow-list)).
