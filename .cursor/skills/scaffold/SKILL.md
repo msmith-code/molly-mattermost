@@ -51,8 +51,11 @@ Follow the conventions of the closest existing test in each layer:
   where the local date differs from the UTC date.
 - **Go API** (`server/channels/api4/<name>_test.go`): `mainHelper.Parallel(t)`,
   `th := Setup(t).InitBasic(t)`, `CheckOKStatus`, `CheckForbiddenStatus`,
-  `CheckNotFoundStatus`, `CheckErrorID`. Cover every cell of the plan's callers ×
-  targets table, plus a malformed body (`th.Client.DoAPIPut` with raw text):
+  `CheckNotFoundStatus`, `CheckErrorID`. Write the plan's callers × targets table
+  as one table-driven test, a slice of `{caller, target, method, status, error
+  id}` cases, so every cell is a subtest and the plan and the test can be compared
+  line by line. Add a malformed body (`th.Client.DoAPIPut` with raw text). Callers
+  and targets:
   - A second logged-in user: `th.CreateClient()` plus
     `th.LoginBasic2WithClient(t, client)`.
   - A user with only one extra permission: `th.AddPermissionToRole(t,
@@ -67,6 +70,12 @@ Follow the conventions of the closest existing test in each layer:
   tests (fixed `now`). In API tests, compute `today` once per test and keep every
   date at least a day away from a boundary, so a run across UTC midnight can't
   flip a result.
+
+  Put table cases in a slice, not a map: Go randomizes map order. Each subtest
+  sets up the state it needs (a window to clear, a value to protect) instead of
+  relying on an earlier subtest. A case that sends "nothing" must still send
+  something: an empty map or slice is dropped by `omitempty`, so send a non-empty
+  one without the key.
 - **Webapp client** (`webapp/platform/client/src/client4.test.ts`): `nock` the
   route, capture the body, assert method, path, body, and that server error ids
   come through on `ClientError`.
@@ -76,9 +85,11 @@ Follow the conventions of the closest existing test in each layer:
   or spy on `Intl.DateTimeFormat` so its default `timeZone` is a zone west of UTC
   (`America/Los_Angeles`) or east of it (`Pacific/Kiritimati`). The Jest setup
   fails tests that log unexpected `console.error`.
-- **Readers of stored data** (anything that parses what another layer wrote):
-  test wrong types, impossible values (`2026-02-30`), and reversed ranges, not
-  just invalid JSON.
+- **Readers of stored data** (anything that parses or compares what another
+  layer wrote, in Go and TypeScript, including helpers that take an
+  already-parsed struct: decoding JSON doesn't check dates): test wrong types,
+  impossible values (`2026-02-30`), empty values, and reversed ranges, not just
+  invalid JSON. Give the Go and TypeScript readers the same cases.
 - **Playwright**: API-only journeys in `e2e-tests/playwright/specs/client/`, UI
   journeys in `specs/functional/<area>/`. Each test needs a JSDoc block with
   `@objective`, a `{tag: '@<feature>'}`, and `// #` action plus `// *`
@@ -99,6 +110,14 @@ cd e2e-tests/playwright && npx tsc --noEmit -p tsconfig.json \
   && npx playwright test <spec> --project=chrome --reporter=list
 ```
 
+Then run each new Go subtest on its own and confirm it fails by itself, for its
+own reason. A subtest that only fails after a sibling ran is testing the
+sibling:
+
+```bash
+cd server && go test ./channels/api4 -count=1 -v -run '^TestName$/^subtest_name$'   # spaces become _
+```
+
 Good failures are assertion mismatches, "not implemented", 404 from a missing
 route, or nil responses. Bad failures are compile errors, panics, and setup
 errors. Fix bad failures before moving on; they hide what the tests check.
@@ -111,9 +130,8 @@ A test that passes against the stubs hasn't shown it can fail. List each one,
 along with every guard test (timezone, regression), in the criterion mapping,
 and write down the code change that should break it. Validate makes that change
 and confirms the test fails. If a test for new behaviour passes before the
-behaviour exists, find out why before moving on. Common causes are state left
-by an earlier subtest and an empty map or slice that `omitempty` drops from the
-request. Assert the precondition the test relies on.
+behaviour exists, find out why before moving on, using the rules in step 3
+(sibling state, `omitempty`). Assert the precondition the test relies on.
 
 Playwright setup errors are usually the local server, not the test:
 
@@ -130,7 +148,9 @@ Playwright setup errors are usually the local server, not the test:
 ## 5. Save and commit
 
 Write a short red-run summary to `temp-docs/<TICKET ID>-artifacts/scaffold-red.log`
-(suite, command, pass and fail counts). Commit the tests and stubs on their own:
+(suite, command, pass and fail counts). For each failing test, quote the
+assertion it failed on from the output of its solo run; don't explain a failure
+you didn't read. Commit the tests and stubs on their own:
 
 ```
 <TICKET ID>: add failing tests and compile-only stubs for <feature>

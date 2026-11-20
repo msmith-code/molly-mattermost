@@ -63,6 +63,9 @@ The reviewer will check your claims, so make them checkable:
   command. For example, count Go subtests with `go test -v -run <Test> | grep -c
   -- '--- PASS'`. Don't round up, and don't describe a layer's tests unless you
   opened them.
+- A claim that something is absent ("no other writer", "the note is never
+  logged") names the search behind it and the paths that search covered. Say
+  what a check proves and nothing more.
 - End **Proof** with a **Not covered** row: the cases with no automated test and
   no live check.
 - Put every known risk under **Things I'm unsure about**, including ones you

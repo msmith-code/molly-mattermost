@@ -65,9 +65,10 @@ Create `temp-docs/` if needed (it is gitignored). Use these sections:
    - **Callers × targets.** A table with a row per caller (self, system admin, a
      user whose role has only the specific permission, another user, guest,
      unauthenticated) and a column per target (regular user, system admin, bot,
-     deactivated user, unknown id). Fill every cell with the status code and give
-     it a test. Read the permission helper's body to fill it in: delegated roles
-     often behave differently from system admins.
+     deactivated user, unknown id), for each method. Fill every cell with the
+     status code; scaffold turns the table into one table-driven test. Read the
+     permission helper's body to fill it in: delegated roles often behave
+     differently from system admins.
    - **What errors reveal.** An error about another user, channel, or post must
      not tell the caller anything they couldn't already see. Check visibility
      first, and return the same "not found" for hidden and missing objects.
@@ -75,18 +76,28 @@ Create `temp-docs/` if needed (it is gitignored). Use these sections:
      units, bytes, days counting both ends), trim before counting, and phrase
      each limit the same way in the plan, error text, docs, and later tickets.
    - **Every other writer.** List every path that can write the same data
-     without your validation: generic PATCH/PUT of the parent object, clients
-     that send a whole cached object back, imports, plugins. Decide for each one
-     whether to block it. For a key in a shared, client-writable map (`props`,
-     `notify_props`), the default is that the new endpoints own the key and
-     generic writes keep the stored value.
+     without your validation, with file and line: create, generic PATCH/PUT of
+     the parent object, conversions between types (user to bot and back),
+     clients that send a whole cached object back, imports, sync from other
+     servers, plugins. Find them by searching, not from memory; for users,
+     `rg -n 'CreateUser|UpdateUser\(|\.Patch\(|BotFromUser|SanitizeInput' server/channels server/platform`.
+     Decide for each one whether to block it, and give each blocked path a test.
+     For a key in a shared, client-writable map (`props`, `notify_props`), the
+     default is that the new endpoints own the key: create and generic updates
+     keep the stored value, conversions keep or clear it to fit the new type's
+     rules (if bots can't have it, converting a user to a bot clears it), and
+     trusted server-side writers (plugins, sync) are named in the docs so readers
+     know to validate.
    - Timezones and date boundaries, idempotency, and concurrent edits.
 7. **Downstream effects**: payload size, migrations, websocket events, mobile
    and plugin compatibility, API docs, and i18n. Also cover:
    - **Admin controls.** Does the pattern you mirror have a setting or feature
      flag to turn it off? Decide whether this needs one too.
    - **Audit records.** Mirror the neighbouring handlers that change the same
-     object. Keep free text out of the record.
+     object: the request as sent, the prior state, and the result. Keep free
+     text out of the record, and out of every other record that logs the parent
+     object (`patchUser` logs the whole user, props included), the way
+     `Post.Auditable` leaves out the message.
    - **Shared logic for later tickets.** Name any helper that later tickets in
      the epic will need, and put it in the layer that will call it.
 8. **Test plan**: the exact test files scaffold will create, per layer: Go model

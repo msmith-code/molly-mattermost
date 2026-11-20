@@ -96,7 +96,9 @@ setting and role you change, and list them in the summary.
 
 `temp-docs/` isn't committed, so nobody else can re-run a script that lives
 there. If a live check would be useful again (a websocket event, a permission
-matrix), make it a test in the PR too.
+matrix), make it a test in the PR too: compare the journey's cells with the
+committed tests and send any cell that only the journey covers back through
+scaffold, in a labelled commit.
 
 ## 4. Check the state behind the UI
 
@@ -117,8 +119,12 @@ Don't stop at "the request returned 200". Show where the data ended up:
 - **Audit records.** The server reads `ExperimentalAuditSettings` only at
   startup, so set `FileEnabled` and `FileName` with `./bin/mmctl --local config set`
   before restarting. The file lands in `server/` (git-ignored). Check that each
-  request that reached the handler left one record with the right status, and
-  that nothing private (free text, tokens) is in it.
+  request that reached the handler left one record with the right status, that
+  parameters show the request as sent, and that nothing private (free text,
+  tokens) is in any record, including records for the parent object. A "never
+  logged" check only proves something if the private field had a distinctive
+  value on every path that could carry it, so give every write in the journey
+  one, then search the whole file for it.
 
 If a criterion has no automated test (a websocket event, a log line), prove it
 live here and say so in the summary.
