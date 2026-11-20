@@ -5,8 +5,11 @@ package api4
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -15,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/channels/app"
 )
 
 // timeOffDates fixes "today" once, so a test that runs across UTC midnight
@@ -566,6 +570,63 @@ func TestConvertUserToBotClearsTimeOff(t *testing.T) {
 	require.Nil(t, appErr)
 	assert.True(t, stored.IsBot)
 	assert.NotContains(t, stored.Props, model.UserPropsKeyTimeOff)
+}
+
+func TestTimeOffAuditRecords(t *testing.T) {
+	logFile, err := os.CreateTemp("", "time_off_audit.log")
+	require.NoError(t, err)
+	defer os.Remove(logFile.Name())
+
+	options := []app.Option{app.WithLicense(model.NewTestLicense("advanced_logging"))}
+	th := SetupWithServerOptionsAndConfig(t, options, func(cfg *model.Config) {
+		cfg.ExperimentalAuditSettings.FileEnabled = new(true)
+		cfg.ExperimentalAuditSettings.FileName = new(logFile.Name())
+	})
+	th.LoginBasic(t)
+	timeOffDate := timeOffDates()
+
+	const note = "Medical leave"
+	first := &model.TimeOff{StartDate: timeOffDate(7), EndDate: timeOffDate(9), Note: note}
+	second := &model.TimeOff{StartDate: timeOffDate(14), EndDate: timeOffDate(15), Note: note}
+	for _, timeOff := range []*model.TimeOff{first, second} {
+		_, resp, err := th.Client.SetUserTimeOff(context.Background(), th.BasicUser.Id, timeOff)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	}
+	_, err = th.Client.RemoveUserTimeOff(context.Background(), th.BasicUser.Id)
+	require.NoError(t, err)
+	_, _, err = th.Client.PatchUser(context.Background(), th.BasicUser.Id, &model.UserPatch{Props: model.StringMap{
+		model.UserPropsKeyTimeOff: `{"start_date":20261221,"end_date":20261224,"note":"` + note + `"}`,
+	}})
+	require.NoError(t, err)
+
+	require.NoError(t, th.Server.Audit.Flush())
+	require.NoError(t, logFile.Sync())
+	data, err := io.ReadAll(logFile)
+	require.NoError(t, err)
+
+	var priorStates []map[string]any
+	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+		var record struct {
+			EventName string `json:"event_name"`
+			Status    string `json:"status"`
+			Event     struct {
+				PriorState map[string]any `json:"prior_state"`
+			} `json:"event"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(line), &record))
+		if (record.EventName == model.AuditEventSetUserTimeOff || record.EventName == model.AuditEventRemoveUserTimeOff) && record.Status == model.AuditStatusSuccess {
+			priorStates = append(priorStates, record.Event.PriorState)
+		}
+	}
+	auditable := func(timeOff *model.TimeOff) map[string]any {
+		return map[string]any{"start_date": timeOff.StartDate, "end_date": timeOff.EndDate, "backup_user_id": ""}
+	}
+	require.Len(t, priorStates, 3)
+	assert.Empty(t, priorStates[0], "the first set replaces nothing")
+	assert.Equal(t, auditable(first), priorStates[1], "a set records the window it replaced")
+	assert.Equal(t, auditable(second), priorStates[2], "a clear records the window it cleared")
+	assert.NotContains(t, string(data), note)
 }
 
 func TestUserTimeOffWebsocketEvents(t *testing.T) {

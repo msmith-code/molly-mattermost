@@ -4,6 +4,7 @@
 package app
 
 import (
+	"encoding/json"
 	"maps"
 	"testing"
 	"time"
@@ -64,4 +65,36 @@ func TestGenericUserUpdatesLeaveTheCallersPropsAlone(t *testing.T) {
 			assert.Equal(t, tc.props, sent)
 		})
 	}
+}
+
+func TestConvertUserToBotFailsBeforeConvertingWhenTimeOffCantBeCleared(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	user := th.CreateUser(t)
+	today := time.Now().UTC()
+	_, appErr := th.App.SetTimeOff(th.Context, user.Id, &model.TimeOff{
+		StartDate: today.AddDate(0, 0, 1).Format(model.TimeOffDateLayout),
+		EndDate:   today.AddDate(0, 0, 3).Format(model.TimeOffDateLayout),
+	})
+	require.Nil(t, appErr)
+
+	// A custom status stored before it was validated makes every later save of
+	// this user fail, including the one that clears time off.
+	stored, appErr := th.App.GetUser(user.Id)
+	require.Nil(t, appErr)
+	stored.Props[model.UserPropsKeyCustomStatus] = "not json"
+	props, err := json.Marshal(stored.Props)
+	require.NoError(t, err)
+	_, err = th.SQLStore.GetMaster().Exec("UPDATE Users SET Props = $1 WHERE Id = $2", string(props), user.Id)
+	require.NoError(t, err)
+	th.App.InvalidateCacheForUser(user.Id)
+
+	_, appErr = th.App.ConvertUserToBot(th.Context, stored)
+	require.NotNil(t, appErr)
+
+	th.App.InvalidateCacheForUser(user.Id)
+	after, appErr := th.App.GetUser(user.Id)
+	require.Nil(t, appErr)
+	assert.False(t, after.IsBot, "a conversion that returns an error leaves the account a user")
 }

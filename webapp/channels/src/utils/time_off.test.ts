@@ -58,6 +58,12 @@ describe('getUserTimeOff', () => {
 
         expect(getUserTimeOff({props: {timeOff: JSON.stringify(pastWindow)}})).toEqual(pastWindow);
     });
+
+    test('reads years before 100 as real years', () => {
+        const ancientWindow = {...timeOff, start_date: '0050-01-01', end_date: '2030-01-01'};
+
+        expect(getUserTimeOff({props: {timeOff: JSON.stringify(ancientWindow)}})).toEqual(ancientWindow);
+    });
 });
 
 describe('getLocalDateString', () => {
@@ -122,6 +128,10 @@ describe('isTimeOffActive', () => {
     ])('is false for $name', ({window, today}) => {
         expect(isTimeOffActive(window, today)).toBe(false);
     });
+
+    test('treats years before 100 as real years', () => {
+        expect(isTimeOffActive({...timeOff, start_date: '0050-01-01', end_date: '2030-01-01'}, '2026-06-01')).toBe(true);
+    });
 });
 
 describe('formatTimeOffDate', () => {
@@ -135,6 +145,10 @@ describe('formatTimeOffDate', () => {
 
     test('formats for other locales', () => {
         expect(formatTimeOffDate('2026-12-28', 'es', '2026-11-19')).toBe('lun, 28 dic');
+    });
+
+    test('keeps years before 100', () => {
+        expect(formatTimeOffDate('0050-01-01', 'en', '2026-11-19')).toBe('Sat, Jan 1, 50');
     });
 
     describe('when the runtime timezone is west of UTC', () => {

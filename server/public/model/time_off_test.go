@@ -123,6 +123,17 @@ func TestTimeOffIsActiveOn(t *testing.T) {
 			})
 		}
 	})
+
+	t.Run("years before 100 are real years", func(t *testing.T) {
+		assert.True(t, (&TimeOff{StartDate: "0050-01-01", EndDate: "2030-01-01"}).IsActiveOn("2026-06-01"))
+	})
+
+	t.Run("no time off is never active", func(t *testing.T) {
+		var missing *TimeOff
+		active := true
+		assert.NotPanics(t, func() { active = missing.IsActiveOn("2026-12-24") })
+		assert.False(t, active)
+	})
 }
 
 func TestTimeOffAuditable(t *testing.T) {
@@ -150,13 +161,15 @@ func TestUserAuditableLeavesOutTimeOffNote(t *testing.T) {
 		}
 	}
 
-	for _, tc := range []struct {
+	auditables := []struct {
 		name      string
 		auditable func(props StringMap) map[string]any
 	}{
 		{"user", func(props StringMap) map[string]any { return (&User{Props: props}).Auditable() }},
 		{"user patch", func(props StringMap) map[string]any { return (&UserPatch{Props: props}).Auditable() }},
-	} {
+	}
+
+	for _, tc := range auditables {
 		t.Run(tc.name, func(t *testing.T) {
 			props := newProps()
 			audited, ok := tc.auditable(props)["props"].(StringMap)
@@ -171,6 +184,22 @@ func TestUserAuditableLeavesOutTimeOffNote(t *testing.T) {
 				"backup_user_id": backupUserId,
 			}, timeOff)
 			assert.Equal(t, newProps(), props, "the object's own props keep the note")
+		})
+	}
+
+	for _, tc := range auditables {
+		t.Run(tc.name+": a value that doesn't parse is replaced, note and all", func(t *testing.T) {
+			for _, value := range []string{
+				`{"start_date":20261221,"end_date":20261228,"note":"Medical leave"}`,
+				`{"start_date":"2026-12-21","end_date":"2026-12-28","note":"Medical leave"}x`,
+				`["Medical leave"]`,
+				`"Medical leave"`,
+				`Medical leave`,
+			} {
+				audited, ok := tc.auditable(StringMap{UserPropsKeyTimeOff: value})["props"].(StringMap)
+				require.True(t, ok, "props should be audited as a StringMap")
+				assert.Equal(t, "<unparseable>", audited[UserPropsKeyTimeOff], value)
+			}
 		})
 	}
 }
