@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Locator, Route, TestInfo} from '@playwright/test';
+import type {Locator, Page, Route, TestInfo} from '@playwright/test';
 import {DateTime} from 'luxon';
 import type {TimeOff, UserProfile} from '@mattermost/types/users';
 
@@ -31,7 +31,6 @@ async function setUp(pw: PlaywrightExtended) {
     await clientA.patchMe(inZone(RUNNER_ZONE));
     const townSquare = await adminClient.getChannelByName(team.id, 'town-square');
 
-    // B starts on no team, so no teammate's browser has loaded B before a backup line asks for B.
     const userB = await pw.createNewUserProfile(adminClient, {prefix: 'backup'});
 
     const userC = await pw.createNewUserProfile(adminClient, {
@@ -59,6 +58,22 @@ function isBackupRequest(url: string, postData: string | null, backupId: string)
     return new URL(url).pathname === '/api/v4/users/ids' && Boolean(postData?.includes(backupId));
 }
 
+// The center channel preloads the first page of all users (GET /api/v4/users), which on a small server holds every
+// user. Leaving a user out of those lists makes the browser start without them, as it would on a larger server.
+async function leaveOutOfUserLists(page: Page, userId: string) {
+    await page.route(
+        (url) => url.pathname === '/api/v4/users',
+        async (route) => {
+            const response = await route.fetch();
+            const users = await response.json();
+            await route.fulfill({
+                response,
+                json: Array.isArray(users) ? users.filter((user: UserProfile) => user.id !== userId) : users,
+            });
+        },
+    );
+}
+
 /**
  * @objective Verify the profile card shows Out of office with the end date, backup, and note while time off is active, on a teammate card and on your own, and hides it for someone without time off and once the window moves to next month
  * @precondition Time off is set through the time-off API; the users who sign in have their time zone set to the time zone of the test runner
@@ -78,8 +93,9 @@ test('shows out of office on the profile card while time off is active', {tag: '
     await clientA.setTimeOff(userA.id, familyTrip);
     const postA = await clientA.createPost({channel_id: townSquare.id, message: 'Off until next week'});
 
-    // # Sign in as user C and open Town Square
+    // # Sign in as user C, with B left out of the user lists the browser preloads, and open Town Square
     const {channelsPage, page} = await pw.testBrowser.login(userC);
+    await leaveOutOfUserLists(page, userB.id);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
@@ -158,7 +174,7 @@ test('shows out of office on the profile card while time off is active', {tag: '
 
 /**
  * @objective Verify the backup line stays out of the profile card while the backup is loading and when the backup cannot be loaded, and that the id of the backup is never shown
- * @precondition The backup is on no team, so the viewer has not loaded them before opening the card
+ * @precondition The browser of the viewer starts without the backup: the backup is left out of the user lists it preloads
  */
 test(
     'leaves out the backup line until the backup loads and when it cannot be loaded',
@@ -177,8 +193,9 @@ test(
         await clientA.setTimeOff(userA.id, familyTrip);
         const postA = await clientA.createPost({channel_id: townSquare.id, message: 'Off this week'});
 
-        // # Sign in as user C, open Town Square, and hold every request that loads B
+        // # Sign in as user C, with B left out of the user lists the browser preloads, open Town Square, and hold every request that loads B
         const {channelsPage, page} = await pw.testBrowser.login(userC);
+        await leaveOutOfUserLists(page, userB.id);
         await channelsPage.goto(team.name, 'town-square');
         await channelsPage.toBeVisible();
         const heldRequests: Route[] = [];
