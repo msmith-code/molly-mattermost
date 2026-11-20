@@ -13,6 +13,11 @@ type Props = {
     haveOverrideProp: boolean;
 };
 
+// The time-off API trims only the ends of the note, so a note within its limit can still be mostly line breaks.
+function tidyNote(note: string) {
+    return note.replace(/\r\n/g, '\n').replace(/\n(?:[^\S\n]*\n)+/g, '\n\n').trim();
+}
+
 const ProfilePopoverTimeOff = ({user, haveOverrideProp}: Props) => {
     const activeTimeOff = useActiveTimeOff(haveOverrideProp ? undefined : user);
 
@@ -21,6 +26,7 @@ const ProfilePopoverTimeOff = ({user, haveOverrideProp}: Props) => {
     }
 
     const {timeOff, endDate, backup} = activeTimeOff;
+    const note = tidyNote(timeOff.note);
 
     return (
         <div
@@ -53,9 +59,9 @@ const ProfilePopoverTimeOff = ({user, haveOverrideProp}: Props) => {
                     />
                 </p>
             )}
-            {timeOff.note && (
+            {note && (
                 <p className='user-popover__subtitle-text user-popover__time-off-note'>
-                    {timeOff.note}
+                    {note}
                 </p>
             )}
         </div>
