@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {screen, within} from '@testing-library/react';
+import {screen} from '@testing-library/react';
 // eslint-disable-next-line @typescript-eslint/consistent-type-imports
 import React from 'react';
 import type {ComponentProps} from 'react';
@@ -13,7 +13,7 @@ import type {DeepPartial} from '@mattermost/types/utilities';
 import {Client4} from 'mattermost-redux/client';
 import {General, Permissions} from 'mattermost-redux/constants';
 
-import {act, renderWithContext} from 'tests/react_testing_utils';
+import {act, renderWithContext, within} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 import {getDirectChannelName} from 'utils/utils';
 

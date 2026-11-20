@@ -9,7 +9,7 @@ import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {Client4} from 'mattermost-redux/client';
 
-import {renderWithContext, screen, waitFor, within} from 'tests/react_testing_utils';
+import {act, getDefaultNormalizer, renderWithContext, screen, waitFor, within} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import type {GlobalState} from 'types/store';
@@ -125,6 +125,7 @@ describe('components/ProfilePopoverTimeOff', () => {
         const request = nock(Client4.getBaseRoute()).
             post('/users/ids', [BACKUP_ID]).
             reply(200, []);
+        const getProfilesByIds = jest.spyOn(Client4, 'getProfilesByIds');
         const alex = personOut(familyTrip);
 
         renderWithContext(
@@ -138,10 +139,16 @@ describe('components/ProfilePopoverTimeOff', () => {
         await waitFor(() => {
             expect(request.isDone()).toBe(true);
         });
+
+        // The checks below already pass while the backup is loading, so they wait until the app has handled the empty answer.
+        await act(async () => {
+            await getProfilesByIds.mock.results[0].value;
+        });
         const group = screen.getByRole('group', {name: 'Out of office'});
         expect(within(group).getByText('Until Mon, Dec 28')).toBeVisible();
         expect(within(group).queryByText(/Backup:/)).not.toBeInTheDocument();
         expect(screen.queryByText(new RegExp(BACKUP_ID))).not.toBeInTheDocument();
+        getProfilesByIds.mockRestore();
     });
 
     test('shows markup in the note as plain text', () => {
@@ -157,6 +164,23 @@ describe('components/ProfilePopoverTimeOff', () => {
         );
 
         expect(within(screen.getByRole('group', {name: 'Out of office'})).getByText(note)).toBeVisible();
+    });
+
+    test('keeps the line breaks in the note', () => {
+        const note = 'Back on Monday.\nAsk Sam for access to the shared drive.';
+        const alex = personOut({...familyTrip, note});
+
+        renderWithContext(
+            <ProfilePopoverTimeOff
+                user={alex}
+                haveOverrideProp={false}
+            />,
+            stateWith([alex, backup]),
+        );
+
+        // jsdom doesn't apply the stylesheet, whose rule for this class (white-space: pre-line) shows the line break.
+        const noteLine = within(screen.getByRole('group', {name: 'Out of office'})).getByText(note, {normalizer: getDefaultNormalizer({collapseWhitespace: false})});
+        expect(noteLine).toHaveClass('user-popover__time-off-note');
     });
 
     test('is hidden when time off is not active today', () => {

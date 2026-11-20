@@ -58,6 +58,13 @@ function isBackupRequest(url: string, postData: string | null, backupId: string)
     return new URL(url).pathname === '/api/v4/users/ids' && Boolean(postData?.includes(backupId));
 }
 
+// Two animation frames give the app time to render whatever a response changed before the test checks the page.
+async function afterTwoFrames(page: Page) {
+    await page.evaluate(
+        () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    );
+}
+
 // The center channel preloads the first page of all users (GET /api/v4/users), which on a small server holds every
 // user. Leaving a user out of those lists makes the browser start without them, as it would on a larger server.
 async function leaveOutOfUserLists(page: Page, userId: string) {
@@ -221,8 +228,13 @@ test(
         await expect(card).not.toContainText(userB.id);
         await saveCard(testInfo, card, '1-backup-loading');
 
-        // # Answer the held request as if B could not be loaded
+        // # Answer the held request as if B could not be loaded, and wait until the browser has handled the answer
+        const emptyAnswer = page.waitForResponse((response) =>
+            isBackupRequest(response.url(), response.request().postData(), userB.id),
+        );
         await heldRequests[0].fulfill({json: []});
+        await (await emptyAnswer).finished();
+        await afterTwoFrames(page);
 
         // * There is still no backup line and no id of B
         await expect(outOfOffice.getByText('Family trip', {exact: true})).toBeVisible();
@@ -345,3 +357,44 @@ test(
         await saveCard(testInfo, card, 'long-note-and-backup-username');
     },
 );
+
+/**
+ * @objective Verify a note with a line break shows on two lines in the profile card, and that a long line of the note still wraps inside the card
+ */
+test('keeps the line breaks of a note in the profile card', {tag: '@time_off'}, async ({pw}, testInfo) => {
+    test.setTimeout(120000);
+    const {team, townSquare, userA, clientA, userB, userC, today} = await setUp(pw);
+
+    // # Give user A time off with backup B and a two-line note whose second line is wider than the card, and post as A
+    const note = 'Back on Monday.\nAsk Sam for access to the shared drive and the release calendar.';
+    await clientA.setTimeOff(userA.id, {
+        start_date: today.toISODate()!,
+        end_date: today.plus({days: 3}).toISODate()!,
+        backup_user_id: userB.id,
+        note,
+    });
+    const postA = await clientA.createPost({channel_id: townSquare.id, message: 'Off this week'});
+
+    // # Sign in as user C and open the profile card of A
+    const {channelsPage} = await pw.testBrowser.login(userC);
+    await channelsPage.goto(team.name, 'town-square');
+    await channelsPage.toBeVisible();
+    const card = await openCard(channelsPage, postA.id);
+
+    // * The note keeps its line break: the text the browser renders has the same two lines
+    const outOfOffice = card.getByRole('group', {name: 'Out of office'});
+    await expect(outOfOffice.getByText(`Backup: @${userB.username}`, {exact: true})).toBeVisible();
+    const noteLine = outOfOffice.getByText(note.replace('\n', ' '), {exact: true});
+    await expect(noteLine).toBeVisible();
+    expect(await noteLine.evaluate((element: HTMLElement) => element.innerText)).toBe(note);
+
+    // * The long second line wraps inside the card: the note takes at least three lines and none is cut off
+    const lineCount = await noteLine.evaluate((element: HTMLElement) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return new Set(Array.from(range.getClientRects(), (rect) => Math.round(rect.top))).size;
+    });
+    expect(lineCount).toBeGreaterThanOrEqual(3);
+    expect(await noteLine.evaluate((element: HTMLElement) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    await saveCard(testInfo, card, 'two-line-note');
+});

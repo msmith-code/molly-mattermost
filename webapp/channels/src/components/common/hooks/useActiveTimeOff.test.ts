@@ -7,9 +7,13 @@ import * as ReactRedux from 'react-redux';
 import type {TimeOff, UserProfile} from '@mattermost/types/users';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
+import {UserTypes} from 'mattermost-redux/action_types';
 import {Client4} from 'mattermost-redux/client';
+import {getUser} from 'mattermost-redux/selectors/entities/users';
 
-import {renderHookWithContext, waitFor} from 'tests/react_testing_utils';
+import store from 'stores/redux_store';
+
+import {act, renderHookWithContext, waitFor} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 import {getUserTimeOff} from 'utils/time_off';
 
@@ -156,6 +160,15 @@ describe('useActiveTimeOff', () => {
         expect(renderActiveTimeOff(alexIntoNextYear, stateWith([alexIntoNextYear, backup])).current?.endDate).toBe('Mon, Jan 4, 2027');
     });
 
+    test('decides whether to add the year from the date of the viewer, not the browser', () => {
+        // At 03:00 UTC on Jan 1, 2027 it is still Dec 31, 2026 in Los Angeles.
+        jest.setSystemTime(new Date('2027-01-01T03:00:00Z'));
+        const alex = personOut({...familyTrip, start_date: '2026-12-30', end_date: '2027-01-02'});
+
+        expect(renderActiveTimeOff(alex, stateWith([alex, backup], inZone('America/Los_Angeles'))).current?.endDate).toBe('Sat, Jan 2, 2027');
+        expect(renderActiveTimeOff(alex, stateWith([alex, backup], inZone('UTC'))).current?.endDate).toBe('Sat, Jan 2');
+    });
+
     describe('backup', () => {
         test('leaves out a backup who is deactivated or a bot', () => {
             const alex = personOut(familyTrip);
@@ -238,6 +251,41 @@ describe('useActiveTimeOff', () => {
 
             expect(result.current?.timeOff.backup_user_id).toBe('');
             expect(dispatchMock).not.toHaveBeenCalled();
+        });
+
+        test('does not request the backup again when it renders again with the same window', () => {
+            let alex = personOut(familyTrip);
+            let renders = 0;
+            const {rerender} = renderHookWithContext(() => {
+                renders += 1;
+                return useActiveTimeOff(alex);
+            }, stateWith([alex]));
+            expect(dispatchMock).toHaveBeenCalledTimes(1);
+
+            const rendersBefore = renders;
+            alex = {...alex};
+            rerender();
+
+            expect(renders).toBeGreaterThan(rendersBefore);
+            expect(dispatchMock).toHaveBeenCalledTimes(1);
+        });
+
+        test('does not request the backup again when user_updated brings the same window', () => {
+            const alex = personOut(familyTrip);
+            const {result} = renderHookWithContext(() => {
+                const owner = ReactRedux.useSelector((state: GlobalState) => getUser(state, alex.id));
+                return {owner, activeTimeOff: useActiveTimeOff(owner)};
+            }, stateWith([alex]));
+            expect(dispatchMock).toHaveBeenCalledTimes(1);
+
+            // For another user, handleUserUpdatedEvent dispatches RECEIVED_PROFILE with the user from the event.
+            act(() => {
+                store.dispatch({type: UserTypes.RECEIVED_PROFILE, data: {...alex, position: 'Team lead'}});
+            });
+
+            expect(result.current.owner.position).toBe('Team lead');
+            expect(result.current.activeTimeOff?.timeOff).toEqual(familyTrip);
+            expect(dispatchMock).toHaveBeenCalledTimes(1);
         });
     });
 });
