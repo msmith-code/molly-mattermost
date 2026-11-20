@@ -5,7 +5,6 @@ package model
 
 import (
 	"encoding/json"
-	"errors"
 	"net/http"
 	"regexp"
 	"strings"
@@ -24,8 +23,6 @@ const (
 )
 
 var timeOffDateRegexp = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
-
-var errTimeOffNotImplemented = errors.New("time off is not implemented")
 
 // TimeOff is one time-off window, stored as JSON under User.Props[UserPropsKeyTimeOff].
 // Dates are inclusive calendar dates (YYYY-MM-DD) with no timezone.
