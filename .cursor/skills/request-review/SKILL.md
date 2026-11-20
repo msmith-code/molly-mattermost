@@ -74,12 +74,10 @@ The reviewer will check your claims, so make them checkable:
 - Scope each claim to the paths and inputs you checked ("patch and update record
   what was sent"; "a long run of line breaks shows as one blank line", not "a
   note that is mostly line breaks keeps the card short"), not the whole feature.
-- Before sending, reread each of these for a claim wider than its evidence:
-  every sentence under **What changed and why**, every **Changes since the last
-  review** row, every **Proof** row, every open question, and the title and
-  `@objective` of each test you wrote or renamed. Test titles are committed and
-  outlive the summary; fix one that overclaims through scaffold, in its own
-  labelled commit.
+- Before sending, reread every sentence of the summary, and the title and
+  `@objective` of each test you wrote or renamed, for a claim wider than its
+  evidence. Test titles are committed and outlive the summary; fix one that
+  overclaims through scaffold, in its own labelled commit.
 - End **Proof** with a **Not covered** row: the cases with no automated test and
   no live check.
 - Put every known risk under **Things I'm unsure about**, including ones you
