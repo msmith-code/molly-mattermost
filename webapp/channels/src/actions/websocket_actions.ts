@@ -1541,9 +1541,11 @@ export async function handleUserUpdatedEvent(msg: WebSocketMessages.UserUpdated)
             dispatch(resetReloadPostsInTranslatedChannels());
         }
     } else {
+        // The server leaves out props when they're empty, and RECEIVED_PROFILE merges into the stored user, so without
+        // this, removing someone's last prop (like their time off) would leave the old value in the store.
         dispatch({
             type: UserTypes.RECEIVED_PROFILE,
-            data: user,
+            data: user.props ? user : {...user, props: {}},
         });
     }
 }
