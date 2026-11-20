@@ -267,7 +267,7 @@ describe('useOutOfOfficeWarning', () => {
             });
 
             expect(getProfilesByIds).toHaveBeenCalledTimes(1);
-            expect(getProfilesByIds).toHaveBeenCalledWith([backupId]);
+            expect(getProfilesByIds.mock.calls[0][0]).toEqual([backupId]);
             expect(result.current?.backupUsername).toBe('jordan');
         });
 
