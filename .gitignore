@@ -182,6 +182,8 @@ docker-compose.override.yaml
 !.cursor/skills/matty-read-issue-thread/SKILL.md
 !.cursor/skills/solve-ticket/
 !.cursor/skills/solve-ticket/SKILL.md
+!.cursor/skills/scaffold/
+!.cursor/skills/scaffold/SKILL.md
 !.cursor/agents/
 .cursor/agents/*
 !.cursor/agents/matty-hypothesis-checker.md
