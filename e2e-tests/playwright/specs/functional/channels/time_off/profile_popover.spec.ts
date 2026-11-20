@@ -398,3 +398,51 @@ test('keeps the line breaks of a note in the profile card', {tag: '@time_off'}, 
     expect(await noteLine.evaluate((element: HTMLElement) => element.scrollWidth <= element.clientWidth)).toBe(true);
     await saveCard(testInfo, card, 'two-line-note');
 });
+
+/**
+ * @objective Verify a note that is mostly line breaks shows at most one blank line in a row in the profile card, so the card keeps a normal height
+ * @precondition The note is the longest the time-off API accepts: a, 98 line breaks, and b (100 code points)
+ */
+test(
+    'shows a note that is mostly line breaks at a normal height in the profile card',
+    {tag: '@time_off'},
+    async ({pw}, testInfo) => {
+        test.setTimeout(120000);
+        const {team, townSquare, userA, clientA, userB, userC, today} = await setUp(pw);
+
+        // # Give user A time off with backup B and a note of a, 98 line breaks, and b, and post as A
+        const note = `a${'\n'.repeat(98)}b`;
+        await clientA.setTimeOff(userA.id, {
+            start_date: today.toISODate()!,
+            end_date: today.plus({days: 3}).toISODate()!,
+            backup_user_id: userB.id,
+            note,
+        });
+        const postA = await clientA.createPost({channel_id: townSquare.id, message: 'Off this week'});
+
+        // * The time-off API stored the note with all 98 line breaks
+        const {props} = await clientA.getMe();
+        expect(JSON.parse(props.timeOff).note).toBe(note);
+
+        // # Sign in as user C and open the profile card of A
+        const {channelsPage} = await pw.testBrowser.login(userC);
+        await channelsPage.goto(team.name, 'town-square');
+        await channelsPage.toBeVisible();
+        const card = await openCard(channelsPage, postA.id);
+
+        // * The note shows a, one blank line, and b: three lines, each as tall as the one-line backup line
+        const outOfOffice = card.getByRole('group', {name: 'Out of office'});
+        const backupLine = outOfOffice.getByText(`Backup: @${userB.username}`, {exact: true});
+        await expect(backupLine).toBeVisible();
+        const noteLine = outOfOffice.getByText('a b', {exact: true});
+        await expect(noteLine).toBeVisible();
+        expect(await noteLine.evaluate((element: HTMLElement) => element.innerText)).toBe('a\n\nb');
+        const lineHeight = (await backupLine.boundingBox())!.height;
+        const noteHeight = (await noteLine.boundingBox())!.height;
+        expect(Math.round(noteHeight / lineHeight)).toBe(3);
+
+        // * The card keeps a normal height: the Local Time row below the note is in view without scrolling the card
+        await expect(card.getByText(/^Local Time/)).toBeInViewport();
+        await saveCard(testInfo, card, 'note-mostly-line-breaks');
+    },
+);

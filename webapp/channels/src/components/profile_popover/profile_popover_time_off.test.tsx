@@ -51,6 +51,10 @@ function stateWith(users: UserProfile[]): DeepPartial<GlobalState> {
     };
 }
 
+function findNoteLine() {
+    return within(screen.getByRole('group', {name: 'Out of office'})).queryByText((_, element) => Boolean(element?.classList.contains('user-popover__time-off-note')));
+}
+
 describe('components/ProfilePopoverTimeOff', () => {
     beforeAll(() => {
         jest.useFakeTimers({advanceTimers: true});
@@ -181,6 +185,42 @@ describe('components/ProfilePopoverTimeOff', () => {
         // jsdom doesn't apply the stylesheet, whose rule for this class (white-space: pre-line) shows the line break.
         const noteLine = within(screen.getByRole('group', {name: 'Out of office'})).getByText(note, {normalizer: getDefaultNormalizer({collapseWhitespace: false})});
         expect(noteLine).toHaveClass('user-popover__time-off-note');
+    });
+
+    test.each([
+        ['the longest note that is mostly line breaks', `a${'\n'.repeat(98)}b`, 'a\n\nb'],
+        ['line breaks at the start', '\n\n\nBack on Monday.', 'Back on Monday.'],
+        ['line breaks at the end', 'Back on Monday.\n\n\n', 'Back on Monday.'],
+        ['spaces and tabs mixed into the line breaks at both ends', ' \n\t\n Back on Monday. \n \t\n ', 'Back on Monday.'],
+        ['spaces, tabs, and a no-break space between line breaks', 'Back on Monday.\n \t \n\t\n\u00a0\nAsk Sam.', 'Back on Monday.\n\nAsk Sam.'],
+        ['Windows line breaks', 'Back on Monday.\r\n\r\n\r\nAsk Sam.', 'Back on Monday.\n\nAsk Sam.'],
+    ])('shows the note with no blank lines at its ends and at most one blank line in a row: %s', (_, note, shown) => {
+        const alex = personOut({...familyTrip, note});
+
+        renderWithContext(
+            <ProfilePopoverTimeOff
+                user={alex}
+                haveOverrideProp={false}
+            />,
+            stateWith([alex, backup]),
+        );
+
+        expect(findNoteLine()?.textContent).toBe(shown);
+    });
+
+    test('leaves out the note line when the note is only line breaks and spaces', () => {
+        const alex = personOut({...familyTrip, note: '\n \n\t\n'});
+
+        renderWithContext(
+            <ProfilePopoverTimeOff
+                user={alex}
+                haveOverrideProp={false}
+            />,
+            stateWith([alex, backup]),
+        );
+
+        expect(screen.getByRole('group', {name: 'Out of office'})).toHaveTextContent('Backup: @jordan');
+        expect(findNoteLine()).not.toBeInTheDocument();
     });
 
     test('is hidden when time off is not active today', () => {
