@@ -88,7 +88,13 @@ Create `temp-docs/` if needed (it is gitignored). Use these sections:
      rules (if bots can't have it, converting a user to a bot clears it), and
      trusted server-side writers (plugins, sync) are named in the docs so readers
      know to validate.
-   - Timezones and date boundaries, idempotency, and concurrent edits.
+   - **What stored text can contain.** For free text the UI shows, list what
+     the writers let through (line breaks, leading spaces, markup, long words
+     with no spaces) and decide how each one renders. Trimming and a length
+     limit still let line breaks through.
+   - Timezones and date boundaries (day and year turnovers for viewers on both
+     sides of UTC), idempotency (a repeated request, re-render, or event adds no
+     writes or fetches), and concurrent edits.
 7. **Downstream effects**: payload size, migrations, websocket events, mobile
    and plugin compatibility, API docs, and i18n. Also cover:
    - **Admin controls.** Does the pattern you mirror have a setting or feature
@@ -98,8 +104,15 @@ Create `temp-docs/` if needed (it is gitignored). Use these sections:
      text out of the record, and out of every other record that logs the parent
      object (`patchUser` logs the whole user, props included), the way
      `Post.Auditable` leaves out the message.
+   - **Requests.** Count the requests each view or action sends by reading the
+     bodies of the loaders and actions you reuse, not their names. Batched
+     loaders can send more than one (`getMissingProfilesByIds` also queues a
+     status request when user statuses are on). State each count with its
+     condition.
    - **Shared logic for later tickets.** Name any helper that later tickets in
-     the epic will need, and put it in the layer that will call it.
+     the epic will need, and put it in the layer that will call it. Say what one
+     call costs under that ticket's call pattern (every render, every keystroke,
+     every row), so that ticket knows whether to memoize, and on what.
 8. **Test plan**: the exact test files scaffold will create, per layer: Go model
    tests, Go API tests (`server/channels/api4`), Jest tests next to the code, and
    at least one Playwright spec that walks the user journey (UI specs under

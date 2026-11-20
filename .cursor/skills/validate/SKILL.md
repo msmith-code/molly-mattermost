@@ -33,9 +33,13 @@ result to `temp-docs/<TICKET ID>-artifacts/<suite>.log`:
 
 Then mutation-check the tests that scaffold listed as passing against the stubs
 or as guards. For each one, make the breaking change it names, run that test
-alone, confirm it fails, and restore the file (`git diff` must be clean). Save
-the output to `mutation-check.log`. A test that still passes proves nothing: fix
-it through the scaffold rules (in a separate, labelled commit) before going on.
+alone, confirm it fails, and restore the file (`git diff` must be clean). The
+change must break only the step the check is there for. For a check after an
+event (a failed load, a reply), change only what happens after it: a change
+that also shows up earlier fails an earlier check and proves nothing about the
+later one. Save the output to `mutation-check.log`. A test that still passes
+proves nothing: fix it through the scaffold rules (in a separate, labelled
+commit) before going on.
 
 ## 2. Run the app from this branch
 

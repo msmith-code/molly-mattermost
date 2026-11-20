@@ -63,6 +63,9 @@ The reviewer will check your claims, so make them checkable:
   command. For example, count Go subtests with `go test -v -run <Test> | grep -c
   -- '--- PASS'`. Don't round up, and don't describe a layer's tests unless you
   opened them.
+- Count requests, events, and writes from what a run recorded (the trace's
+  network log, the server log), not from the function you called. Shared
+  loaders often send more than one request. Give the condition with the count.
 - A claim that something is absent ("no other writer", "the note is never
   logged") names the search behind it and the paths that search covered. Say
   what a check proves and nothing more.

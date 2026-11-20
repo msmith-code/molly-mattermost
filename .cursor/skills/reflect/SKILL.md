@@ -49,8 +49,14 @@ fail).
 Snapshot the skills first:
 
 ```bash
-cp -r .cursor/skills /tmp/skills-before-reflect-<n>
+SNAPSHOT=/tmp/skills-before-reflect-<TICKET ID>-<n>
+test ! -e "$SNAPSHOT" && cp -r .cursor/skills "$SNAPSHOT"
 ```
+
+If the path already exists, stop and pick a free one. `cp -r` into an existing
+directory nests the copy inside it, and the diff then compares against an old
+snapshot. Every ticket on the machine shares `/tmp`, so name any scratch path
+there by ticket and round.
 
 Then edit the SKILL.md for each point. A good rule:
 
@@ -68,7 +74,7 @@ command.
 ## 5. Show the diffs
 
 ```bash
-diff -ru /tmp/skills-before-reflect-<n> .cursor/skills > temp-docs/<TICKET ID>-artifacts/reflect-<n>.diff
+diff -ru /tmp/skills-before-reflect-<TICKET ID>-<n> .cursor/skills > temp-docs/<TICKET ID>-artifacts/reflect-<n>.diff
 ```
 
 Reply with one line per feedback point (point, skill, rule) followed by the diff,

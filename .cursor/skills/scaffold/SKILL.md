@@ -84,12 +84,28 @@ Follow the conventions of the closest existing test in each layer:
 - **Webapp client** (`webapp/platform/client/src/client4.test.ts`): `nock` the
   route, capture the body, assert method, path, body, and that server error ids
   come through on `ClientError`.
-- **Webapp code** (colocated `*.test.ts(x)`): `npm test` runs in UTC
+- **Webapp code** (colocated `*.test.ts(x)`): import testing helpers from
+  `tests/react_testing_utils`, as `webapp/STYLE_GUIDE.md` says. When the style
+  guide and the file you're editing disagree, your new lines follow the style
+  guide and the file's existing lines stay as they are. `npm test` runs in UTC
   (`TZ=Etc/UTC`). Setting `process.env.TZ` inside a test does nothing, because
   Jest sandboxes `process.env`. For timezone-sensitive code, pass the timezone in,
   or spy on `Intl.DateTimeFormat` so its default `timeZone` is a zone west of UTC
-  (`America/Los_Angeles`) or east of it (`Pacific/Kiritimati`). The Jest setup
-  fails tests that log unexpected `console.error`.
+  (`America/Los_Angeles`) or east of it (`Pacific/Kiritimati`). Give every rule
+  that reads today's date a case at a moment when the viewer's date and the
+  browser's differ in the unit that rule reads: the day for "active today", the
+  year for "show the year" (New Year's Eve, west of UTC). The Jest setup fails
+  tests that log unexpected `console.error`.
+- **Async UI** (Jest and Playwright): a check that something is absent after a
+  response, an event, or a timer (no error line, no raw id, nothing new after a
+  failed load) already passes before the app has handled it. Wait for the
+  handling first. In Playwright, use `page.waitForResponse` with the request's
+  predicate, then `response.finished()` and two animation frames. In Jest, use
+  `await act(...)` on the promise of a pass-through `jest.spyOn` of the client
+  call. Code that fetches on render (a hook or an effect) also gets a test that
+  it fetches once: render again with an equal but new object, replay the update
+  event the feature listens for (for another user, `user_updated` dispatches
+  `RECEIVED_PROFILE`), and assert the request or dispatch count.
 - **Readers of stored data** (anything that parses or compares what another
   layer wrote, in Go and TypeScript, including helpers that take an
   already-parsed struct: decoding JSON doesn't check dates): test wrong types,
@@ -137,11 +153,14 @@ against stubs. That's fine as long as every acceptance criterion still has a
 failing test.
 
 A test that passes against the stubs hasn't shown it can fail. List each one,
-along with every guard test (timezone, regression), in the criterion mapping,
-and write down the code change that should break it. Validate makes that change
-and confirms the test fails. If a test for new behaviour passes before the
-behaviour exists, find out why before moving on, using the rules in step 3
-(sibling state, `omitempty`). Assert the precondition the test relies on.
+along with every guard test, in the criterion mapping, and write down the code
+change that should break it. Guard tests include timezone and date-boundary
+cases, regressions, fetch-once tests (broken by a request on every render), and
+absence after an event (broken by something rendered only once the event is
+handled). Validate makes that change and confirms the test fails. If a test for
+new behaviour passes before the behaviour exists, find out why before moving on,
+using the rules in step 3 (sibling state, `omitempty`). Assert the precondition
+the test relies on.
 
 Playwright setup errors are usually the local server, not the test:
 
