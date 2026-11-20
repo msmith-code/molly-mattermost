@@ -92,12 +92,10 @@ Commit any fix a gate needs as its own subtask commit (for example `S10`).
 
 ## 4. Validation journey and Playwright
 
-The running dev server doesn't reload Go code. Restart it in its tmux session before
-Playwright or the journey:
+The running dev server doesn't reload Go code. Restart it before Playwright or the journey:
 
 ```bash
-cd server && make stop-server
-tmux send-keys -t mm-server:0.0 "cd $(pwd) && ENABLED_DOCKER_SERVICES='postgres redis' make run-server" C-m
+cd server && ENABLED_DOCKER_SERVICES='postgres redis' make restart-server
 ```
 
 Wait for `/api/v4/system/ping` to return 200, and check a new route no longer returns 404.
