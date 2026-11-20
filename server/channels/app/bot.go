@@ -668,6 +668,14 @@ func (a *App) ConvertUserToBot(rctx request.CTX, user *model.User) (*model.Bot, 
 		user = updatedUser
 	}
 
+	// Bots can't take time off. Clearing it saves the user and can fail, so it
+	// runs before the bot row is saved.
+	if _, hasTimeOff := user.Props[model.UserPropsKeyTimeOff]; hasTimeOff {
+		if err := a.RemoveTimeOff(rctx, user.Id); err != nil {
+			return nil, err
+		}
+	}
+
 	bot, err := a.Srv().Store().Bot().Save(model.BotFromUser(user))
 	if err != nil {
 		var appErr *model.AppError
@@ -682,11 +690,6 @@ func (a *App) ConvertUserToBot(rctx request.CTX, user *model.User) (*model.Bot, 
 		return nil, err
 	}
 	a.InvalidateCacheForUser(user.Id)
-
-	// Bots can't take time off.
-	if err := a.RemoveTimeOff(rctx, user.Id); err != nil {
-		return nil, err
-	}
 
 	return bot, nil
 }
