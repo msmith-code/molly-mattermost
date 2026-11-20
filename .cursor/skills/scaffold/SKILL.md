@@ -65,6 +65,11 @@ Follow the conventions of the closest existing test in each layer:
   - Bots: set `*cfg.ServiceSettings.EnableBotAccountCreation = true` first.
   - Promised websocket events: `th.CreateConnectedWebSocketClient(t)`, then wait
     on `EventChannel` for the event with a timeout.
+  - Audit records: copy `TestUpdatePasswordAudit` (`SetupWithServerOptionsAndConfig`
+    with the `advanced_logging` test license and the audit file set to a temp
+    file, then `th.Server.Audit.Flush()` before reading it). That setup logs
+    `th.Client` in as the team admin, so call `th.LoginBasic(t)` to act as the
+    basic user.
 
   The server reads its own clock, so keep exact date boundaries in the model
   tests (fixed `now`). In API tests, compute `today` once per test and keep every
@@ -89,7 +94,12 @@ Follow the conventions of the closest existing test in each layer:
   layer wrote, in Go and TypeScript, including helpers that take an
   already-parsed struct: decoding JSON doesn't check dates): test wrong types,
   impossible values (`2026-02-30`), empty values, and reversed ranges, not just
-  invalid JSON. Give the Go and TypeScript readers the same cases.
+  invalid JSON. Give the Go and TypeScript readers the same cases, including
+  each language's own edge cases (JavaScript's `Date.UTC` maps years 0–99 to the
+  1900s), and a nil or missing value for helpers called on optional data.
+- **Redaction** (audit helpers, sanitizers, log copies): put the private text
+  in the values that take the fallback branch too (wrong types, an array, a bare
+  string, trailing garbage) and assert it never comes out.
 - **Playwright**: API-only journeys in `e2e-tests/playwright/specs/client/`, UI
   journeys in `specs/functional/<area>/`. Each test needs a JSDoc block with
   `@objective`, a `{tag: '@<feature>'}`, and `// #` action plus `// *`
@@ -150,7 +160,10 @@ Playwright setup errors are usually the local server, not the test:
 Write a short red-run summary to `temp-docs/<TICKET ID>-artifacts/scaffold-red.log`
 (suite, command, pass and fail counts). For each failing test, quote the
 assertion it failed on from the output of its solo run; don't explain a failure
-you didn't read. Commit the tests and stubs on their own:
+you didn't read. Run the linters validate will run on the new test files
+(`server/bin/golangci-lint run` on each Go package, ESLint on TypeScript); `go
+vet` alone misses shadowing and modernize checks. Commit the tests and stubs on
+their own:
 
 ```
 <TICKET ID>: add failing tests and compile-only stubs for <feature>

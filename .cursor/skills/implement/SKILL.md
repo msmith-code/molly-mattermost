@@ -68,7 +68,9 @@ Keep to the plan's scope. If you find something the plan missed, add it to
   `this.getUserRoute(userId)` and friends so `me` works and errors become
   `ClientError` with `server_error_id`.
 - **Dates.** Calendar dates (`YYYY-MM-DD`) are not instants. Format them in UTC
-  (`timeZone: 'UTC'`) so they don't shift a day for viewers west of UTC.
+  (`timeZone: 'UTC'`) so they don't shift a day for viewers west of UTC. Build
+  JavaScript dates with `setUTCFullYear(year, month - 1, day)`, not `Date.UTC`,
+  which maps years 0–99 to the 1900s; Go's `time.Parse` doesn't.
 - **Other users' details.** Before an error or a response says anything about
   another user (exists, deactivated, bot), call `a.UserCanSeeOtherUser(rctx,
   callerID, otherID)`. Treat users the caller can't see as missing, the way
@@ -78,7 +80,9 @@ Keep to the plan's scope. If you find something the plan missed, add it to
   dates, empty values, reversed ranges, wrong types. That includes helpers that
   take an already-parsed struct, like an "is it active on this date" check.
   Readers don't re-apply write-time policy that legitimately changes over time,
-  like "not in the past". The finish checks list the readers.
+  like "not in the past". The finish checks list the readers. Helpers that
+  other code calls on a value that may be missing
+  (`user.GetTimeOff().IsActiveOn(today)`) treat a nil receiver as empty.
 - **Owned props keys.** Stop other writers from overwriting a key the new
   endpoints own: copy the stored value over the incoming one in `App.PatchUser`,
   `App.UpdateUserAsUser`, and every other writer the plan lists (create,
@@ -90,7 +94,16 @@ Keep to the plan's scope. If you find something the plan missed, add it to
 - **Audit.** Handlers that change a user record use `c.MakeAuditRecord(model.AuditEvent<Name>,
   model.AuditStatusFail)`, `defer c.LogAuditRec(auditRec)`, and
   `auditRec.Success()`, like `patchUser`. New events get a constant in
-  `server/public/model/audit_events.go`.
+  `server/public/model/audit_events.go`. A field left out of records (free
+  text) stays out when the value around it doesn't parse: record a fixed marker
+  instead of the raw value.
+- **Add steps before the point of no return.** When you add a step to an
+  existing multi-step operation (a conversion, a move, a merge), put anything
+  that can fail before the write that commits it, next to the operation's other
+  preparation steps. Never return an error after the main write has happened.
+  Guard the new step the way the preparation steps next to it are guarded (for
+  example, only when the input has the thing to undo), so invalid input still
+  gets the error it got before. Run the operation's existing tests to confirm.
 - **API docs come from the boundary tests.** Write each limit in the OpenAPI text
   from the test that pins it. For example, a 365-day window counting both ends
   means the end is at most 364 days after the start. Name the unit (code points,
@@ -98,7 +111,9 @@ Keep to the plan's scope. If you find something the plan missed, add it to
   callers × targets table plus the handler's early returns (a malformed path id
   is a 400 from `RequireUserId`). A sentence with "only", "never", "always", or
   "any" needs a test for every path it covers; otherwise narrow it to the paths
-  you tested and name the ones you didn't.
+  you tested and name the ones you didn't. When docs or a contract say existing
+  code already does something ("the helpers validate"), name each function and
+  check each one.
 
 Comments only state constraints the code can't show (why a value is deleted
 rather than blanked, why "yesterday in UTC"). No narration.
