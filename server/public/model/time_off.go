@@ -4,20 +4,31 @@
 package model
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
+	"regexp"
+	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 )
-
-// RMFB-1 stubs: the signatures are final, the bodies are not implemented yet.
 
 const (
 	UserPropsKeyTimeOff = "timeOff"
 
 	TimeOffNoteMaxCodePoints = 100
 	TimeOffMaxDays           = 365
+
+	timeOffDateLayout = "2006-01-02"
 )
 
+var timeOffDateRegexp = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
+
+var errTimeOffNotImplemented = errors.New("time off is not implemented")
+
+// TimeOff is one time-off window, stored as JSON under User.Props[UserPropsKeyTimeOff].
+// Dates are inclusive calendar dates (YYYY-MM-DD) with no timezone.
 type TimeOff struct {
 	StartDate    string `json:"start_date"`
 	EndDate      string `json:"end_date"`
@@ -25,24 +36,88 @@ type TimeOff struct {
 	Note         string `json:"note"`
 }
 
-var errTimeOffNotImplemented = errors.New("time off is not implemented")
-
-func newTimeOffNotImplementedError(where string) *AppError {
-	return NewAppError(where, "api.user.time_off.not_implemented.app_error", nil, "", http.StatusNotImplemented)
+// trimTimeOffNote removes the same characters as JavaScript's String.prototype.trim(),
+// which unlike strings.TrimSpace includes U+FEFF.
+func trimTimeOffNote(s string) string {
+	return strings.TrimFunc(s, func(r rune) bool { return unicode.IsSpace(r) || r == '\uFEFF' })
 }
 
-func (t *TimeOff) PreSave() {}
+func parseTimeOffDate(s string) (time.Time, bool) {
+	if !timeOffDateRegexp.MatchString(s) {
+		return time.Time{}, false
+	}
+	d, err := time.Parse(timeOffDateLayout, s)
+	return d, err == nil
+}
 
+func (t *TimeOff) PreSave() {
+	t.Note = trimTimeOffNote(t.Note)
+	t.BackupUserId = strings.TrimSpace(t.BackupUserId)
+}
+
+// IsValid checks the rules that need no store access, in a fixed order so a window with
+// several problems always reports the same error. now is used for the "already over" rule,
+// which allows yesterday in UTC so the window is still current for someone in UTC-12.
 func (t *TimeOff) IsValid(now time.Time) *AppError {
-	return newTimeOffNotImplementedError("TimeOff.IsValid")
+	start, ok := parseTimeOffDate(t.StartDate)
+	if !ok {
+		return newTimeOffError("api.user.time_off.invalid_start_date.app_error")
+	}
+	end, ok := parseTimeOffDate(t.EndDate)
+	if !ok {
+		return newTimeOffError("api.user.time_off.invalid_end_date.app_error")
+	}
+	if end.Before(start) {
+		return newTimeOffError("api.user.time_off.end_before_start.app_error")
+	}
+	if int(end.Sub(start).Hours()/24)+1 > TimeOffMaxDays {
+		return newTimeOffError("api.user.time_off.too_long.app_error")
+	}
+	nowUTC := now.UTC()
+	yesterday := time.Date(nowUTC.Year(), nowUTC.Month(), nowUTC.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, -1)
+	if end.Before(yesterday) {
+		return newTimeOffError("api.user.time_off.in_past.app_error")
+	}
+	if utf8.RuneCountInString(trimTimeOffNote(t.Note)) > TimeOffNoteMaxCodePoints {
+		return newTimeOffError("api.user.time_off.note_too_long.app_error")
+	}
+	return nil
+}
+
+func newTimeOffError(id string) *AppError {
+	return NewAppError("TimeOff.IsValid", id, nil, "", http.StatusBadRequest)
 }
 
 func (u *User) SetTimeOff(t *TimeOff) error {
-	return errTimeOffNotImplemented
+	b, err := json.Marshal(t)
+	if err != nil {
+		return err
+	}
+	u.MakeNonNil()
+	u.Props[UserPropsKeyTimeOff] = string(b)
+	return nil
 }
 
+// GetTimeOff returns the stored window, or nil when there is none, it is malformed, or the
+// user is a bot. Plugins and direct database writes can store anything, so it never fails.
 func (u *User) GetTimeOff() *TimeOff {
-	return &TimeOff{StartDate: "not-implemented", EndDate: "not-implemented"}
+	if u.IsBot || u.Props == nil {
+		return nil
+	}
+	raw := u.Props[UserPropsKeyTimeOff]
+	if raw == "" {
+		return nil
+	}
+	var t TimeOff
+	if err := json.Unmarshal([]byte(raw), &t); err != nil {
+		return nil
+	}
+	if !timeOffDateRegexp.MatchString(t.StartDate) || !timeOffDateRegexp.MatchString(t.EndDate) {
+		return nil
+	}
+	return &t
 }
 
-func (u *User) ClearTimeOff() {}
+func (u *User) ClearTimeOff() {
+	delete(u.Props, UserPropsKeyTimeOff)
+}
