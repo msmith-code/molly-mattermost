@@ -251,6 +251,13 @@ $profilePopoverBorderWidth: 1px;
                 background: none;
             }
         }
+
+        .user-popover__time-off {
+            .user-popover__subtitle-text {
+                overflow-wrap: anywhere;
+                white-space: normal;
+            }
+        }
     }
 
     .user-profile-popover-bottom-row {
