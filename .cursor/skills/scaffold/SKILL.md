@@ -1,0 +1,120 @@
+---
+name: scaffold
+description: >-
+  Second step of the factory loop. Reads temp-docs/<TICKET ID>-plan.md and writes
+  the unit, API, and Playwright tests for every subtask, plus only the
+  compile-only stubs those tests need, so every suite runs and fails on its
+  assertions. Use for "/scaffold <ticket>" or when the implement-task worker
+  finishes planning.
+disable-model-invocation: true
+---
+
+# Scaffold
+
+Write the tests first. No implementation code: the only non-test code allowed is
+the smallest stub that lets a test compile.
+
+## 1. Read the plan
+
+Open `temp-docs/<TICKET ID>-plan.md`. The **Test plan** section names the files to
+create; the **Validation rules and error ids** table is the source for negative
+cases. If the plan has no test plan, go back to the plan skill instead of
+inventing one.
+
+Every acceptance criterion needs at least one test that fails now. Write the
+names of those tests next to each criterion as you go.
+
+## 2. Stubs, not implementations
+
+Add exactly the exported names the tests reference, with real signatures and
+types, and bodies that return zero values or a "not implemented" error:
+
+| Layer | Stub shape |
+|---|---|
+| Go model | Types, constants, and methods with zero-value returns (`return nil`, `return true`). |
+| Go client (`server/public/model/client4.go`) | `return nil, nil, errors.New("not implemented")`. A nil `*Response` makes `CheckOKStatus` and friends fail on an assertion, not a panic. |
+| Go API route | Nothing. An unregistered route returns 404, which fails status assertions cleanly. |
+| Webapp types | The real type. Types are the contract, so write them fully. |
+| Webapp client (`client4.ts`) | `return Promise.reject(new Error('not implemented'));` |
+| Webapp utils | Real signatures returning `undefined`, `''`, or `false`. |
+
+Stubs trip unused-parameter lint rules. Leave them: implementing removes the
+errors. Never add lint disables to stubs.
+
+## 3. Write the tests
+
+Follow the conventions of the closest existing test in each layer:
+
+- **Go model** (`server/public/model/<name>_test.go`): table-driven, `require` and
+  `assert`, assert the exact error id and status code. Pass a fixed `now` into
+  anything that depends on the date.
+- **Go API** (`server/channels/api4/<name>_test.go`): `mainHelper.Parallel(t)`,
+  `th := Setup(t).InitBasic(t)`, `CheckOKStatus`, `CheckForbiddenStatus`,
+  `CheckNotFoundStatus`, `CheckErrorID`. Cover self, other user, admin
+  (`th.SystemAdminClient`), unknown target, unauthenticated (`th.CreateClient()`),
+  and malformed body (`th.Client.DoAPIPut` with raw text). A second logged-in user
+  is `th.CreateClient()` plus `th.LoginBasic2WithClient(t, client)`. Bots need
+  `*cfg.ServiceSettings.EnableBotAccountCreation = true` first. Compute dates from
+  `time.Now().UTC()` so the test never goes stale.
+- **Webapp client** (`webapp/platform/client/src/client4.test.ts`): `nock` the
+  route, capture the body, assert method, path, body, and that server error ids
+  come through on `ClientError`.
+- **Webapp code** (colocated `*.test.ts(x)`): `npm test` runs in UTC
+  (`TZ=Etc/UTC`). For timezone-sensitive code, set `process.env.TZ` inside a
+  `describe` (`beforeAll`, restore or `delete` in `afterAll`); Node applies it at
+  runtime. The Jest setup fails tests that log unexpected `console.error`.
+- **Playwright**: API-only journeys in `e2e-tests/playwright/specs/client/`, UI
+  journeys in `specs/functional/<area>/`. Each test needs a JSDoc block with
+  `@objective`, a `{tag: '@<feature>'}`, and `// #` action plus `// *`
+  verification comments. Create extra users with `pw.createNewUserProfile` and log
+  them in with `pw.makeClient`.
+
+## 4. Prove it's red for the right reason
+
+Run every suite you touched and read the failures:
+
+```bash
+cd server/public && go test ./model -run '<Name>' -count=1
+cd server && go test ./channels/api4 -run '<TestName>' -count=1
+cd webapp/platform/client && npx jest src/client4.test.ts -t '<describe name>'
+cd webapp/channels && npm test -- <path to test>
+cd e2e-tests/playwright && npx tsc --noEmit -p tsconfig.json \
+  && node script/lint-test-docs.js && npx prettier --check <spec> \
+  && npx playwright test <spec> --project=chrome --reporter=list
+```
+
+Good failures are assertion mismatches, "not implemented", 404 from a missing
+route, or nil responses. Bad failures are compile errors, panics, and setup
+errors. Fix bad failures before moving on; they hide what the tests check.
+
+Negative cases (like "returns undefined for invalid JSON") may already pass
+against stubs. That's fine as long as every acceptance criterion still has a
+failing test.
+
+Playwright setup errors are usually the local server, not the test:
+
+- `initSetup` needs the admin from `e2e-tests/playwright/lib/src/test_config.ts`
+  (overridable with `PW_ADMIN_USERNAME` and `PW_ADMIN_PASSWORD`). If login fails,
+  create it with `server/bin/mmctl --local user create ... --system-admin`.
+- "Changing PluginSettings.EnableUploads is not allowed" means the server lacks
+  the CI settings. Apply the list in `e2e-tests/.ci/server.prepare.sh` with
+  `server/bin/mmctl --local config set <Setting> <value>`.
+- `@mattermost/client` and `@mattermost/types` resolve to the webapp's
+  `platform/*/lib` builds. If a new client method is missing, make sure the webapp
+  watcher (`make run` in `webapp/`) is running and has rebuilt them.
+
+## 5. Save and commit
+
+Write a short red-run summary to `temp-docs/<TICKET ID>-artifacts/scaffold-red.log`
+(suite, command, pass and fail counts). Commit the tests and stubs on their own:
+
+```
+<TICKET ID>: add failing tests and compile-only stubs for <feature>
+```
+
+From here on, the implement step must not edit these tests. If a test turns out
+to be wrong, it is fixed in a separate commit with the reason in the plan's open
+questions, so the reviewer sees it.
+
+Reply with the test files, how many tests fail per suite, and the mapping from
+acceptance criteria to tests.

@@ -1,0 +1,121 @@
+---
+name: validate
+description: >-
+  Fourth step of the factory loop. Proves a ticket works in the running app, not
+  just in unit tests: runs the suites, restarts the app from the branch, walks the
+  ticket's user journey as real users, checks API, database, and websocket state,
+  and saves the proof to temp-docs/<TICKET ID>-artifacts/. Use for "/validate
+  <ticket>" or when the implement-task worker finishes implementing.
+disable-model-invocation: true
+---
+
+# Validate
+
+The question this step answers: would the person who wrote the ticket accept it?
+Every acceptance criterion needs evidence from something you ran. If validation
+fails, go back to the implement skill with the failure, then validate again from
+the top.
+
+## 1. Run the suites
+
+Run the ticket's tests and the neighbours of everything you changed, and save each
+result to `temp-docs/<TICKET ID>-artifacts/<suite>.log`:
+
+- The whole Go package for model changes (`cd server/public && go test ./model`).
+- Existing API and app tests for the feature you touched, by name (for a user props
+  change: `TestGetUser$|TestPatchUser$|TestUpdateUser$|TestCreateUser$` plus the
+  pattern you mirrored).
+- The whole `webapp/platform/client` Jest package if the client changed, and every
+  webapp test file you added or touched.
+- `cd webapp/channels && npm run check-types`, ESLint on touched files, `gofmt -l`,
+  `go vet` on touched packages, and `cd api && make build-v4` if docs changed.
+
+## 2. Run the app from this branch
+
+The dev server doesn't reload Go code. After any server change, restart it:
+
+```bash
+ps -eo pid,cmd | grep -E 'go run .*cmd/mattermost|go-build.*/exe/mattermost' | grep -v grep
+kill <those PIDs>     # specific PIDs only; never pkill -f or killall
+tmux -f /exec-daemon/tmux.portal.conf send-keys -t mm-server:0.0 \
+  "cd <repo root>/server && ENABLED_DOCKER_SERVICES='postgres redis' make run-server 2>&1 | tee /tmp/mm-server.log" C-m
+```
+
+Keep the webapp watcher (`make run` in `webapp/`, tmux session `mm-webapp`)
+running; it rebuilds the bundle and the `platform/*/lib` packages Playwright uses.
+If the sessions don't exist, create them with the same commands.
+
+Then confirm:
+
+- `curl -s -o /dev/null -w '%{http_code}' localhost:8065/api/v4/system/ping` and
+  `localhost:8065/` both return `200`.
+- New routes are live: an unauthenticated call returns `401`, not `404`.
+- The server is prepared like CI (admin user and `e2e-tests/.ci/server.prepare.sh`
+  settings; see the scaffold skill if Playwright setup fails).
+
+## 3. Walk the journey
+
+Use the ticket's **Journey to validate** section as the script, step by step, as
+real users with real sessions. Create fresh users per run so results don't depend
+on leftover data.
+
+**UI tickets.** Two kinds of proof:
+
+1. Run the Playwright spec with traces:
+   `npx playwright test <spec> --project=chrome --trace on --reporter=list,html`.
+   Date-dependent UI: also run with `TZ=America/Los_Angeles` (the browser takes the
+   runner's timezone) to catch off-by-one-day bugs.
+2. Walk the journey in a real browser with the `computerUse` subagent, recording
+   the screen. Tell it the URL, the users to log in as, every step, and what to
+   check at each one, including keyboard-only use for anything interactive. Ask it
+   to report anything that looks wrong, not just whether the steps passed.
+   Save the recording and key screenshots.
+
+**API tickets.** Write `temp-docs/<TICKET ID>-artifacts/journey.sh` (or `.mjs`)
+that creates the users, runs each step, and prints `PASS`/`FAIL` per check with
+the status code and error id, exiting non-zero on any failure.
+
+## 4. Check the state behind the UI
+
+Don't stop at "the request returned 200". Show where the data ended up:
+
+- **Database.** Read the password from the server config, never print it:
+  ```bash
+  PGPASS=$(python3 -c "import json,urllib.parse; print(urllib.parse.urlparse(json.load(open('server/config/config.json'))['SqlSettings']['DataSource']).password)")
+  docker exec -e PGPASSWORD="$PGPASS" mattermost-postgres psql -h localhost -U mmuser -d mattermost_test -tAc "<query>"
+  ```
+  Check the value after each write, that rejected requests changed nothing, and
+  that clearing removes data.
+- **Websocket.** If the ticket promises live updates, prove them: open
+  `ws://localhost:8065/api/v4/websocket` as another user (Node's global
+  `WebSocket`, then send `{"seq":1,"action":"authentication_challenge","data":{"token":...}}`),
+  make the change, and wait for the event.
+
+If a criterion has no automated test (a websocket event, a log line), prove it
+live here and say so in the summary.
+
+## 5. Credentials
+
+Refer to credentials only by env var name. Locally, the Playwright defaults in
+`e2e-tests/playwright/lib/src/test_config.ts` apply; in Cloud, set
+`PW_ADMIN_USERNAME`, `PW_ADMIN_PASSWORD`, and any `TEST_USER_PASSWORD` as Cloud
+Agent secrets in the Cursor dashboard. Generate passwords for throwaway users at
+runtime. Redact `"password"` fields in logs, never log tokens, and never run
+scripts that hold tokens with `bash -x`.
+
+## 6. Write the proof
+
+Create `temp-docs/<TICKET ID>-artifacts/validation-summary.md` with:
+
+1. A table of acceptance criteria → the tests, journey steps, and logs that prove
+   each one.
+2. A table of suites run and their results.
+3. Notes for the reviewer: deviations from the plan, open questions, anything that
+   failed and how it was fixed (one line per validate iteration).
+
+When running as a Cloud Agent, copy the summary, logs, screenshots, and recordings
+to `/opt/cursor/artifacts/<TICKET ID>/` so they show up in the agent's results.
+
+If anything failed, don't write a passing summary. Hand the failure (command,
+output, what you expected) back to the implement skill, fix it, and run this skill
+again from step 1. When everything passes, hand off to the request-review skill.
