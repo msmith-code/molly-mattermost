@@ -45,18 +45,4 @@ without extra requests:
   `end_date`.
 - The webapp reads it only through the helpers in `webapp/channels/src/utils/time_off.ts`
   added by PTO-1 (`getUserTimeOff`, `getLocalDateString`, `isTimeOffActive`,
-  `formatTimeOffDate`), so every surface agrees on what "out today" means. The
-  server's equivalent is `user.GetTimeOff().IsActiveOn(date)`, which is false
-  when the user has no time off.
-- Clients set and clear `props.timeOff` only through the PTO-1 endpoints.
-  Creating a user ignores it; generic user updates, patches, and converting a
-  bot to a user keep the stored value; converting a user to a bot clears it.
-  Server plugins and shared channel sync can still write it without the
-  endpoints' checks, so readers treat a malformed window as none.
-  `getUserTimeOff`, `isTimeOffActive`, and `IsActiveOn` already do.
-  `formatTimeOffDate` doesn't check its input, so pass it only dates that came
-  from `getUserTimeOff`.
-- The note is at most 100 Unicode code points after trimming, and it's visible to
-  everyone who can see the user.
-- Bots can't have time off. A backup must be an active, non-bot user that the
-  person setting the time off can see.
+  `formatTimeOffDate`), so every surface agrees on what "out today" means.

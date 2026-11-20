@@ -46,5 +46,3 @@ looked at their profile.
 
 - `server/channels/app/auto_responder.go` and its call site in
   `server/channels/app/post.go` are where automatic replies happen today.
-- Decide "active" with `user.GetTimeOff().IsActiveOn(date)` from PTO-1, where
-  `date` is the recipient's local `YYYY-MM-DD` date. Don't compare dates by hand.
