@@ -69,6 +69,26 @@ Keep to the plan's scope. If you find something the plan missed, add it to
   `ClientError` with `server_error_id`.
 - **Dates.** Calendar dates (`YYYY-MM-DD`) are not instants. Format them in UTC
   (`timeZone: 'UTC'`) so they don't shift a day for viewers west of UTC.
+- **Other users' details.** Before an error or a response says anything about
+  another user (exists, deactivated, bot), call `a.UserCanSeeOtherUser(rctx,
+  callerID, otherID)`. Treat users the caller can't see as missing, the way
+  `getUser` in `api4/user.go` does.
+- **Readers keep the writer's format rules.** Code that parses stored data
+  rejects anything the writer would never produce: impossible dates, reversed
+  ranges, wrong types. It doesn't re-apply write-time policy that legitimately
+  changes over time, like "not in the past".
+- **Owned props keys.** Stop generic user updates from overwriting a key the new
+  endpoints own: copy the stored value over the incoming one in `App.PatchUser`
+  and `App.UpdateUserAsUser`.
+- **Audit.** Handlers that change a user record use `c.MakeAuditRecord(model.AuditEvent<Name>,
+  model.AuditStatusFail)`, `defer c.LogAuditRec(auditRec)`, and
+  `auditRec.Success()`, like `patchUser`. New events get a constant in
+  `server/public/model/audit_events.go`.
+- **API docs come from the boundary tests.** Write each limit in the OpenAPI text
+  from the test that pins it. For example, a 365-day window counting both ends
+  means the end is at most 364 days after the start. Name the unit (code points,
+  not characters), and document every status code in the plan's callers × targets
+  table.
 
 Comments only state constraints the code can't show (why a value is deleted
 rather than blanked, why "yesterday in UTC"). No narration.
@@ -80,6 +100,7 @@ Run all of these and fix anything that fails:
 ```bash
 gofmt -l <touched go files>                      # must print nothing
 cd server && go vet ./channels/api4/ ./channels/app/ && (cd public && go vet ./model/)
+cd server && ./bin/golangci-lint run ./channels/api4/... ./channels/app/... ./public/model/...   # CI's linter; install with the version in the Makefile's golangci-lint target
 cd webapp/channels && npx eslint --quiet <touched files> && npm run check-types
 cd api && npm ci && make build-v4                # if API docs changed; must say "is valid"
 git diff --stat <scaffold commit> HEAD -- '*_test.go' '*.test.ts' '*.test.tsx' '*.spec.ts'   # must be empty

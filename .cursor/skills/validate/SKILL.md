@@ -28,7 +28,14 @@ result to `temp-docs/<TICKET ID>-artifacts/<suite>.log`:
 - The whole `webapp/platform/client` Jest package if the client changed, and every
   webapp test file you added or touched.
 - `cd webapp/channels && npm run check-types`, ESLint on touched files, `gofmt -l`,
-  `go vet` on touched packages, and `cd api && make build-v4` if docs changed.
+  `go vet` and `golangci-lint` on touched packages (commands in the implement
+  skill), and `cd api && make build-v4` if docs changed.
+
+Then mutation-check the tests that scaffold listed as passing against the stubs
+or as guards. For each one, make the breaking change it names, run that test
+alone, confirm it fails, and restore the file (`git diff` must be clean). Save
+the output to `mutation-check.log`. A test that still passes proves nothing: fix
+it through the scaffold rules (in a separate, labelled commit) before going on.
 
 ## 2. Run the app from this branch
 
@@ -74,6 +81,14 @@ on leftover data.
 **API tickets.** Write `temp-docs/<TICKET ID>-artifacts/journey.sh` (or `.mjs`)
 that creates the users, runs each step, and prints `PASS`/`FAIL` per check with
 the status code and error id, exiting non-zero on any failure.
+
+The journey covers every rejection in the ticket and every cell of the plan's
+callers × targets table that the running app can show. If you leave a case out,
+name it in the summary along with the automated test that covers it.
+
+`temp-docs/` isn't committed, so nobody else can re-run a script that lives
+there. If a live check would be useful again (a websocket event, a permission
+matrix), make it a test in the PR too.
 
 ## 4. Check the state behind the UI
 

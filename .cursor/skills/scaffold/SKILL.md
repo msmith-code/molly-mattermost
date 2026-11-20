@@ -47,22 +47,38 @@ Follow the conventions of the closest existing test in each layer:
 
 - **Go model** (`server/public/model/<name>_test.go`): table-driven, `require` and
   `assert`, assert the exact error id and status code. Pass a fixed `now` into
-  anything that depends on the date.
+  anything that depends on the date. Include a `now` in a zone far from UTC,
+  where the local date differs from the UTC date.
 - **Go API** (`server/channels/api4/<name>_test.go`): `mainHelper.Parallel(t)`,
   `th := Setup(t).InitBasic(t)`, `CheckOKStatus`, `CheckForbiddenStatus`,
-  `CheckNotFoundStatus`, `CheckErrorID`. Cover self, other user, admin
-  (`th.SystemAdminClient`), unknown target, unauthenticated (`th.CreateClient()`),
-  and malformed body (`th.Client.DoAPIPut` with raw text). A second logged-in user
-  is `th.CreateClient()` plus `th.LoginBasic2WithClient(t, client)`. Bots need
-  `*cfg.ServiceSettings.EnableBotAccountCreation = true` first. Compute dates from
-  `time.Now().UTC()` so the test never goes stale.
+  `CheckNotFoundStatus`, `CheckErrorID`. Cover every cell of the plan's callers ×
+  targets table, plus a malformed body (`th.Client.DoAPIPut` with raw text):
+  - A second logged-in user: `th.CreateClient()` plus
+    `th.LoginBasic2WithClient(t, client)`.
+  - A user with only one extra permission: `th.AddPermissionToRole(t,
+    model.PermissionX.Id, model.TeamUserRoleId)`, then `th.App.UpdateUserRoles`
+    to give them that role.
+  - A guest who can't see someone: `th.CreateGuestAndClient(t)`.
+  - Bots: set `*cfg.ServiceSettings.EnableBotAccountCreation = true` first.
+  - Promised websocket events: `th.CreateConnectedWebSocketClient(t)`, then wait
+    on `EventChannel` for the event with a timeout.
+
+  The server reads its own clock, so keep exact date boundaries in the model
+  tests (fixed `now`). In API tests, compute `today` once per test and keep every
+  date at least a day away from a boundary, so a run across UTC midnight can't
+  flip a result.
 - **Webapp client** (`webapp/platform/client/src/client4.test.ts`): `nock` the
   route, capture the body, assert method, path, body, and that server error ids
   come through on `ClientError`.
 - **Webapp code** (colocated `*.test.ts(x)`): `npm test` runs in UTC
-  (`TZ=Etc/UTC`). For timezone-sensitive code, set `process.env.TZ` inside a
-  `describe` (`beforeAll`, restore or `delete` in `afterAll`); Node applies it at
-  runtime. The Jest setup fails tests that log unexpected `console.error`.
+  (`TZ=Etc/UTC`). Setting `process.env.TZ` inside a test does nothing, because
+  Jest sandboxes `process.env`. For timezone-sensitive code, pass the timezone in,
+  or spy on `Intl.DateTimeFormat` so its default `timeZone` is a zone west of UTC
+  (`America/Los_Angeles`) or east of it (`Pacific/Kiritimati`). The Jest setup
+  fails tests that log unexpected `console.error`.
+- **Readers of stored data** (anything that parses what another layer wrote):
+  test wrong types, impossible values (`2026-02-30`), and reversed ranges, not
+  just invalid JSON.
 - **Playwright**: API-only journeys in `e2e-tests/playwright/specs/client/`, UI
   journeys in `specs/functional/<area>/`. Each test needs a JSDoc block with
   `@objective`, a `{tag: '@<feature>'}`, and `// #` action plus `// *`
@@ -90,6 +106,11 @@ errors. Fix bad failures before moving on; they hide what the tests check.
 Negative cases (like "returns undefined for invalid JSON") may already pass
 against stubs. That's fine as long as every acceptance criterion still has a
 failing test.
+
+A test that passes against the stubs hasn't shown it can fail. List each one,
+along with every guard test (timezone, regression), in the criterion mapping,
+and write down the code change that should break it. Validate makes that change
+and confirms the test fails.
 
 Playwright setup errors are usually the local server, not the test:
 

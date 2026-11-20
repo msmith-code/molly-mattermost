@@ -57,6 +57,20 @@ Write it for someone who didn't watch the work: full sentences, no internal
 shorthand, no pasted logs. If you'd need to read the code to approve it, the
 summary is missing something.
 
+The reviewer will check your claims, so make them checkable:
+
+- Take every count and result from a command you ran this round, and say which
+  command. For example, count Go subtests with `go test -v -run <Test> | grep -c
+  -- '--- PASS'`. Don't round up, and don't describe a layer's tests unless you
+  opened them.
+- End **Proof** with a **Not covered** row: the cases with no automated test and
+  no live check.
+- Put every known risk under **Things I'm unsure about**, including ones you
+  decided were fine (other write paths, who can see what).
+
+After review feedback, add a **Changes since the last review** section at the
+top. Give one row per feedback point: what changed, the commit, and the proof.
+
 ## 3. Notify
 
 If the Slack MCP is connected and a review channel is configured (an env var

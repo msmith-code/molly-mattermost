@@ -61,13 +61,34 @@ Create `temp-docs/` if needed (it is gitignored). Use these sections:
    a distinct i18n error id.
 5. **Ordered subtasks**: numbered, each with the files it touches and what it
    depends on. Mark which can run in parallel.
-6. **Edge cases**: at minimum consider timezones and date boundaries, input
-   limits (trim before counting, count runes not bytes), permissions (self, admin,
-   other user, unauthenticated, missing target), idempotency, concurrent edits,
-   deactivated users and bots, and any other path that can write the same data
-   while bypassing your validation.
-7. **Downstream effects**: payload size, migrations, config or feature flags,
-   websocket events, mobile and plugin compatibility, API docs, i18n.
+6. **Edge cases**: at minimum cover:
+   - **Callers × targets.** A table with a row per caller (self, system admin, a
+     user whose role has only the specific permission, another user, guest,
+     unauthenticated) and a column per target (regular user, system admin, bot,
+     deactivated user, unknown id). Fill every cell with the status code and give
+     it a test. Read the permission helper's body to fill it in: delegated roles
+     often behave differently from system admins.
+   - **What errors reveal.** An error about another user, channel, or post must
+     not tell the caller anything they couldn't already see. Check visibility
+     first, and return the same "not found" for hidden and missing objects.
+   - **Limits with units.** Say exactly what is counted (code points, UTF-16
+     units, bytes, days counting both ends), trim before counting, and phrase
+     each limit the same way in the plan, error text, docs, and later tickets.
+   - **Every other writer.** List every path that can write the same data
+     without your validation: generic PATCH/PUT of the parent object, clients
+     that send a whole cached object back, imports, plugins. Decide for each one
+     whether to block it. For a key in a shared, client-writable map (`props`,
+     `notify_props`), the default is that the new endpoints own the key and
+     generic writes keep the stored value.
+   - Timezones and date boundaries, idempotency, and concurrent edits.
+7. **Downstream effects**: payload size, migrations, websocket events, mobile
+   and plugin compatibility, API docs, and i18n. Also cover:
+   - **Admin controls.** Does the pattern you mirror have a setting or feature
+     flag to turn it off? Decide whether this needs one too.
+   - **Audit records.** Mirror the neighbouring handlers that change the same
+     object. Keep free text out of the record.
+   - **Shared logic for later tickets.** Name any helper that later tickets in
+     the epic will need, and put it in the layer that will call it.
 8. **Test plan**: the exact test files scaffold will create, per layer: Go model
    tests, Go API tests (`server/channels/api4`), Jest tests next to the code, and
    at least one Playwright spec that walks the user journey (UI specs under
@@ -83,3 +104,8 @@ Create `temp-docs/` if needed (it is gitignored). Use these sections:
 Re-read the ticket's acceptance criteria against the plan and make sure each one
 maps to a subtask and a test. Reply with the plan path and a short summary of the
 subtasks and open questions.
+
+When restarting after review feedback, keep the earlier plan and add a
+**Review round <n>** section. List each feedback point with the change it leads
+to, the tests that will prove it, and any ticket or epic text that needs
+updating (for example a limit's unit that a later ticket repeats).
