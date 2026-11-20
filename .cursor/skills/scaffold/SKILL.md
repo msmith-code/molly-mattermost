@@ -110,7 +110,10 @@ failing test.
 A test that passes against the stubs hasn't shown it can fail. List each one,
 along with every guard test (timezone, regression), in the criterion mapping,
 and write down the code change that should break it. Validate makes that change
-and confirms the test fails.
+and confirms the test fails. If a test for new behaviour passes before the
+behaviour exists, find out why before moving on. Common causes are state left
+by an earlier subtest and an empty map or slice that `omitempty` drops from the
+request. Assert the precondition the test relies on.
 
 Playwright setup errors are usually the local server, not the test:
 

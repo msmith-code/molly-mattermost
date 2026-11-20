@@ -42,7 +42,8 @@ it through the scaffold rules (in a separate, labelled commit) before going on.
 The dev server doesn't reload Go code. After any server change, restart it:
 
 ```bash
-ps -eo pid,cmd | grep -E 'go run .*cmd/mattermost|go-build.*/exe/mattermost' | grep -v grep
+ps -eo pid,args | grep -E 'go run .*cmd/mattermost' | grep -v grep   # the go run parent
+ss -ltnp 'sport = :8065'          # the server itself; go run may start it from the build cache
 kill <those PIDs>     # specific PIDs only; never pkill -f or killall
 tmux -f /exec-daemon/tmux.portal.conf send-keys -t mm-server:0.0 \
   "cd <repo root>/server && ENABLED_DOCKER_SERVICES='postgres redis' make run-server 2>&1 | tee /tmp/mm-server.log" C-m
@@ -86,6 +87,13 @@ The journey covers every rejection in the ticket and every cell of the plan's
 callers × targets table that the running app can show. If you leave a case out,
 name it in the summary along with the automated test that covers it.
 
+Some cells need setup the dev server doesn't allow by default. It runs
+unlicensed, so the API won't assign `system_user_manager` (or other new system
+roles) or create guests. For a caller who needs one permission, add it to
+`system_user` for those steps only and restore the role in a `trap`. For a bot's
+own token, turn on `ServiceSettings.EnableUserAccessTokens`. Restore every
+setting and role you change, and list them in the summary.
+
 `temp-docs/` isn't committed, so nobody else can re-run a script that lives
 there. If a live check would be useful again (a websocket event, a permission
 matrix), make it a test in the PR too.
@@ -106,6 +114,12 @@ Don't stop at "the request returned 200". Show where the data ended up:
   `WebSocket`, then send `{"seq":1,"action":"authentication_challenge","data":{"token":...}}`),
   make the change, and wait for the event.
 
+- **Audit records.** The server reads `ExperimentalAuditSettings` only at
+  startup, so set `FileEnabled` and `FileName` with `./bin/mmctl --local config set`
+  before restarting. The file lands in `server/` (git-ignored). Check that each
+  request that reached the handler left one record with the right status, and
+  that nothing private (free text, tokens) is in it.
+
 If a criterion has no automated test (a websocket event, a log line), prove it
 live here and say so in the summary.
 
@@ -115,8 +129,9 @@ Refer to credentials only by env var name. Locally, the Playwright defaults in
 `e2e-tests/playwright/lib/src/test_config.ts` apply; in Cloud, set
 `PW_ADMIN_USERNAME`, `PW_ADMIN_PASSWORD`, and any `TEST_USER_PASSWORD` as Cloud
 Agent secrets in the Cursor dashboard. Generate passwords for throwaway users at
-runtime. Redact `"password"` fields in logs, never log tokens, and never run
-scripts that hold tokens with `bash -x`.
+runtime. Redact `"password"` fields in logs, never log tokens (including access
+tokens that come back in a response body: fetch those outside the logging
+helper), and never run scripts that hold tokens with `bash -x`.
 
 ## 6. Write the proof
 
