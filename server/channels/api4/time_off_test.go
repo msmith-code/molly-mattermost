@@ -16,7 +16,29 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/i18n"
 )
+
+func TestTimeOffErrorIdsAreTranslated(t *testing.T) {
+	setupTimeOffTest(t)
+	for _, id := range []string{
+		"api.user.time_off.invalid_body.app_error",
+		"api.user.time_off.invalid_start_date.app_error",
+		"api.user.time_off.invalid_end_date.app_error",
+		"api.user.time_off.end_before_start.app_error",
+		"api.user.time_off.too_long.app_error",
+		"api.user.time_off.in_past.app_error",
+		"api.user.time_off.note_too_long.app_error",
+		"api.user.time_off.backup_invalid.app_error",
+		"api.user.time_off.backup_is_self.app_error",
+		"api.user.time_off.backup_unavailable.app_error",
+		"api.user.time_off.target_is_bot.app_error",
+	} {
+		t.Run(id, func(t *testing.T) {
+			assert.NotEqual(t, id, i18n.T(id), "missing English string in server/i18n/en.json")
+		})
+	}
+}
 
 const timeOffSeedJSON = `{"start_date":"2026-12-21","end_date":"2026-12-28","backup_user_id":"","note":"seeded"}`
 
