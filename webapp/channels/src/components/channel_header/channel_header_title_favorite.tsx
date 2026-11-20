@@ -34,7 +34,7 @@ const ChannelHeaderTitleFavorite = () => {
         if (isFavorite) {
             dispatch(unfavoriteChannel(channel.id));
         } else {
-            dispatch(favoriteChannel(''));
+            dispatch(favoriteChannel(channel.id));
         }
         requestAnimationFrame(() => {
             if (favIconRef.current) {
