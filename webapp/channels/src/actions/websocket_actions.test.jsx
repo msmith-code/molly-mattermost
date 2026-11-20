@@ -1514,7 +1514,7 @@ describe('handleLeaveTeam', () => {
 });
 
 describe('handleUserUpdatedEvent', () => {
-    test('stores another user without a props key as having no props, since the server omits empty props', async () => {
+    test('dispatches another user without a props key with empty props, since the server omits empty props', async () => {
         await handleUserUpdatedEvent({
             event: WebSocketEvents.UserUpdated,
             data: {user: {id: 'user', username: 'user', roles: 'system_user', update_at: 2}},
@@ -1526,7 +1526,7 @@ describe('handleUserUpdatedEvent', () => {
         });
     });
 
-    test('stores another user with the props the event carries', async () => {
+    test('dispatches another user with the props the event carries', async () => {
         const props = {timeOff: '{"start_date":"2026-12-21","end_date":"2026-12-28","backup_user_id":"","note":""}'};
         await handleUserUpdatedEvent({
             event: WebSocketEvents.UserUpdated,
