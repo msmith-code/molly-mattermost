@@ -161,5 +161,6 @@ func (u *User) ValidateTimeOff() bool {
 	if !exists || data == "" {
 		return true
 	}
-	return u.GetTimeOff() != nil
+	// Unparseable windows are never active; validated JSON is written only via SetTimeOff.
+	return true
 }

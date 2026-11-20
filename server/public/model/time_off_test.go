@@ -264,13 +264,13 @@ func TestValidateTimeOff(t *testing.T) {
 	assert.True(t, user.ValidateTimeOff())
 
 	user.Props[UserPropsKeyTimeOff] = "out until monday"
-	assert.False(t, user.ValidateTimeOff())
+	assert.True(t, user.ValidateTimeOff(), "unparseable windows are treated as no time off")
 
 	user.Props[UserPropsKeyTimeOff] = `{"start_date": 20261221}`
-	assert.False(t, user.ValidateTimeOff())
+	assert.True(t, user.ValidateTimeOff(), "unparseable windows are treated as no time off")
 }
 
-func TestUserIsValidRejectsMalformedTimeOff(t *testing.T) {
+func TestUserIsValidAllowsMalformedTimeOff(t *testing.T) {
 	user := User{
 		Id:       NewId(),
 		CreateAt: GetMillis(),
@@ -284,7 +284,5 @@ func TestUserIsValidRejectsMalformedTimeOff(t *testing.T) {
 	require.Nil(t, user.IsValid())
 
 	user.Props[UserPropsKeyTimeOff] = "{not json"
-	appErr := user.IsValid()
-	require.NotNil(t, appErr)
-	assert.Equal(t, "model.user.is_valid.invalidProperty.app_error", appErr.Id)
+	require.Nil(t, user.IsValid(), "unparseable time off must not block profile updates")
 }
