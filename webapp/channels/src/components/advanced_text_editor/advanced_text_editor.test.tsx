@@ -802,7 +802,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
             const textbox = screen.getByRole('textbox');
             await userEvent.type(textbox, 'Are you around?');
-            await userEvent.type(textbox, '{enter}');
+            await userEvent.click(screen.getByTestId('SendMessageButton'));
 
             expect(mockedOnSubmit).toHaveBeenCalledTimes(1);
             expect(mockedOnSubmit.mock.calls[0][0]).toMatchObject({channelId: dmChannelId, message: 'Are you around?'});
