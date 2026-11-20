@@ -42,7 +42,7 @@ func (u *User) SetTimeOff(t *TimeOff) error {
 }
 
 func (u *User) GetTimeOff() *TimeOff {
-	return nil
+	return &TimeOff{StartDate: "not-implemented", EndDate: "not-implemented"}
 }
 
 func (u *User) ClearTimeOff() {}

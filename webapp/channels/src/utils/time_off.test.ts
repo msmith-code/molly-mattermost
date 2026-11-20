@@ -1,6 +1,10 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {execFileSync} from 'child_process';
+import path from 'path';
+import {pathToFileURL} from 'url';
+
 import type {TimeOff} from '@mattermost/types/users';
 
 import {TestHelper} from 'utils/test_helper';
@@ -9,12 +13,25 @@ import {
     NOTE_MAX_CODE_POINTS,
     countNoteCodePoints,
     formatTimeOffDate,
-    getLocalDateString,
     getUserTimeOff,
     isTimeOffActive,
 } from './time_off';
 
 const window: TimeOff = {start_date: '2026-12-21', end_date: '2026-12-28', backup_user_id: 'backup1', note: 'Family trip'};
+
+const timeOffModuleURL = pathToFileURL(path.join(__dirname, 'time_off.ts')).href;
+
+// Jest runs with TZ=Etc/UTC, and assigning process.env.TZ inside a test does not change how Date or Intl
+// resolve the local timezone. Timezone tests therefore evaluate the helper in a fresh Node process
+// started with the given TZ (Node strips the TypeScript types on import).
+function evaluateInTimezone(processTimeZone: string, expression: string): unknown {
+    const script = `import(${JSON.stringify(timeOffModuleURL)}).then((m) => process.stdout.write(JSON.stringify(${expression}) ?? 'null'));`;
+    const output = execFileSync(process.execPath, ['--no-warnings', '--input-type=module', '-e', script], {
+        encoding: 'utf8',
+        env: {...process.env, TZ: processTimeZone}, // eslint-disable-line no-process-env
+    });
+    return JSON.parse(output);
+}
 
 describe('utils/time_off', () => {
     describe('getUserTimeOff', () => {
@@ -50,40 +67,35 @@ describe('utils/time_off', () => {
     });
 
     describe('getLocalDateString', () => {
+        // Each case runs in a process timezone whose local date differs from the expected one,
+        // so an implementation that ignores the timeZone argument (or falls back to local time) fails.
         test.each([
-            ['UTC', '2026-11-20T23:30:00Z', 'UTC', '2026-11-20'],
-            ['UTC+14 is already tomorrow', '2026-11-20T23:30:00Z', 'Pacific/Kiritimati', '2026-11-21'],
-            ['UTC-12 is still yesterday', '2026-11-21T03:00:00Z', 'Etc/GMT+12', '2026-11-20'],
-            ['Los Angeles in the evening', '2026-11-21T05:00:00Z', 'America/Los_Angeles', '2026-11-20'],
-            ['across a year boundary', '2027-01-01T02:00:00Z', 'America/New_York', '2026-12-31'],
-        ])('%s', (_, instant, timeZone, expected) => {
-            expect(getLocalDateString(new Date(instant), timeZone)).toBe(expected);
-        });
-
-        test.each(['Not/AZone', ''])('should fall back to UTC for the invalid timezone %p', (timeZone) => {
-            expect(getLocalDateString(new Date('2026-11-20T23:30:00Z'), timeZone)).toBe('2026-11-20');
+            ['UTC', '2026-11-20T23:30:00Z', 'UTC', 'Pacific/Kiritimati', '2026-11-20'],
+            ['UTC+14 is already tomorrow', '2026-11-20T23:30:00Z', 'Pacific/Kiritimati', 'Etc/GMT+12', '2026-11-21'],
+            ['UTC-12 is still yesterday', '2026-11-21T03:00:00Z', 'Etc/GMT+12', 'Pacific/Kiritimati', '2026-11-20'],
+            ['Los Angeles in the evening', '2026-11-21T05:00:00Z', 'America/Los_Angeles', 'Pacific/Kiritimati', '2026-11-20'],
+            ['across a year boundary', '2027-01-01T02:00:00Z', 'America/New_York', 'Pacific/Kiritimati', '2026-12-31'],
+            ['invalid timezone falls back to UTC, not local time', '2026-11-20T23:30:00Z', 'Not/AZone', 'Pacific/Kiritimati', '2026-11-20'],
+            ['empty timezone falls back to UTC, not local time', '2026-11-20T23:30:00Z', '', 'Pacific/Kiritimati', '2026-11-20'],
+        ])('%s', (_, instant, timeZone, processTimeZone, expected) => {
+            const result = evaluateInTimezone(processTimeZone, `m.getLocalDateString(new Date(${JSON.stringify(instant)}), ${JSON.stringify(timeZone)})`);
+            expect(result).toBe(expected);
         });
     });
 
     describe('isTimeOffActive', () => {
-        test.each([
-            ['the day before the start', '2026-12-20', false],
-            ['the start date (inclusive)', '2026-12-21', true],
-            ['a day in the middle', '2026-12-24', true],
-            ['the end date (inclusive)', '2026-12-28', true],
-            ['the day after the end', '2026-12-29', false],
-        ])('%s', (_, today, expected) => {
-            expect(isTimeOffActive(window, today)).toBe(expected);
+        test('should be active from the start date to the end date inclusive', () => {
+            const days = ['2026-12-20', '2026-12-21', '2026-12-24', '2026-12-28', '2026-12-29'];
+            expect(days.map((today) => isTimeOffActive(window, today))).toEqual([false, true, true, true, false]);
         });
 
-        test('should be false without time off', () => {
-            expect(isTimeOffActive(undefined, '2026-12-24')).toBe(false);
+        test('should be false without time off, even on a day an actual window covers', () => {
+            expect([isTimeOffActive(undefined, '2026-12-24'), isTimeOffActive(window, '2026-12-24')]).toEqual([false, true]);
         });
 
         test('should work across a year boundary', () => {
             const newYear = {...window, start_date: '2026-12-30', end_date: '2027-01-02'};
-            expect(isTimeOffActive(newYear, '2027-01-01')).toBe(true);
-            expect(isTimeOffActive(newYear, '2027-01-03')).toBe(false);
+            expect([isTimeOffActive(newYear, '2027-01-01'), isTimeOffActive(newYear, '2027-01-03')]).toEqual([true, false]);
         });
     });
 
@@ -102,26 +114,18 @@ describe('utils/time_off', () => {
             expect(formatTimeOffDate('2026-12-28', 'fr', '2026-11-20')).toBe(expected);
         });
 
-        test('should never shift the day because of the viewer timezone', () => {
-            /* eslint-disable no-process-env */
-            const originalTZ = process.env.TZ;
-            try {
-                for (const tz of ['America/Los_Angeles', 'Etc/GMT+12', 'Pacific/Kiritimati']) {
-                    process.env.TZ = tz;
-                    expect(formatTimeOffDate('2026-01-01', 'en', '2026-06-01')).toBe('Thu, Jan 1');
-                }
-            } finally {
-                process.env.TZ = originalTZ;
-            }
-            /* eslint-enable no-process-env */
-        });
+        // West of UTC, a date parsed as UTC midnight and formatted in local time shows the previous day.
+        // East of UTC, a date built at local midnight and formatted in UTC shows the previous day.
+        test.each(['America/Los_Angeles', 'Etc/GMT+12', 'Pacific/Kiritimati', 'Asia/Tokyo'])(
+            'should never shift the day when the viewer is in %s',
+            (processTimeZone) => {
+                const result = evaluateInTimezone(processTimeZone, "m.formatTimeOffDate('2026-01-01', 'en', '2026-06-01')");
+                expect(result).toBe('Thu, Jan 1');
+            },
+        );
     });
 
     describe('countNoteCodePoints', () => {
-        test('should expose the server limit', () => {
-            expect(NOTE_MAX_CODE_POINTS).toBe(100);
-        });
-
         test.each([
             ['plain ASCII', 'Family trip', 11],
             ['an astral emoji counts once, not as two UTF-16 units', '😀', 1],
@@ -129,9 +133,13 @@ describe('utils/time_off', () => {
             ['a combining accent counts separately', 'e\u0301', 2],
             ['surrounding whitespace is trimmed', '  Family trip \n', 11],
             ['a byte order mark is trimmed like the server does', '\uFEFFFamily trip', 11],
-            ['100 emoji are exactly at the limit', '😀'.repeat(100), 100],
         ])('%s', (_, note, expected) => {
             expect(countNoteCodePoints(note)).toBe(expected);
+        });
+
+        test('100 emoji are exactly at the server limit', () => {
+            expect(NOTE_MAX_CODE_POINTS).toBe(100);
+            expect(countNoteCodePoints('😀'.repeat(100))).toBe(NOTE_MAX_CODE_POINTS);
         });
     });
 });

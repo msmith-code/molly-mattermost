@@ -536,7 +536,7 @@ func TestTimeOffIsServerOwned(t *testing.T) {
 		assert.False(t, ok)
 	})
 
-	t.Run("patch with props keeps the stored value whether the key is changed or omitted", func(t *testing.T) {
+	t.Run("patch keeps the stored value whether the key is changed, omitted or props are absent", func(t *testing.T) {
 		seedTimeOff(t, th, th.BasicUser.Id, timeOffSeedJSON)
 
 		patched, _, err := th.Client.PatchUser(ctx, th.BasicUser.Id, &model.UserPatch{
@@ -553,13 +553,10 @@ func TestTimeOffIsServerOwned(t *testing.T) {
 		raw, ok = storedTimeOff(t, th, th.BasicUser.Id)
 		require.True(t, ok)
 		assert.Equal(t, timeOffSeedJSON, raw)
-	})
 
-	t.Run("patch without props leaves the stored value alone", func(t *testing.T) {
-		seedTimeOff(t, th, th.BasicUser.Id, timeOffSeedJSON)
-		_, _, err := th.Client.PatchUser(ctx, th.BasicUser.Id, &model.UserPatch{Nickname: model.NewPointer("patched")})
+		_, _, err = th.Client.PatchUser(ctx, th.BasicUser.Id, &model.UserPatch{Nickname: model.NewPointer("patched")})
 		require.NoError(t, err)
-		raw, ok := storedTimeOff(t, th, th.BasicUser.Id)
+		raw, ok = storedTimeOff(t, th, th.BasicUser.Id)
 		require.True(t, ok)
 		assert.Equal(t, timeOffSeedJSON, raw)
 	})

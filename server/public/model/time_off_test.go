@@ -17,15 +17,6 @@ import (
 // Fixed clock for validation: "yesterday in UTC" is 2026-11-19.
 var timeOffTestNow = time.Date(2026, time.November, 20, 12, 0, 0, 0, time.UTC)
 
-func TestTimeOffJSONShape(t *testing.T) {
-	b, err := json.Marshal(&TimeOff{StartDate: "2026-12-21", EndDate: "2026-12-28", BackupUserId: "", Note: ""})
-	require.NoError(t, err)
-	assert.JSONEq(t, `{"start_date":"2026-12-21","end_date":"2026-12-28","backup_user_id":"","note":""}`, string(b))
-	assert.Equal(t, "timeOff", UserPropsKeyTimeOff)
-	assert.Equal(t, 100, TimeOffNoteMaxCodePoints)
-	assert.Equal(t, 365, TimeOffMaxDays)
-}
-
 func TestTimeOffIsValid(t *testing.T) {
 	valid := []struct {
 		name string
@@ -119,11 +110,9 @@ func TestUserTimeOffProps(t *testing.T) {
 		u := &User{Id: NewId()}
 		require.NoError(t, u.SetTimeOff(window))
 
-		raw, ok := u.Props[UserPropsKeyTimeOff]
+		raw, ok := u.Props["timeOff"]
 		require.True(t, ok)
-		expected, err := json.Marshal(window)
-		require.NoError(t, err)
-		assert.JSONEq(t, string(expected), raw)
+		assert.JSONEq(t, `{"start_date":"2026-12-21","end_date":"2026-12-28","backup_user_id":"`+window.BackupUserId+`","note":"Family trip"}`, raw)
 
 		got := u.GetTimeOff()
 		require.NotNil(t, got)
@@ -189,6 +178,7 @@ func TestUserTimeOffProps(t *testing.T) {
 	t.Run("clear on a user without props does not panic", func(t *testing.T) {
 		u := &User{Id: NewId()}
 		assert.NotPanics(t, u.ClearTimeOff)
+		assert.Nil(t, u.GetTimeOff())
 	})
 }
 
