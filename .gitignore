@@ -186,6 +186,8 @@ docker-compose.override.yaml
 !.cursor/skills/scaffold/SKILL.md
 !.cursor/skills/implement/
 !.cursor/skills/implement/SKILL.md
+!.cursor/skills/validate/
+!.cursor/skills/validate/SKILL.md
 !.cursor/agents/
 .cursor/agents/*
 !.cursor/agents/matty-hypothesis-checker.md
