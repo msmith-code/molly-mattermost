@@ -1205,14 +1205,19 @@ export default class Client4 {
         );
     };
 
-    // RMFB-1 stub: PUT /users/{userId}/time_off, resolving to the saved window.
-    setUserTimeOff = async (userId: string, timeOff: TimeOff): Promise<TimeOff> => { // eslint-disable-line @typescript-eslint/no-unused-vars
-        throw new Error('setUserTimeOff is not implemented');
+    // Resolves to the window as the server saved it (note and backup id trimmed).
+    setUserTimeOff = (userId: string, timeOff: TimeOff) => {
+        return this.doFetch<TimeOff>(
+            `${this.getUserRoute(userId)}/time_off`,
+            {method: 'put', body: JSON.stringify(timeOff)},
+        );
     };
 
-    // RMFB-1 stub: DELETE /users/{userId}/time_off.
-    removeUserTimeOff = async (userId: string): Promise<StatusOK> => { // eslint-disable-line @typescript-eslint/no-unused-vars
-        throw new Error('removeUserTimeOff is not implemented');
+    removeUserTimeOff = (userId: string) => {
+        return this.doFetch<StatusOK>(
+            `${this.getUserRoute(userId)}/time_off`,
+            {method: 'delete'},
+        );
     };
 
     moveThread = (postId: string, channelId: string) => {
