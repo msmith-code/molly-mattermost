@@ -53,6 +53,12 @@ Keep the webapp watcher (`make run` in `webapp/`, tmux session `mm-webapp`)
 running; it rebuilds the bundle and the `platform/*/lib` packages Playwright uses.
 If the sessions don't exist, create them with the same commands.
 
+Playwright's setup resets the server config through the API to its test
+defaults (bot creation, access tokens, audit, and local mode off; salts
+regenerated). Copy `server/config/config.json` aside before changing settings,
+run the journey and live checks before Playwright, and put the copy back with the
+server stopped when you're done.
+
 Then confirm:
 
 - `curl -s -o /dev/null -w '%{http_code}' localhost:8065/api/v4/system/ping` and
@@ -135,7 +141,8 @@ Refer to credentials only by env var name. Locally, the Playwright defaults in
 `e2e-tests/playwright/lib/src/test_config.ts` apply; in Cloud, set
 `PW_ADMIN_USERNAME`, `PW_ADMIN_PASSWORD`, and any `TEST_USER_PASSWORD` as Cloud
 Agent secrets in the Cursor dashboard. Generate passwords for throwaway users at
-runtime. Redact `"password"` fields in logs, never log tokens (including access
+runtime. Redact `"password"` fields in logs, allowing spaces around the colon
+(Python's `json.dumps` writes `"password": "…"`), never log tokens (including access
 tokens that come back in a response body: fetch those outside the logging
 helper), and never run scripts that hold tokens with `bash -x`.
 
