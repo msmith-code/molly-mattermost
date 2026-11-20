@@ -58,31 +58,27 @@ func (t *TimeOff) PreSave() {
 func (t *TimeOff) IsValid(now time.Time) *AppError {
 	start, ok := parseTimeOffDate(t.StartDate)
 	if !ok {
-		return newTimeOffError("api.user.time_off.invalid_start_date.app_error")
+		return NewAppError("TimeOff.IsValid", "api.user.time_off.invalid_start_date.app_error", nil, "", http.StatusBadRequest)
 	}
 	end, ok := parseTimeOffDate(t.EndDate)
 	if !ok {
-		return newTimeOffError("api.user.time_off.invalid_end_date.app_error")
+		return NewAppError("TimeOff.IsValid", "api.user.time_off.invalid_end_date.app_error", nil, "", http.StatusBadRequest)
 	}
 	if end.Before(start) {
-		return newTimeOffError("api.user.time_off.end_before_start.app_error")
+		return NewAppError("TimeOff.IsValid", "api.user.time_off.end_before_start.app_error", nil, "", http.StatusBadRequest)
 	}
 	if int(end.Sub(start).Hours()/24)+1 > TimeOffMaxDays {
-		return newTimeOffError("api.user.time_off.too_long.app_error")
+		return NewAppError("TimeOff.IsValid", "api.user.time_off.too_long.app_error", nil, "", http.StatusBadRequest)
 	}
 	nowUTC := now.UTC()
 	yesterday := time.Date(nowUTC.Year(), nowUTC.Month(), nowUTC.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, -1)
 	if end.Before(yesterday) {
-		return newTimeOffError("api.user.time_off.in_past.app_error")
+		return NewAppError("TimeOff.IsValid", "api.user.time_off.in_past.app_error", nil, "", http.StatusBadRequest)
 	}
 	if utf8.RuneCountInString(trimTimeOffNote(t.Note)) > TimeOffNoteMaxCodePoints {
-		return newTimeOffError("api.user.time_off.note_too_long.app_error")
+		return NewAppError("TimeOff.IsValid", "api.user.time_off.note_too_long.app_error", nil, "", http.StatusBadRequest)
 	}
 	return nil
-}
-
-func newTimeOffError(id string) *AppError {
-	return NewAppError("TimeOff.IsValid", id, nil, "", http.StatusBadRequest)
 }
 
 func (u *User) SetTimeOff(t *TimeOff) error {
