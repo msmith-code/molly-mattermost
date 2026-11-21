@@ -22,6 +22,7 @@ import UserAccountOnlineMenuItem from './user_account_online_menuitem';
 import UserAccountOutOfOfficeMenuItem from './user_account_out_of_office_menuitem';
 import UserAccountProfileMenuItem from './user_account_profile_menuitem';
 import UserAccountSetCustomStatusMenuItem from './user_account_set_custom_status_menuitem';
+import UserAccountTimeOffMenuItems from './user_account_time_off_menuitem';
 
 import type {PropsFromRedux} from './index';
 
@@ -104,6 +105,8 @@ export default function UserAccountMenu(props: Props) {
             {props.isCustomStatusEnabled && (
                 <Menu.Separator/>
             )}
+            <UserAccountTimeOffMenuItems/>
+            <Menu.Separator/>
             <UserAccountOnlineMenuItem
                 userId={props.userId}
                 shouldConfirmBeforeStatusChange={shouldConfirmBeforeStatusChange}
