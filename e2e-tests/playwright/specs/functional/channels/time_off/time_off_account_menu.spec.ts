@@ -79,7 +79,7 @@ test('set, edit and clear time off from the account menu', {tag: '@time_off'}, a
     await dialog.getByLabel('Start date').fill(monday);
     await dialog.getByLabel('End date').fill(friday);
     await dialog.getByLabel('Backup (optional)').fill(userB.username);
-    await page.getByText(userB.username, {exact: false}).last().click();
+    await page.getByRole('option', {name: new RegExp(userB.username)}).click();
     await dialog.getByLabel('Note (optional)').fill('Family trip');
     await dialog.getByRole('button', {name: 'Save'}).click();
     await expect(dialog).toHaveCount(0);
