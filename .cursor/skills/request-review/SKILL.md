@@ -4,9 +4,10 @@ description: >-
   Writes a review summary for a validated ticket branch (what changed and why, files touched, proof
   files with absolute paths, the compare link, and open questions, with every count taken from run
   output), sends it to the reviewer in Slack when Slack is connected, then waits for approval or
-  feedback. On approval it opens the pull request; on feedback it hands the feedback to the reflect
-  skill. Use when the user says "request review for <TICKET ID>" or "/request-review", or after
-  validate passes and the change needs a human sign-off.
+  feedback. On approval it opens the pull request; on feedback it saves the feedback and hands it to
+  the reflect skill, which shows its skill diffs before anything else changes. Use when the user
+  says "request review for <TICKET ID>" or "/request-review", or after validate passes and the
+  change needs a human sign-off.
 disable-model-invocation: true
 ---
 
@@ -160,7 +161,12 @@ Don't change the branch while waiting. A reply can come in chat or in the Slack 
 
 1. Save the feedback verbatim, with its source (Slack thread link or chat) and time, to
    `temp-docs/<TICKET ID>-feedback.md`. Append to the file if it already exists.
-2. Read `.cursor/skills/reflect/SKILL.md` and follow it with that file as input. If the reflect skill
-   doesn't exist in the checkout or on the factory branch, say so in chat and in the thread, and stop.
-   Don't apply the feedback yourself.
-3. When reflect is done and validate has passed again, run request-review again from step 1.
+2. Reply in the Slack thread (if any) and in chat that you're handing the feedback to reflect, which
+   will show its skill diffs before anything else changes.
+3. Read [reflect](../reflect/SKILL.md) and follow it with `<TICKET ID>` as input. If it isn't in the
+   checkout, fetch it from the factory branch the same way validate fetches its helpers, into
+   `temp-docs/reflect/`. Don't apply the feedback yourself, and don't change the ticket branch: reflect
+   decides which points need ticket fixes, and hands them to implement only after its skill diffs are approved.
+4. When implement and validate have run again, run request-review again from step 1. List each
+   feedback point in "What I'm unsure about" with how it was addressed (skill commit, ticket commit, or
+   still open).
