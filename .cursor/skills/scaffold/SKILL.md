@@ -4,9 +4,11 @@ description: >-
   Reads an implementation plan at temp-docs/<TICKET ID>-plan.md and writes
   failing unit and E2E tests for every subtask, in each layer the plan touches
   (Go model, store, app and api4 tests; Jest tests for the webapp client, redux,
-  utils and components; Playwright specs), plus only the stubs needed to compile. Every
-  test must fail on an assertion, never on an import or compile error, and never
-  pass. Use when the user says "scaffold <TICKET ID>", "/scaffold", or asks for
+  utils and components; Playwright specs), plus only the stubs needed to compile. On
+  the first round, every test must fail on an assertion, never on an import or compile
+  error, and never pass. In later review rounds, a test for behaviour that already
+  exists may pass; prove it with step 6 instead of forcing a failure. Use when the user
+  says "scaffold <TICKET ID>", "/scaffold", or asks for
   failing tests from a plan before implementation (test-first).
 disable-model-invocation: true
 ---
@@ -24,8 +26,8 @@ Progress:
 - [ ] 2. Map each subtask to test layers
 - [ ] 3. Write stubs that return placeholder values
 - [ ] 4. Write the tests
-- [ ] 5. Run every suite and check how each test fails
-- [ ] 6. Prove the environment-dependent tests (timezone, locale) can fail
+- [ ] 5. Run every suite; each test must fail, or (later rounds) pass with step 6 proof
+- [ ] 6. Prove tests with bug variants (environment, later-round passing tests)
 - [ ] 7. Lint, type-check, commit, save artifacts, report
 ```
 
@@ -96,8 +98,10 @@ Stubs have the final signatures and exported names; their bodies are placeholder
 - Pair every negative case with a positive control in the same assertion, so a stub
   that always says "no" fails:
   `expect(days.map((d) => isActive(w, d))).toEqual([false, true, true, true, false])`.
-- Don't keep a test that only checks behavior that exists today (for example, "patch
-  without props leaves the value alone"). Fold it into a test that fails, as one more step.
+- On the first round, don't keep a test that only checks behavior that exists today
+  (for example, "patch without props leaves the value alone"). Fold it into a test that
+  fails, as one more step. In a later review round, keep a new test of behaviour that
+  already exists and prove it with step 6 rather than folding or weakening it.
 - Go: use a fixed `now`, not `time.Now()`. In api4, use `Setup(t).InitBasic(t)`, `CheckErrorID`
   and `CheckForbiddenStatus`, and read stored values through the store, not the response.
   Enable whatever config the tests need: bot creation, guest accounts with a `guests` test
@@ -185,15 +189,25 @@ assertion (for example a panic, timeout or `t.Fatal`). For Jest and Playwright, 
 must show `expect(...)` with Expected/Received, or a `.resolves`/`.rejects` mismatch. It must
 not show `Cannot find module`, `SyntaxError`, a TypeScript error or an uncaught throw.
 
-Fix and re-run until every test fails on an assertion:
+In a later review round, a new test for behaviour that already exists may pass; run step 6
+for it and keep the assertion unchanged. Do not re-stub working code or weaken assertions
+just to make it fail. On the first round, fix and re-run until every other test fails on
+an assertion:
 
 | Result | Fix |
 |---|---|
 | Compile or import error | Add the missing stub or export |
-| Passes | Make the stub return a placeholder, strengthen the test, or fold it into one that fails |
+| Passes (first round, or new behaviour not yet implemented) | Make the stub return a placeholder, strengthen the test, or fold it into one that fails |
+| Passes (later round, behaviour already on the branch) | Run step 6; record proof in place of a failing run |
 | Panics or throws outside an assertion | Add a `require`/`expect` guard before the line that crashes |
 
-## 6. Prove the tests that can't fail inside Jest
+## 6. Prove tests with bug variants
+
+Run step 6 for every test that still passes when it must be shown catchable: later-round
+coverage of behaviour that already exists, environment-dependent Jest tests (timezone,
+locale, clock), and caller-level tests that pass because only the unit was stubbed.
+
+### Environment-dependent Jest tests
 
 For every test whose failure depends on the environment (timezone, locale, clock):
 
@@ -204,11 +218,27 @@ For every test whose failure depends on the environment (timezone, locale, clock
    argument; hardcodes English plurals. Put variants wherever the bug can live: in the unit, and
    in each caller that chooses which value to pass (for example, a caller that passes another
    user's timezone). Record which file each variant replaced.
-2. Copy each one over the stub, run the relevant tests with `--json`, and record pass or
-   fail per test. Restore the stub in a `finally` block and confirm with `cmp`.
+2. Copy each variant over the file it targets (stub for first-round unit tests; real source
+   when behaviour already exists), run the relevant tests with `--json`, and record pass or
+   fail per test. Restore the file in a `finally` block and confirm with `cmp`. Install and
+   run each caller variant the same way; list any caller you did not replace.
 3. Expect: the reference passes every test in the file, and every environment-dependent
    test fails under at least one variant. If an old test set `process.env.TZ` or `LANG`,
    show it passes against a buggy variant.
+4. Never commit the reference or the variants.
+
+### Later-round and non-Jest tests
+
+For a passing Go, Playwright, or Jest test of behaviour that already exists on the branch
+(including caller-level coverage):
+
+1. Write one variant per bug the test should catch under `/tmp/<ticket>-proof/`, named for
+   the file it replaces. Record which file each variant targets and which callers have no
+   variant yet.
+2. Copy each variant over that file, run the matching suite (`go test -run`, `npx jest` with
+   `--json`, or `npx playwright test` with `--reporter=json`), record pass or fail per test,
+   then restore and confirm with `cmp`. Run caller variants the same way before restoring.
+3. Expect: restored product code passes the test, and at least one variant makes the test fail.
 4. Never commit the reference or the variants.
 
 ## 7. Finish

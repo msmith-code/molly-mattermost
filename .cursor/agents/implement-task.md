@@ -62,9 +62,11 @@ the plan.
 
 ## 2. Scaffold
 
-Run `scaffold`. It must end with failing tests that fail on assertions, committed on the ticket
-branch. In later rounds, follow scaffold's "Later review rounds": new tests for the new subtasks,
-and existing tests change only where a feedback point is about that test.
+Run `scaffold`. On the first round it must end with every new test failing on assertions,
+committed on the ticket branch. In later rounds, follow scaffold's "Later review rounds": new
+tests for the new subtasks; existing tests change only where a feedback point is about that test;
+a new test for behaviour already on the branch may pass if step 6 bug-variant proof is recorded
+for it instead of a failing run.
 
 ## 3. Implement
 
