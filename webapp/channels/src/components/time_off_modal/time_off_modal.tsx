@@ -22,7 +22,7 @@ import type {TimeOffFormErrors} from './time_off_form';
 
 import './time_off_modal.scss';
 
-export type Props = {
+type Props = {
     onExited: () => void;
 };
 
