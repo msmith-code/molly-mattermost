@@ -1,0 +1,49 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+.TimeOffModal {
+    &__body {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    &__dates {
+        display: flex;
+        gap: 16px;
+
+        > .TimeOffModal__field {
+            flex: 1;
+        }
+    }
+
+    &__field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+
+        label {
+            margin: 0;
+            color: var(--center-channel-color);
+            font-size: 14px;
+            font-weight: 600;
+        }
+    }
+
+    &__error {
+        color: var(--error-text);
+        font-size: 12px;
+    }
+
+    &__noteFooter {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    &__counter {
+        color: rgba(var(--center-channel-color-rgb), 0.64);
+        font-size: 12px;
+        white-space: nowrap;
+    }
+}
