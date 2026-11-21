@@ -111,7 +111,10 @@ func (u *User) GetTimeOff() *TimeOff {
 	if err := json.Unmarshal([]byte(raw), &t); err != nil {
 		return nil
 	}
-	if !timeOffDateRegexp.MatchString(t.StartDate) || !timeOffDateRegexp.MatchString(t.EndDate) {
+	if _, ok := parseTimeOffDate(t.StartDate); !ok {
+		return nil
+	}
+	if _, ok := parseTimeOffDate(t.EndDate); !ok {
 		return nil
 	}
 	return &t

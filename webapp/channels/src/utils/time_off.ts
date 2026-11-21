@@ -9,8 +9,17 @@ export const NOTE_MAX_CODE_POINTS = 100;
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
+// Accepts only dates that exist on the calendar, like the server's parser, so 2026-02-30 is rejected.
 function isDateString(value: unknown): value is string {
-    return typeof value === 'string' && DATE_PATTERN.test(value);
+    if (typeof value !== 'string' || !DATE_PATTERN.test(value)) {
+        return false;
+    }
+    const [year, month, day] = value.split('-').map(Number);
+
+    // setUTCFullYear, unlike Date.UTC, doesn't map years 0 to 99 onto 1900 to 1999.
+    const date = new Date(0);
+    date.setUTCFullYear(year, month - 1, day);
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
 // Returns the user's time-off window, or undefined when there is none, it is malformed, or the
