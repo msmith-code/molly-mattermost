@@ -2,9 +2,9 @@
 name: scaffold
 description: >-
   Reads an implementation plan at temp-docs/<TICKET ID>-plan.md and writes
-  failing unit and E2E tests for every subtask (Go tests in server/public/model,
-  server/channels/app and server/channels/api4, Jest tests for the webapp client
-  and utils, and a Playwright spec), plus only the stubs needed to compile. Every
+  failing unit and E2E tests for every subtask, in each layer the plan touches
+  (Go model, store, app and api4 tests; Jest tests for the webapp client, redux,
+  utils and components; Playwright specs), plus only the stubs needed to compile. Every
   test must fail on an assertion, never on an import or compile error, and never
   pass. Use when the user says "scaffold <TICKET ID>", "/scaffold", or asks for
   failing tests from a plan before implementation (test-first).
@@ -25,7 +25,7 @@ Progress:
 - [ ] 3. Write stubs that return placeholder values
 - [ ] 4. Write the tests
 - [ ] 5. Run every suite and check how each test fails
-- [ ] 6. Prove the tests that can't fail inside Jest (timezones)
+- [ ] 6. Prove the environment-dependent tests (timezone, locale) can fail
 - [ ] 7. Lint, type-check, commit, save artifacts, report
 ```
 
@@ -35,21 +35,28 @@ Progress:
   write tests from the ticket alone.
 - Collect from the plan: subtasks, endpoints and methods, error ids, the permission
   matrix (caller × target → status), every other write path for the data, limits and
-  how they are counted, and timezone or date rules. Each of these becomes tests.
+  how they are counted, UI states, and any rule that depends on timezone, locale or the
+  clock. Each of these becomes tests.
 - Work on the ticket branch (`cursor/<ticket-id>-<suffix>`, cut from `master`), never on
   the factory branch. `temp-docs/` may not be ignored there: stage files by path and
   never run `git add -A`.
 
 ## 2. Map subtasks to layers
 
+Use only the rows the plan touches. Put each test next to the existing tests for the same
+code when there are any, and follow their setup.
+
 | Plan content | Layer | Location |
 |---|---|---|
-| Struct, validation, normalization, props helpers | Go unit | `server/public/model/<feature>_test.go` (separate Go module: run from `server/public`) |
+| Structs, validation, normalization, model helpers | Go unit | `server/public/model/<feature>_test.go` (separate Go module: run from `server/public`) |
+| New store methods, queries, migrations | Go store | `server/channels/store/storetest/<area>_store.go`, run through `server/channels/store/sqlstore/` |
 | Business rules, visibility, conversions, side effects | Go app | `server/channels/app/<feature>_test.go` |
 | Routes, permission matrix, status codes, error ids, websocket events, other write paths | Go API | `server/channels/api4/<feature>_test.go` |
 | Client methods | Jest | `webapp/platform/client/src/client4.test.ts` (nock) |
+| Redux actions, reducers, selectors | Jest | next to the file under `webapp/channels/src/packages/mattermost-redux/src/` |
 | Webapp helpers | Jest | `webapp/channels/src/utils/<feature>.test.ts` |
-| User journey over HTTP | Playwright | `e2e-tests/playwright/specs/functional/channels/<feature>/<feature>_api.spec.ts`, tagged `@<feature>` |
+| Components and UI states | Jest + React Testing Library | next to the component under `webapp/channels/src/components/` |
+| User journey | Playwright | `e2e-tests/playwright/specs/functional/<area>/<feature>/`, tagged `@<feature>`; drive the UI when the ticket changes UI, otherwise call the API |
 
 Name each test after the behavior it checks. Cover every row of the permission matrix
 for each method, and give each error id in the plan its own case.
@@ -94,11 +101,12 @@ Stubs have the final signatures and exported names; their bodies are placeholder
   `pw.createNewUserProfile` and `pw.makeClient`, and `testConfig.baseURL` for raw requests.
   Credentials come only from `PW_ADMIN_USERNAME` / `PW_ADMIN_PASSWORD`; never print them.
 
-### Timezone tests
+### Environment-dependent tests (timezone, locale)
 
-Jest runs with `TZ=Etc/UTC`. Assigning `process.env.TZ` inside a test does **not** change
-how `Date` or `Intl` resolve local time, so a test like that cannot fail. Run the helper
-in a child Node process instead (Node strips the TypeScript types on import):
+Jest runs with `TZ=Etc/UTC`. Assigning `process.env.TZ` (or `LANG`) inside a test does **not**
+change how `Date` or `Intl` resolve local time or the default locale, so a test like that
+cannot fail. For pure helpers, run the module in a child Node process instead (Node strips
+the TypeScript types on import):
 
 ```ts
 import {execFileSync} from 'child_process';
@@ -117,8 +125,12 @@ function evaluateInTimezone(processTimeZone: string, expression: string): unknow
 }
 ```
 
-The module must import nothing at runtime outside itself (type-only imports are fine).
-For each case, pick a process timezone whose local date differs from the expected one at
+The module must import nothing at runtime outside itself (type-only imports are fine). For
+code that can't load alone (components, code with runtime imports), pass the timezone or
+locale in explicitly (the user's timezone setting, a `locale` prop) and test with values
+that differ from `Etc/UTC` and `en`, rather than relying on the process.
+
+For each timezone case, pick a process timezone whose local date differs from the expected one at
 that instant. `Pacific/Kiritimati` (UTC+14) and `Etc/GMT+12` (UTC−12) are the extremes.
 For "never shifts the day" formatting, run under zones west of UTC (`America/Los_Angeles`,
 `Etc/GMT+12`) and east of UTC (`Pacific/Kiritimati`, `Asia/Tokyo`). Each side catches a
@@ -128,14 +140,17 @@ different bug.
 
 The server tests need Docker Postgres (`mattermost-postgres`) running.
 
+Run one command per layer you wrote tests in, each limited to the new tests:
+
 ```bash
 cd server/public && go vet ./model/ && go test ./model/ -run '<Feature>' -count=1 -v > /tmp/run-model.txt 2>&1
+cd server && go test ./channels/store/sqlstore/ -run '<StoreTests>' -count=1 -v > /tmp/run-store.txt 2>&1
 cd server && go test ./channels/app/ -run '<AppTests>' -count=1 -v > /tmp/run-app.txt 2>&1
 cd server && go test ./channels/api4/ -run '<Feature>' -count=1 -v > /tmp/run-api4.txt 2>&1
-python3 .cursor/skills/scaffold/check_go_failures.py /tmp/run-model.txt /tmp/run-app.txt /tmp/run-api4.txt
-cd webapp/channels && npx jest src/utils/<feature>.test.ts --verbose
+python3 .cursor/skills/scaffold/check_go_failures.py /tmp/run-*.txt
+cd webapp/channels && npx jest <new test files under src/> --verbose
 cd webapp/platform/client && npx jest src/client4.test.ts -t '<describe name>' --verbose
-cd e2e-tests/playwright && npx playwright test specs/functional/channels/<feature>/ --project=chrome --no-deps --reporter=list
+cd e2e-tests/playwright && npx playwright test <new specs> --project=chrome --no-deps --reporter=list
 ```
 
 `check_go_failures.py` reports any leaf subtest that passed or failed without a testify
@@ -153,17 +168,18 @@ Fix and re-run until every test fails on an assertion:
 
 ## 6. Prove the tests that can't fail inside Jest
 
-For every timezone test (and any test whose failure depends on the environment):
+For every test whose failure depends on the environment (timezone, locale, clock):
 
 1. Write a correct reference implementation to `/tmp/<ticket>-proof/reference.ts`, and one
-   variant per bug the test should catch. Examples: ignores the `timeZone` argument; falls
-   back to local time instead of UTC; parses at UTC midnight but formats in local time;
-   builds at local midnight but formats in UTC.
+   variant per bug the test should catch. Timezone examples: ignores the `timeZone` argument;
+   falls back to local time instead of UTC; parses at UTC midnight but formats in local time;
+   builds at local midnight but formats in UTC. Locale examples: ignores the `locale`
+   argument; hardcodes English plurals.
 2. Copy each one over the stub, run the relevant tests with `--json`, and record pass or
    fail per test. Restore the stub in a `finally` block and confirm with `cmp`.
-3. Expect: the reference passes every test in the file, and every timezone test fails
-   under at least one variant. If an old test used `process.env.TZ`, show it passes against
-   a buggy variant.
+3. Expect: the reference passes every test in the file, and every environment-dependent
+   test fails under at least one variant. If an old test set `process.env.TZ` or `LANG`,
+   show it passes against a buggy variant.
 4. Never commit the reference or the variants.
 
 ## 7. Finish
@@ -172,8 +188,8 @@ For every timezone test (and any test whose failure depends on the environment):
   Playwright files.
 - Commit only the tests and stubs, by path, on the ticket branch, in their own commit.
   Don't push unless asked: CI will be red by design.
-- Copy the logs, a per-test result list, the timezone proof and the reference
+- Copy the logs, a per-test result list, and (if step 6 applied) the proof and the reference
   implementation to `/opt/cursor/artifacts/<TICKET ID>/`. Check them for passwords or
   tokens first.
-- Report: a table of suites with test counts and failures, the fixes made, the timezone
-  proof results, and the commit hash.
+- Report: a table of suites with test counts and failures, the fixes made, the step 6
+  proof results (or that no test depended on the environment), and the commit hash.
