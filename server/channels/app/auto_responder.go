@@ -8,13 +8,15 @@ import (
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/i18n"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 )
 
-// check if there is any auto_response type post in channel by the user in a calender day
-func (a *App) checkIfRespondedToday(createdAt int64, channelId, userId string) (bool, error) {
-	y, m, d := model.GetTimeForMillis(createdAt).Date()
-	since := model.GetMillisForTime(time.Date(y, m, d, 0, 0, 0, 0, time.UTC))
+// check if there is any auto_response type post in channel by the user in a calendar day in loc
+func (a *App) checkIfRespondedToday(createdAt int64, channelId, userId string, loc *time.Location) (bool, error) {
+	y, m, d := model.GetTimeForMillis(createdAt).In(loc).Date()
+	since := model.GetMillisForTime(time.Date(y, m, d, 0, 0, 0, 0, loc))
 	return a.Srv().Store().Post().HasAutoResponsePostByUserSince(
 		model.GetPostsSinceOptions{ChannelId: channelId, Time: since},
 		userId,
@@ -41,7 +43,26 @@ func (a *App) SendAutoResponseIfNecessary(rctx request.CTX, channel *model.Chann
 		return false, aErr
 	}
 
-	autoResponded, err := a.checkIfRespondedToday(post.CreateAt, post.ChannelId, receiverId)
+	// Time off is checked on the receiver's own calendar date, and while it is active its reply
+	// replaces the experimental auto-responder message.
+	loc := model.TimeOffLocation(receiver.Timezone)
+	today := model.GetTimeForMillis(post.CreateAt).In(loc).Format("2006-01-02")
+	if timeOff := receiver.GetTimeOff(); timeOff != nil && receiver.DeleteAt == 0 && timeOff.IsActiveOn(today) {
+		if post.IsSystemMessage() {
+			return false, nil
+		}
+		autoResponded, err := a.checkIfRespondedToday(post.CreateAt, post.ChannelId, receiverId, loc)
+		if err != nil {
+			return false, model.NewAppError("SendAutoResponseIfNecessary", "app.user.send_auto_response.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		}
+		if autoResponded {
+			return false, nil
+		}
+		message := a.timeOffAutoResponseMessage(rctx, sender, receiver, timeOff, today)
+		return a.createAutoResponsePost(rctx, channel, receiver, post, message)
+	}
+
+	autoResponded, err := a.checkIfRespondedToday(post.CreateAt, post.ChannelId, receiverId, time.UTC)
 	if err != nil {
 		return false, model.NewAppError("SendAutoResponseIfNecessary", "app.user.send_auto_response.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
@@ -64,6 +85,10 @@ func (a *App) SendAutoResponse(rctx request.CTX, channel *model.Channel, receive
 		return false, nil
 	}
 
+	return a.createAutoResponsePost(rctx, channel, receiver, post, message)
+}
+
+func (a *App) createAutoResponsePost(rctx request.CTX, channel *model.Channel, receiver *model.User, post *model.Post, message string) (bool, *model.AppError) {
 	rootID := post.Id
 	if post.RootId != "" {
 		rootID = post.RootId
@@ -82,6 +107,44 @@ func (a *App) SendAutoResponse(rctx request.CTX, channel *model.Channel, receive
 	}
 
 	return true, nil
+}
+
+func (a *App) timeOffAutoResponseMessage(rctx request.CTX, sender, receiver *model.User, timeOff *model.TimeOff, today string) string {
+	T := i18n.GetUserTranslations(receiver.Locale)
+	endDate := model.FormatTimeOffDate(timeOff.EndDate, today)
+	if backup := a.timeOffBackupForReply(rctx, sender, receiver, timeOff.BackupUserId); backup != nil {
+		return T("app.user.time_off_auto_response.message_with_backup", map[string]any{"EndDate": endDate, "BackupUsername": backup.Username})
+	}
+	return T("app.user.time_off_auto_response.message", map[string]any{"EndDate": endDate})
+}
+
+// timeOffBackupForReply returns the backup to name in a time-off reply, or nil when none is set,
+// they are no longer active, or the sender can't see them, so the reply never reveals a username.
+func (a *App) timeOffBackupForReply(rctx request.CTX, sender, receiver *model.User, backupID string) *model.User {
+	if backupID == "" || backupID == receiver.Id {
+		return nil
+	}
+	backup, appErr := a.GetUser(backupID)
+	if appErr != nil {
+		if appErr.StatusCode != http.StatusNotFound {
+			rctx.Logger().Warn("Failed to get the time off backup for an automatic reply",
+				mlog.String("user_id", receiver.Id), mlog.String("backup_user_id", backupID), mlog.Err(appErr))
+		}
+		return nil
+	}
+	if backup.DeleteAt != 0 || backup.IsBot {
+		return nil
+	}
+	canSee, appErr := a.UserCanSeeOtherUser(rctx, sender.Id, backup.Id)
+	if appErr != nil {
+		rctx.Logger().Warn("Failed to check whether the sender can see the time off backup",
+			mlog.String("user_id", receiver.Id), mlog.String("backup_user_id", backupID), mlog.Err(appErr))
+		return nil
+	}
+	if !canSee {
+		return nil
+	}
+	return backup
 }
 
 func (a *App) SetAutoResponderStatus(rctx request.CTX, user *model.User, oldNotifyProps model.StringMap) {
