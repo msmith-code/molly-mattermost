@@ -81,11 +81,12 @@ Run each gate on the packages and files the branch touched, and fix anything it 
 (without touching tests). `server/public` is its own Go module, so run its packages from there:
 
 ```bash
-git diff --name-only origin/master...HEAD -- 'server/*.go' | xargs -n1 dirname | sort -u   # touched Go packages
-cd server && go build ./... && go vet <touched packages outside public/>
+git diff --name-only origin/master...HEAD -- 'server/*.go' | xargs -n1 dirname | sort -u   # repo-relative (server/channels/app, server/public/model)
+# After cd server, use ./channels/... (drop the server/ prefix). After cd server/public, use ./model/... (drop server/public/).
+cd server && go build ./... && go vet <touched server packages as ./...>
 go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2
-cd server && $(go env GOPATH)/bin/golangci-lint run <touched packages outside public/>
-cd server/public && go vet <touched packages> && go test <touched packages> -count=1   # whole packages
+cd server && $(go env GOPATH)/bin/golangci-lint run <touched server packages as ./...>
+cd server/public && go vet <touched public packages as ./...> && $(go env GOPATH)/bin/golangci-lint run <touched public packages as ./...> && go test <touched public packages as ./...> -count=1   # whole packages
 cd server && make i18n-extract && git diff i18n/en.json   # when you added server strings: no removals of yours; then git checkout i18n/en.json
 cd webapp && npm run check-types && (cd <workspace> && npx eslint <changed files>)   # when the webapp changed
 cd api && make build-v4                                 # when the plan touches api/v4/source

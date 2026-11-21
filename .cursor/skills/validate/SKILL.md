@@ -124,15 +124,18 @@ A=$(git rev-parse --show-toplevel)/temp-docs/<TICKET ID>-artifacts; mkdir -p $A
 cd server/public && go test ./model/ -count=1 -v > $A/go-model.log 2>&1; echo "model exit $?"
 # Build an exact -run list from the touched test files' function names:
 names() { grep -ho '^func Test[A-Za-z0-9_]*' "$@" | sed 's/^func //' | sort -u | paste -sd'|'; }
-cd server && go test ./channels/<pkg>/ -run "^($(names channels/<pkg>/<area>_test.go ...))\$" -count=1 -v -timeout 90m > $A/go-<pkg>.log 2>&1   # once per touched package
+cd server && go test ./channels/<pkg>/ -run "^($(names channels/<pkg>/<area>_test.go ...))\$" -count=1 -v -timeout 90m > $A/go-<pkg>.log 2>&1   # once per touched package (app, api4, ...)
+cd server && go test ./channels/store/sqlstore/ -run "^($(names channels/store/sqlstore/*_test.go ...))\$" -count=1 -v -timeout 90m > $A/go-store.log 2>&1   # store wrappers call storetest from sqlstore
 cd webapp/platform/client && npx jest --verbose > $A/jest-client.log 2>&1
 cd webapp/channels && npx jest src/<folder>/ --verbose > $A/jest-<folder>.log 2>&1   # once per touched folder
 cd webapp && npm run check-types > $A/check-types.log 2>&1
 cd webapp/channels && npx tsc -b --force > $A/check-types-force.log 2>&1   # tsc -b alone can pass from its cache
 cd <workspace> && npx eslint <changed files in that workspace> >> $A/eslint.log 2>&1   # eslint.config.mjs is per workspace
-cd server && gofmt -l <touched .go files> > $A/gofmt-vet.log 2>&1; go vet <pkgs> >> $A/gofmt-vet.log 2>&1
+cd server && gofmt -l <touched .go files outside server/public/> > $A/gofmt-vet.log 2>&1; go vet <server-module pkgs as ./...> >> $A/gofmt-vet.log 2>&1
+cd server/public && go vet <public-module pkgs as ./...> >> $A/gofmt-vet.log 2>&1
 go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2
-cd server && $(go env GOPATH)/bin/golangci-lint run <pkgs> > $A/golangci-lint.log 2>&1
+cd server && $(go env GOPATH)/bin/golangci-lint run <server-module pkgs as ./...> > $A/golangci-lint.log 2>&1
+cd server/public && $(go env GOPATH)/bin/golangci-lint run <public-module pkgs as ./...> >> $A/golangci-lint.log 2>&1
 ```
 
 Run long Go suites in their own tmux session (for example `<ticket>-go-suites`) and poll the logs.

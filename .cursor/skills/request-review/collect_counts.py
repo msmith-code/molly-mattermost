@@ -57,7 +57,7 @@ for name in sorted(os.listdir(root)):
             print(f'  {i}. {status}: {label}')
     else:
         problems = re.findall(r'✖ (\d+) problems? \((\d+) errors?, (\d+) warnings?\)', text)
-        issues = re.findall(r'^(\d+) issues?\.', text, re.M)
+        issues = re.findall(r'^(\d+) issues?[\.:]', text, re.M)
         exits = re.findall(r'^(?:.*\s)?exit (\d+)', text, re.M)
         detail = []
         if problems:

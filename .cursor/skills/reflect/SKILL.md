@@ -91,6 +91,7 @@ Edit on the factory branch in a worktree, so the ticket branch stays checked out
 ```bash
 git fetch origin cursor/code-factory-<suffix>
 git worktree add /tmp/factory-wt -B cursor/code-factory-<suffix> origin/cursor/code-factory-<suffix>
+cd /tmp/factory-wt   # every commit, diff and push below runs here, not in the ticket checkout
 ```
 
 For each skill fix:
@@ -107,14 +108,14 @@ For each skill fix:
   (`!.cursor/skills/<name>/` and `!.cursor/skills/<name>/SKILL.md`), in the same commit.
 
 Commit one skill per commit, by path, with the subject `<skill> skill: <rule in a few words>
-(<TICKET ID> review P<n>)`. Before each commit, run `git diff -- .cursor/skills/<skill>/` and check
+(<TICKET ID> review P<n>)` (from `/tmp/factory-wt`). Before each commit, run `git diff -- .cursor/skills/<skill>/` and check
 that it holds every edit you made. Check `git status --short` for stray files such as `__pycache__`.
 Don't push yet.
 
 ## 4. Show the diffs, then wait
 
 ```bash
-git diff origin/cursor/code-factory-<suffix>..HEAD > temp-docs/<TICKET ID>-reflect.diff
+cd /tmp/factory-wt && git diff origin/cursor/code-factory-<suffix>..HEAD > temp-docs/<TICKET ID>-reflect.diff
 python3 .cursor/skills/validate/scan_secrets.py temp-docs/<TICKET ID>-reflect.diff temp-docs/<TICKET ID>-reflect.md
 mkdir -p /opt/cursor/artifacts/<TICKET ID> && cp temp-docs/<TICKET ID>-reflect.{md,diff} /opt/cursor/artifacts/<TICKET ID>/
 ```
@@ -140,7 +141,7 @@ count, as in request-review step 5.
 
 ## 5. On approval
 
-1. Push the factory branch without force: `git push -u origin cursor/code-factory-<suffix>`. If the
+1. From `/tmp/factory-wt`, push the factory branch without force: `git push -u origin cursor/code-factory-<suffix>`. If the
    push is rejected, fast-forward with `git pull --ff-only`, reread the new commits, and push again.
 2. Update the factory branch's PR with `ManagePullRequest`. Read its current body first and keep any
    human edits; add one bullet per rule changed.
