@@ -124,14 +124,47 @@ func (u *User) ClearTimeOff() {
 	delete(u.Props, UserPropsKeyTimeOff)
 }
 
+// IsActiveOn reports whether date (YYYY-MM-DD) falls within the window, inclusive on both ends.
+// It is false when any of the three dates doesn't parse.
 func (t *TimeOff) IsActiveOn(date string) bool {
-	return false
+	day, ok := parseTimeOffDate(date)
+	if !ok {
+		return false
+	}
+	start, ok := parseTimeOffDate(t.StartDate)
+	if !ok {
+		return false
+	}
+	end, ok := parseTimeOffDate(t.EndDate)
+	if !ok {
+		return false
+	}
+	return !day.Before(start) && !day.After(end)
 }
 
+// TimeOffLocation returns the location of a user's timezone setting, or UTC when it is unset or
+// unknown. Unlike time.LoadLocation, "Local" also gives UTC rather than the server's own zone.
 func TimeOffLocation(timezone StringMap) *time.Location {
-	return time.FixedZone("not-implemented", 0)
+	name := GetPreferredTimezone(timezone)
+	if name == "" || name == "Local" {
+		return time.UTC
+	}
+	loc, err := time.LoadLocation(name)
+	if err != nil {
+		return time.UTC
+	}
+	return loc
 }
 
+// FormatTimeOffDate formats a YYYY-MM-DD date as "Mon, Dec 28", adding the year when it differs
+// from today's. It returns date unchanged when it doesn't parse.
 func FormatTimeOffDate(date, today string) string {
-	return "not-implemented"
+	d, ok := parseTimeOffDate(date)
+	if !ok {
+		return date
+	}
+	if strings.HasPrefix(today, date[:4]) {
+		return d.Format("Mon, Jan 2")
+	}
+	return d.Format("Mon, Jan 2, 2006")
 }
