@@ -759,4 +759,66 @@ describe('components/ProfilePopover', () => {
         expect(await screen.findByText('Private')).toBeInTheDocument();
         expect(await screen.findByText('Seargent York')).toBeInTheDocument();
     });
+
+    describe('time off', () => {
+        const activeTimeOff = JSON.stringify({
+            start_date: '2026-12-21',
+            end_date: '2026-12-28',
+            backup_user_id: '',
+            note: 'Family trip',
+        });
+
+        beforeEach(() => {
+            jest.useFakeTimers({advanceTimers: true});
+            jest.setSystemTime(new Date('2026-12-23T12:00:00Z'));
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+        });
+
+        test('should show out of office for a user whose time off is active today', async () => {
+            const [props, initialState] = getBasePropsAndState();
+            initialState.entities!.users!.profiles!.user1!.props!.timeOff = activeTimeOff;
+
+            renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
+            await screen.findByText('user');
+
+            expect(screen.queryByRole('group', {name: 'Out of office'})?.textContent).toBe('Out of officeUntil Mon, Dec 28Family trip');
+        });
+
+        test('should show out of office on your own profile card', async () => {
+            const [props, initialState] = getBasePropsAndState();
+            props.userId = initialState.entities!.users!.currentUserId!;
+            initialState.entities!.users!.profiles!.currentUser!.first_name = 'self';
+            initialState.entities!.users!.profiles!.currentUser!.props = {timeOff: activeTimeOff};
+
+            renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
+            await screen.findByText('self');
+
+            expect(screen.queryByRole('group', {name: 'Out of office'})?.textContent).toBe('Out of officeUntil Mon, Dec 28Family trip');
+        });
+
+        test('should not show out of office when the name is overridden', async () => {
+            const shown: boolean[] = [];
+            for (const overwriteName of [undefined, 'Webhook name']) {
+                const [props, initialState] = getBasePropsAndState();
+                initialState.entities!.users!.profiles!.user1!.props!.timeOff = activeTimeOff;
+
+                const {unmount} = renderWithPluginReducers(
+                    <ProfilePopover
+                        {...props}
+                        overwriteName={overwriteName}
+                    />,
+                    initialState,
+                );
+                // eslint-disable-next-line no-await-in-loop
+                await screen.findByText(overwriteName ?? 'user');
+                shown.push(screen.queryByRole('group', {name: 'Out of office'}) !== null);
+                unmount();
+            }
+
+            expect(shown).toEqual([true, false]);
+        });
+    });
 });

@@ -243,6 +243,11 @@ $profilePopoverBorderWidth: 1px;
                 margin: 0;
             }
 
+            .user-popover__time-off-note {
+                overflow-wrap: anywhere;
+                white-space: normal;
+            }
+
             .user-popover__set-status {
                 width: fit-content;
                 height: auto;
