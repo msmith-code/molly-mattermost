@@ -70,6 +70,24 @@ describe('getTimeOffFormErrors', () => {
         ]);
     });
 
+    test('given today, an end date before today is in the past, today and later are fine, and earlier end-date rules win', () => {
+        expect([
+            getTimeOffFormErrors({...VALID, start_date: '2026-11-20', end_date: '2026-11-30'}, '2026-12-01'),
+            getTimeOffFormErrors({...VALID, start_date: '2026-11-20', end_date: '2026-12-01'}, '2026-12-01'),
+            getTimeOffFormErrors({...VALID, start_date: '2026-12-01', end_date: '2026-12-02'}, '2026-12-01'),
+            getTimeOffFormErrors({...VALID, start_date: '2026-11-30', end_date: '2026-11-29'}, '2026-12-01'),
+            getTimeOffFormErrors({...VALID, start_date: '2025-01-01', end_date: '2026-01-01'}, '2026-12-01'),
+            getTimeOffFormErrors({...VALID, start_date: '2026-11-20', end_date: '2026-11-30'}),
+        ]).toEqual([
+            {end_date: 'in_past'},
+            {},
+            {},
+            {end_date: 'before_start'},
+            {end_date: 'too_long'},
+            {},
+        ]);
+    });
+
     test('reports a problem on every field at once', () => {
         expect(getTimeOffFormErrors({start_date: '', end_date: '2026-12-28', note: 'a'.repeat(101)})).toEqual({
             start_date: 'required',

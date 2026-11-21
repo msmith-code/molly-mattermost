@@ -3,7 +3,7 @@
 
 import React from 'react';
 
-import type {UserProfile} from '@mattermost/types/users';
+import type {TimeOff, UserProfile} from '@mattermost/types/users';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {Client4} from 'mattermost-redux/client';
@@ -21,8 +21,8 @@ const botty = TestHelper.getUserMock({id: 'botty00000000000000000000b', username
 const gone = TestHelper.getUserMock({id: 'gone000000000000000000000g', username: 'gone', delete_at: 1700000000000});
 const team = TestHelper.getTeamMock({id: 'team00000000000000000000tt'});
 
-function stateWith(props: Record<string, string> = {}, extraProfiles: UserProfile[] = []): DeepPartial<GlobalState> {
-    const profiles: Record<string, UserProfile> = {[me.id]: {...me, props}};
+function stateWith(props: Record<string, string> = {}, extraProfiles: UserProfile[] = [], meOverrides: Partial<UserProfile> = {}): DeepPartial<GlobalState> {
+    const profiles: Record<string, UserProfile> = {[me.id]: {...me, ...meOverrides, props}};
     for (const p of extraProfiles) {
         profiles[p.id] = p;
     }
@@ -55,14 +55,31 @@ function setDate(label: string, value: string) {
     fireEvent.blur(input);
 }
 
+// Fakes only Date, so userEvent and react-bootstrap timers keep working.
+function setNow(iso: string) {
+    jest.useFakeTimers({doNotFake: ['hrtime', 'nextTick', 'performance', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout']});
+    jest.setSystemTime(new Date(iso));
+}
+
+// The Escape a browser sends: the modal library only listens for keyCode 27, which userEvent leaves at 0.
+function pressBrowserEscape(el: Element) {
+    fireEvent.keyDown(el, {key: 'Escape', code: 'Escape', keyCode: 27, which: 27});
+}
+
+function wait(ms: number) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 describe('TimeOffModal', () => {
     let onExited: jest.Mock;
 
     beforeEach(() => {
         onExited = jest.fn();
+        setNow('2026-12-01T12:00:00Z');
     });
 
     afterEach(() => {
+        jest.useRealTimers();
         jest.restoreAllMocks();
     });
 
@@ -225,5 +242,124 @@ describe('TimeOffModal', () => {
         await userEvent.click(button('Save'));
 
         expect(setUserTimeOff).toHaveBeenCalledWith('me', {start_date: '2026-12-21', end_date: '2026-12-28', backup_user_id: bella.id, note: ''});
+    });
+
+    test('a window that has already ended opens the modal empty', () => {
+        const ended = JSON.stringify({start_date: '2026-11-20', end_date: '2026-11-30', backup_user_id: bella.id, note: 'Old trip'});
+        renderWithContext(<TimeOffModal onExited={onExited}/>, stateWith({timeOff: ended}, [bella]));
+
+        expect([field('Start date').value, field('End date').value, field('Note (optional)').value]).toEqual(['', '', '']);
+        expect(screen.queryByText(/bella/)).not.toBeInTheDocument();
+        expect(button('Save')).toBeDisabled();
+    });
+
+    test('Escape with the backup menu open closes only the menu; the next Escape closes the modal', async () => {
+        jest.spyOn(Client4, 'searchUsers').mockResolvedValue([bella]);
+        renderWithContext(<TimeOffModal onExited={onExited}/>, stateWith({timeOff: PREFILLED}, [bella]));
+
+        await userEvent.type(field('Backup (optional)'), 'bel');
+        await waitFor(() => expect(screen.queryByRole('option', {name: /bella/})).toBeInTheDocument());
+
+        pressBrowserEscape(field('Backup (optional)'));
+        await waitFor(() => expect(screen.queryByRole('option', {name: /bella/})).not.toBeInTheDocument());
+        await wait(1000);
+
+        expect(onExited).not.toHaveBeenCalled();
+        expect(screen.queryByRole('dialog')).toBeInTheDocument();
+        expect(field('Start date').value).toBe('2026-12-21');
+
+        pressBrowserEscape(field('Backup (optional)'));
+        await waitFor(() => expect(onExited).toHaveBeenCalled());
+    });
+
+    test('the past-date rule uses today in the user\'s timezone', () => {
+        // 2026-12-31T20:00Z is already 2027-01-01 in Pacific/Kiritimati (UTC+14), still 2026-12-31 in UTC.
+        setNow('2026-12-31T20:00:00Z');
+        const kiritimati = {useAutomaticTimezone: 'false', automaticTimezone: 'Etc/UTC', manualTimezone: 'Pacific/Kiritimati'};
+        renderWithContext(<TimeOffModal onExited={onExited}/>, stateWith({}, [], {timezone: kiritimati}));
+
+        setDate('Start date', '2026-12-28');
+        setDate('End date', '2026-12-31');
+        const inPast = {disabled: button('Save').disabled, invalid: field('End date').getAttribute('aria-invalid')};
+        expect(field('End date')).toHaveAccessibleDescription('The end date can\'t be in the past.');
+
+        setDate('End date', '2027-01-01');
+        expect([inPast, {disabled: button('Save').disabled, invalid: field('End date').getAttribute('aria-invalid')}]).toEqual([
+            {disabled: true, invalid: 'true'},
+            {disabled: false, invalid: 'false'},
+        ]);
+    });
+
+    test('Enter in the note saves once the form is valid, and does nothing before', async () => {
+        const setUserTimeOff = jest.spyOn(Client4, 'setUserTimeOff').mockResolvedValue({start_date: '2026-12-21', end_date: '2026-12-28', backup_user_id: '', note: 'Trip'});
+        renderWithContext(<TimeOffModal onExited={onExited}/>, stateWith());
+
+        await userEvent.type(field('Note (optional)'), 'Trip{Enter}');
+        const callsWhileInvalid = setUserTimeOff.mock.calls.length;
+
+        setDate('Start date', '2026-12-21');
+        setDate('End date', '2026-12-28');
+        await userEvent.type(field('Note (optional)'), '{Enter}');
+
+        expect([callsWhileInvalid, setUserTimeOff.mock.calls]).toEqual([0, [['me', {start_date: '2026-12-21', end_date: '2026-12-28', backup_user_id: '', note: 'Trip'}]]]);
+        await waitFor(() => expect(onExited).toHaveBeenCalled());
+    });
+
+    test('Enter in the backup search picks the option, and Enter on Cancel cancels, without saving', async () => {
+        jest.spyOn(Client4, 'searchUsers').mockResolvedValue([bella]);
+        const setUserTimeOff = jest.spyOn(Client4, 'setUserTimeOff').mockResolvedValue({start_date: '2026-12-21', end_date: '2026-12-28', backup_user_id: bella.id, note: ''});
+        renderWithContext(<TimeOffModal onExited={onExited}/>, stateWith());
+        setDate('Start date', '2026-12-21');
+        setDate('End date', '2026-12-28');
+
+        await userEvent.type(field('Backup (optional)'), 'bel');
+        await waitFor(() => expect(screen.queryByRole('option', {name: /bella/})).toBeInTheDocument());
+        await userEvent.keyboard('{Enter}');
+        await waitFor(() => expect(screen.queryByRole('option', {name: /bella/})).not.toBeInTheDocument());
+        expect(screen.queryByText('@bella')).toBeInTheDocument();
+
+        button('Cancel').focus();
+        await userEvent.keyboard('{Enter}');
+        await waitFor(() => expect(onExited).toHaveBeenCalled());
+        expect(setUserTimeOff).not.toHaveBeenCalled();
+    });
+
+    test('a backup rejection shows under the backup field, and clearing the backup removes it', async () => {
+        const message = 'The backup must be an active person you can see.';
+        jest.spyOn(Client4, 'setUserTimeOff').mockRejectedValue({message, server_error_id: 'api.user.time_off.backup_unavailable.app_error', status_code: 400});
+        const {container} = renderWithContext(<TimeOffModal onExited={onExited}/>, stateWith({timeOff: PREFILLED}, [bella]));
+
+        await userEvent.click(button('Save'));
+        await waitFor(() => expect(screen.queryAllByText(message)).toHaveLength(1));
+
+        expect(field('Backup (optional)')).toHaveAccessibleDescription(message);
+        expect(field('Backup (optional)')).toHaveAttribute('aria-invalid', 'true');
+        expect(container.ownerDocument.querySelector('.genericModalError')).toBeNull();
+
+        const clear = container.ownerDocument.querySelector('.react-select__clear-indicator');
+        expect(clear).not.toBeNull();
+        fireEvent.mouseDown(clear!, {button: 0});
+
+        await waitFor(() => expect(screen.queryByText(message)).not.toBeInTheDocument());
+        expect(field('Backup (optional)')).not.toHaveAttribute('aria-invalid', 'true');
+    });
+
+    test('Save stays disabled while the save is in flight, and a second submit sends nothing', async () => {
+        let finish: (value: TimeOff) => void = () => {};
+        const setUserTimeOff = jest.spyOn(Client4, 'setUserTimeOff').mockImplementation(() => new Promise<TimeOff>((resolve) => {
+            finish = resolve;
+        }));
+        renderWithContext(<TimeOffModal onExited={onExited}/>, stateWith());
+        setDate('Start date', '2026-12-21');
+        setDate('End date', '2026-12-28');
+
+        await userEvent.click(button('Save'));
+        expect(button('Save')).toBeDisabled();
+        fireEvent.click(button('Save'));
+        await userEvent.type(field('Note (optional)'), '{Enter}');
+        expect(setUserTimeOff).toHaveBeenCalledTimes(1);
+
+        finish({start_date: '2026-12-21', end_date: '2026-12-28', backup_user_id: '', note: ''});
+        await waitFor(() => expect(onExited).toHaveBeenCalled());
     });
 });

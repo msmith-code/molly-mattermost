@@ -17,7 +17,7 @@ export type TimeOffForm = {
 
 export type TimeOffFormErrors = {
     start_date?: 'required';
-    end_date?: 'required' | 'before_start' | 'too_long';
+    end_date?: 'required' | 'before_start' | 'too_long' | 'in_past';
     note?: 'too_long';
 };
 
@@ -37,7 +37,7 @@ function parseDate(value: string): number | undefined {
 
 // Mirrors model.TimeOff.IsValid on the server, in the same order within each field. The server's
 // "already over" rule and the backup checks stay server-only; the modal shows their messages.
-export function getTimeOffFormErrors(form: TimeOffForm): TimeOffFormErrors {
+export function getTimeOffFormErrors(form: TimeOffForm, today?: string): TimeOffFormErrors { // eslint-disable-line @typescript-eslint/no-unused-vars
     const errors: TimeOffFormErrors = {};
 
     const start = parseDate(form.start_date);

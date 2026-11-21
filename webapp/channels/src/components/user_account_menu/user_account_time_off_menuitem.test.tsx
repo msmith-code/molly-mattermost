@@ -175,6 +175,18 @@ describe('UserAccountTimeOffMenuItems', () => {
         await waitFor(() => expect(visibleLabels()).toEqual({set: true, out: false, clear: false}));
     });
 
+    test('a failed clear keeps "Out of office" and shows the error in the error bar', async () => {
+        setNow('2026-12-01T12:00:00Z');
+        const removeUserTimeOff = jest.spyOn(Client4, 'removeUserTimeOff').mockRejectedValue({message: 'Something went wrong.', status_code: 500});
+        const {store} = renderWithContext(<UserAccountTimeOffMenuItems/>, stateWith(makeMe({timeOff: timeOffWindow('2026-12-21', '2026-12-28')})));
+
+        await userEvent.click(menuItem(/Clear time off/));
+
+        expect(removeUserTimeOff).toHaveBeenCalledWith('me');
+        await waitFor(() => expect(store.getState().errors).toEqual([expect.objectContaining({displayable: true, error: expect.objectContaining({message: 'Something went wrong.'})})]));
+        expect(visibleLabels()).toEqual({set: false, out: true, clear: true});
+    });
+
     test('updates while mounted when the current user changes elsewhere', async () => {
         setNow('2026-12-01T12:00:00Z');
         const me = makeMe({});
