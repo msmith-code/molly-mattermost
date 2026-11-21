@@ -45,25 +45,27 @@ func (a *App) SendAutoResponseIfNecessary(rctx request.CTX, channel *model.Chann
 
 	// Time off is checked on the receiver's own calendar date, and while it is active its reply
 	// replaces the experimental auto-responder message.
-	loc := model.TimeOffLocation(receiver.Timezone)
-	today := model.GetTimeForMillis(post.CreateAt).In(loc).Format("2006-01-02")
-	if timeOff := receiver.GetTimeOff(); timeOff != nil && receiver.DeleteAt == 0 && timeOff.IsActiveOn(today) {
-		if post.IsSystemMessage() {
-			return false, nil
+	if timeOff := receiver.GetTimeOff(); timeOff != nil && receiver.DeleteAt == 0 {
+		loc := model.TimeOffLocation(receiver.Timezone)
+		today := model.GetTimeForMillis(post.CreateAt).In(loc).Format("2006-01-02")
+		if timeOff.IsActiveOn(today) {
+			if post.IsSystemMessage() {
+				return false, nil
+			}
+			// Webhook and slash-command posts carry a human author, so sender.IsBot misses them.
+			if post.GetProp(model.PostPropsFromWebhook) == "true" {
+				return false, nil
+			}
+			autoResponded, err := a.checkIfRespondedToday(post.CreateAt, post.ChannelId, receiverId, loc)
+			if err != nil {
+				return false, model.NewAppError("SendAutoResponseIfNecessary", "app.user.send_auto_response.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+			}
+			if autoResponded {
+				return false, nil
+			}
+			message := a.timeOffAutoResponseMessage(rctx, sender, receiver, timeOff, today)
+			return a.createAutoResponsePost(rctx, channel, receiver, post, message)
 		}
-		// Webhook and slash-command posts carry a human author, so sender.IsBot misses them.
-		if post.GetProp(model.PostPropsFromWebhook) == "true" {
-			return false, nil
-		}
-		autoResponded, err := a.checkIfRespondedToday(post.CreateAt, post.ChannelId, receiverId, loc)
-		if err != nil {
-			return false, model.NewAppError("SendAutoResponseIfNecessary", "app.user.send_auto_response.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-		}
-		if autoResponded {
-			return false, nil
-		}
-		message := a.timeOffAutoResponseMessage(rctx, sender, receiver, timeOff, today)
-		return a.createAutoResponsePost(rctx, channel, receiver, post, message)
 	}
 
 	autoResponded, err := a.checkIfRespondedToday(post.CreateAt, post.ChannelId, receiverId, time.UTC)
