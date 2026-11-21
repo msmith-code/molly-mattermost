@@ -28,9 +28,9 @@ Progress for <TICKET ID>, round <n>:
 ## Before you start
 
 - Find the skills. Read them from the checkout. If one is missing, fetch it from the factory branch
-  (`git fetch origin cursor/code-factory-<suffix>`, then
-  `git show origin/cursor/code-factory-<suffix>:.cursor/skills/<name>/SKILL.md`), the same way
-  validate fetches its helpers. If a skill is on neither, stop and report it.
+  (`git fetch -q origin cursor/code-factory-<suffix>`, then
+  `mkdir -p .cursor/skills/<name> && git archive FETCH_HEAD .cursor/skills/<name> | tar -x --strip-components=3 -C .cursor/skills/<name>`),
+  the same way validate fetches its helpers. If a skill is on neither, stop and report it.
 - Keep state in `temp-docs/<TICKET ID>-progress.md`: the round, the stage, the ticket branch and its
   head, and each stage's result with the time and zone. Read it first: if it exists, resume from the
   stage it records instead of starting over.
