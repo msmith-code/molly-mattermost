@@ -51,6 +51,10 @@ func (a *App) SendAutoResponseIfNecessary(rctx request.CTX, channel *model.Chann
 		if post.IsSystemMessage() {
 			return false, nil
 		}
+		// Webhook and slash-command posts carry a human author, so sender.IsBot misses them.
+		if post.GetProp(model.PostPropsFromWebhook) == "true" {
+			return false, nil
+		}
 		autoResponded, err := a.checkIfRespondedToday(post.CreateAt, post.ChannelId, receiverId, loc)
 		if err != nil {
 			return false, model.NewAppError("SendAutoResponseIfNecessary", "app.user.send_auto_response.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
