@@ -5,10 +5,10 @@ Import it from a journey script under temp-docs/:
     sys.path.insert(0, '.cursor/skills/validate')   # or temp-docs/validate; see SKILL.md
     from journey_lib import Journey
 
-    j = Journey('temp-docs/RMFB-1-artifacts/validation-journey.log')
+    j = Journey('temp-docs/<TICKET ID>-artifacts/validation-journey.log')
     admin = j.login_admin()
     user, token = j.create_user(admin, 'a')
-    status, body, raw, _ = j.curl('PUT', f'/users/{user["id"]}/time_off', token, {...}, label='1. A sets time off')
+    status, body, raw, _ = j.curl('<METHOD>', '/<route>', token, {...}, label='1. A does X')
     j.expect('step 1 status', status, 200)
     sys.exit(j.finish())
 

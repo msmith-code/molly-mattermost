@@ -82,7 +82,8 @@ Only send a command to a session that isn't already running one. The first serve
 everything and can take several minutes. Poll the ping until it returns 200, then check that
 `http://localhost:8065/` returns 200 (the webapp bundle is served).
 
-Email tests (such as `TestResetPassword`) need Inbucket on port 9001, which `postgres redis` doesn't start:
+Any test or journey step that sends email (password reset, invitations, email verification,
+notifications) needs Inbucket on port 9001, which `postgres redis` doesn't start:
 
 ```bash
 docker ps --format '{{.Names}}' | grep -q mattermost-inbucket || docker run -d --name mattermost-inbucket --restart always \
@@ -115,21 +116,23 @@ only the new tests, because regressions hide in the existing ones.
 
 Save each command's full output to its own log in `temp-docs/<TICKET ID>-artifacts/`, and record its exit code.
 
+Run only the rows that apply to what the ticket touched, one log per suite. `<pkgs>` is the
+touched Go packages from step 1, run from `server/` (and from `server/public/` for packages there):
+
 ```bash
 A=$(git rev-parse --show-toplevel)/temp-docs/<TICKET ID>-artifacts; mkdir -p $A
 cd server/public && go test ./model/ -count=1 -v > $A/go-model.log 2>&1; echo "model exit $?"
 # Build an exact -run list from the touched test files' function names:
 names() { grep -ho '^func Test[A-Za-z0-9_]*' "$@" | sed 's/^func //' | sort -u | paste -sd'|'; }
-cd server && go test ./channels/app/ -run "^($(names channels/app/<area>_test.go ...))\$" -count=1 -v -timeout 60m > $A/go-app.log 2>&1
-cd server && go test ./channels/api4/ -run "^($(names channels/api4/<area>_test.go ...))\$" -count=1 -v -timeout 90m > $A/go-api4.log 2>&1
+cd server && go test ./channels/<pkg>/ -run "^($(names channels/<pkg>/<area>_test.go ...))\$" -count=1 -v -timeout 90m > $A/go-<pkg>.log 2>&1   # once per touched package
 cd webapp/platform/client && npx jest --verbose > $A/jest-client.log 2>&1
-cd webapp/channels && npx jest src/<folder>/ --verbose > $A/jest-<folder>.log 2>&1
+cd webapp/channels && npx jest src/<folder>/ --verbose > $A/jest-<folder>.log 2>&1   # once per touched folder
 cd webapp && npm run check-types > $A/check-types.log 2>&1
 cd webapp/channels && npx tsc -b --force > $A/check-types-force.log 2>&1   # tsc -b alone can pass from its cache
 cd <workspace> && npx eslint <changed files in that workspace> >> $A/eslint.log 2>&1   # eslint.config.mjs is per workspace
-cd server && gofmt -l <touched .go files>; go vet ./channels/app/ ./channels/api4/; (cd public && go vet ./model/)
+cd server && gofmt -l <touched .go files> > $A/gofmt-vet.log 2>&1; go vet <pkgs> >> $A/gofmt-vet.log 2>&1
 go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2
-cd server && $(go env GOPATH)/bin/golangci-lint run ./channels/app/ ./channels/api4/; (cd public && $(go env GOPATH)/bin/golangci-lint run ./model/)
+cd server && $(go env GOPATH)/bin/golangci-lint run <pkgs> > $A/golangci-lint.log 2>&1
 ```
 
 Run long Go suites in their own tmux session (for example `<ticket>-go-suites`) and poll the logs.
@@ -151,9 +154,10 @@ cd server && make stop-server
 tmux -f /exec-daemon/tmux.portal.conf send-keys -t mm-server:0.0 "cd $(git rev-parse --show-toplevel)/server && ENABLED_DOCKER_SERVICES='postgres redis' make run-server" C-m
 ```
 
-(Create `mm-server` first, as in step 0, if it doesn't exist.) Wait for ping 200, then check that a
-route the ticket added answers without a session with 401, not 404. A 404 means the server is still
-running old code.
+(Create `mm-server` first, as in step 0, if it doesn't exist.) Wait for ping 200, then prove the
+server runs the branch's code. If the ticket added a route, call it without a session: 401 is right,
+and 404 means the server is still running old code. Otherwise, check one behavior the ticket changed,
+or compare the server process start time with the last commit time.
 
 ## 4. API journey against the running server
 
@@ -167,12 +171,13 @@ reads Postgres in the `mattermost-postgres` container, and records websocket eve
   each rule has its own id when the plan says so.
 - **Permissions:** the callers who must be refused (403, or 404 where the plan says so) are refused,
   and the refused request changed nothing.
-- **Postgres:** read the row after each write, and after each rejected write. Check the stored value,
-  and that `updateat` didn't move when nothing should have been written.
-- **Websocket:** open listeners *before* the first step, one for the actor and one for another user who
-  should be notified. At the end, check that the events arrived in order with the expected payloads,
-  that there were no events for rejected or no-op requests, and that their `update_at` values match the
-  database writes.
+- **Postgres:** read the row the step writes (in whatever table the plan names) after each write, and
+  after each rejected write. Check the stored value, and that the row's update timestamp (usually
+  `updateat`) didn't move when nothing should have been written.
+- **Websocket:** when the plan promises events, open listeners *before* the first step, one for the
+  actor and one for another user who should be notified. At the end, check that the events arrived in
+  order with the expected payloads, that there were no events for rejected or no-op requests, and that
+  any timestamps in them match the database writes.
 - **Playwright:** if the ticket has specs, run them too:
   `cd e2e-tests/playwright && npx playwright test <specs> --project=chrome --no-deps --reporter=list > $A/playwright.log`.
 
@@ -184,10 +189,10 @@ admin = j.login_admin()
 team = j.create_team(admin)
 a, a_token = j.create_user(admin, 'a', team)
 watch = j.listen('A (self)', a_token)
-status, body, raw, _ = j.curl('PUT', f'/users/{a["id"]}/...', a_token, {...}, label='1. A does X')
+status, body, raw, _ = j.curl('<METHOD>', '/<route from the plan>', a_token, {...}, label='1. A does X')
 j.expect('step 1 status', status, 200)
-rows = j.sql(f"select props->>'key', updateat from users where id = '{a['id']}'", 'A after step 1')
-events = watch.events('user_updated')
+rows = j.sql(f"select <columns>, updateat from <table> where id = '<id>'", 'after step 1')
+events = watch.events('<websocket event from the plan>')
 sys.exit(j.finish())
 ```
 
