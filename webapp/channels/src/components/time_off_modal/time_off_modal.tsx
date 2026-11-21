@@ -241,7 +241,12 @@ export default function TimeOffModal({onExited}: Props) {
                             id={noteCounterId}
                             className='TimeOffModal__counter'
                         >
-                            {`${countNoteCodePoints(note)}/${NOTE_MAX_CODE_POINTS}`}
+                            <FormattedMessage
+                                id='time_off_modal.note.counter'
+                                defaultMessage='{count}/{max}'
+                                values={{count: countNoteCodePoints(note), max: NOTE_MAX_CODE_POINTS}}
+                            />
+
                         </div>
                     </div>
                 </div>
