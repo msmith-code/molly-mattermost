@@ -670,4 +670,83 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             )).toBeInTheDocument();
         });
     });
+
+    describe('out of office and Do Not Disturb notices', () => {
+        const dmChannelId = 'dm_channel_id';
+        const activeTimeOff = JSON.stringify({start_date: '2026-12-21', end_date: '2026-12-28', backup_user_id: '', note: ''});
+
+        function dmState(teammateProps: Record<string, string>, teammateStatus: string) {
+            return mergeObjects(initialState, {
+                entities: {
+                    channels: {
+                        channels: {
+                            [dmChannelId]: TestHelper.getChannelMock({
+                                id: dmChannelId,
+                                team_id: '',
+                                type: 'D',
+                                name: 'current_user_id__teammate_user_id',
+                                display_name: 'teammate_username',
+                            }),
+                        },
+                        stats: {[dmChannelId]: {member_count: 2}},
+                        roles: {[dmChannelId]: new Set(['channel_roles'])},
+                    },
+                    users: {
+                        profiles: {
+                            teammate_user_id: TestHelper.getUserMock({
+                                id: 'teammate_user_id',
+                                username: 'teammate_username',
+                                props: teammateProps,
+                            }),
+                        },
+                        statuses: {teammate_user_id: teammateStatus},
+                    },
+                },
+            });
+        }
+
+        function renderNotices(channel: string, state: ReturnType<typeof dmState>) {
+            const {container, unmount} = renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    channelId={channel}
+                />,
+                state,
+            );
+            const notices = {
+                outOfOffice: container.querySelector('.OutOfOfficeWarning')?.textContent ?? null,
+                doNotDisturb: Boolean(container.querySelector('.DoNotDisturbWarning')),
+                textboxEnabled: !(screen.getByTestId('post_textbox') as HTMLTextAreaElement).disabled,
+            };
+            unmount();
+            return notices;
+        }
+
+        beforeEach(() => {
+            jest.useFakeTimers();
+
+            // 10:00 in the viewer's timezone (America/New_York) on Monday, December 21, 2026.
+            jest.setSystemTime(new Date('2026-12-21T15:00:00Z'));
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+        });
+
+        it('shows only the out-of-office notice when the DM teammate is out of office and Do Not Disturb, keeps the message box enabled, and shows the DND notice otherwise', () => {
+            const results = [
+                renderNotices(dmChannelId, dmState({timeOff: activeTimeOff}, 'dnd')),
+                renderNotices(dmChannelId, dmState({}, 'dnd')),
+                renderNotices(dmChannelId, dmState({timeOff: activeTimeOff}, 'online')),
+                renderNotices(channelId, dmState({timeOff: activeTimeOff}, 'dnd')),
+            ];
+
+            expect(results).toEqual([
+                {outOfOffice: 'teammate_username is out of office until Mon, Dec 28.', doNotDisturb: false, textboxEnabled: true},
+                {outOfOffice: null, doNotDisturb: true, textboxEnabled: true},
+                {outOfOffice: 'teammate_username is out of office until Mon, Dec 28.', doNotDisturb: false, textboxEnabled: true},
+                {outOfOffice: null, doNotDisturb: false, textboxEnabled: true},
+            ]);
+        });
+    });
 });

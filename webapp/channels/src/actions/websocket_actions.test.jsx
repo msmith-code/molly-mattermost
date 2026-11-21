@@ -5,7 +5,7 @@ import cloneDeep from 'lodash/cloneDeep';
 
 import {WebSocketEvents} from '@mattermost/client';
 
-import {ChannelTypes, CloudTypes, TeamTypes} from 'mattermost-redux/action_types';
+import {ChannelTypes, CloudTypes, TeamTypes, UserTypes} from 'mattermost-redux/action_types';
 import {fetchMyCategories} from 'mattermost-redux/actions/channel_categories';
 import {fetchAllMyTeamsChannels} from 'mattermost-redux/actions/channels';
 import {getCustomProfileAttributeFields} from 'mattermost-redux/actions/general';
@@ -57,6 +57,7 @@ import {
     handleCloudSubscriptionChanged,
     handleGroupAddedMemberEvent,
     handleStatusChangedEvent,
+    handleUserUpdatedEvent,
     handleCustomAttributeValuesUpdated,
     handleCustomAttributesCreated,
     handleCustomAttributesUpdated,
@@ -2146,5 +2147,59 @@ describe('handleFileUploadRejected', () => {
         const closeModalAction = testStore.getActions().find((action) => action.type === ActionTypes.MODAL_CLOSE);
         expect(closeModalAction).toBeDefined();
         expect(closeModalAction.modalId).toBe(ModalIdentifiers.INFO_TOAST);
+    });
+});
+
+describe('handleUserUpdatedEvent', () => {
+    const oldTimeOff = JSON.stringify({start_date: '2026-12-21', end_date: '2026-12-28', backup_user_id: '', note: ''});
+    const newTimeOff = JSON.stringify({start_date: '2026-12-22', end_date: '2026-12-29', backup_user_id: '', note: ''});
+    const originalMockState = mockState;
+
+    beforeEach(() => {
+        store.dispatch.mockClear();
+        mockState = mergeObjects(originalMockState, {
+            entities: {users: {profiles: {currentUserId: {update_at: 1, props: {timeOff: oldTimeOff}}}}},
+        });
+    });
+
+    afterEach(() => {
+        mockState = originalMockState;
+    });
+
+    // Applies the profile actions the handler dispatched to a real store that already has the old time off.
+    function storedTimeOff(userId) {
+        const testStore = realConfigureStore({
+            entities: {
+                users: {
+                    currentUserId: 'currentUserId',
+                    profiles: {
+                        currentUserId: {id: 'currentUserId', update_at: 1, props: {timeOff: oldTimeOff}},
+                        user: {id: 'user', update_at: 1, props: {timeOff: oldTimeOff}},
+                    },
+                },
+            },
+        });
+        for (const [action] of store.dispatch.mock.calls) {
+            if (action?.type === UserTypes.RECEIVED_PROFILE || action?.type === UserTypes.RECEIVED_ME) {
+                testStore.dispatch(action);
+            }
+        }
+        return testStore.getState().entities.users.profiles[userId].props?.timeOff;
+    }
+
+    test('clears props that the event omits because they became empty, for other users and the current user, and still applies new props', async () => {
+        const results = [];
+        for (const [userId, props] of [['user', undefined], ['user', {timeOff: newTimeOff}], ['currentUserId', undefined], ['currentUserId', {timeOff: newTimeOff}]]) {
+            store.dispatch.mockClear();
+            const user = {id: userId, roles: 'system_user', update_at: 2};
+            if (props) {
+                user.props = props;
+            }
+            // eslint-disable-next-line no-await-in-loop
+            await handleUserUpdatedEvent({event: WebSocketEvents.UserUpdated, data: {user}});
+            results.push(storedTimeOff(userId));
+        }
+
+        expect(results).toEqual([undefined, newTimeOff, undefined, newTimeOff]);
     });
 });
