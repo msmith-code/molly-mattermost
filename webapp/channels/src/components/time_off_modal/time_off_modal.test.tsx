@@ -244,6 +244,25 @@ describe('TimeOffModal', () => {
         expect(setUserTimeOff).toHaveBeenCalledWith('me', {start_date: '2026-12-21', end_date: '2026-12-28', backup_user_id: bella.id, note: ''});
     });
 
+    test('a teammate the server finds by real name is offered even when names show as usernames', async () => {
+        const carol = TestHelper.getUserMock({id: 'carol00000000000000000000c', username: 'carol', first_name: 'Rosa', last_name: 'Diaz', nickname: ''});
+        const searchUsers = jest.spyOn(Client4, 'searchUsers').mockResolvedValue([carol]);
+        const setUserTimeOff = jest.spyOn(Client4, 'setUserTimeOff').mockResolvedValue({start_date: '2026-12-21', end_date: '2026-12-28', backup_user_id: carol.id, note: ''});
+        renderWithContext(<TimeOffModal onExited={onExited}/>, stateWith());
+
+        setDate('Start date', '2026-12-21');
+        setDate('End date', '2026-12-28');
+        await userEvent.type(field('Backup (optional)'), 'Rosa');
+
+        await waitFor(() => expect(searchUsers).toHaveBeenCalledWith('Rosa', expect.anything()));
+        await waitFor(() => expect(screen.queryByRole('option', {name: '@carol'})).toBeInTheDocument());
+        expect(screen.queryByText('No people found')).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('option', {name: '@carol'}));
+        await userEvent.click(button('Save'));
+
+        expect(setUserTimeOff).toHaveBeenCalledWith('me', {start_date: '2026-12-21', end_date: '2026-12-28', backup_user_id: carol.id, note: ''});
+    });
+
     test('a window that has already ended opens the modal empty', () => {
         const ended = JSON.stringify({start_date: '2026-11-20', end_date: '2026-11-30', backup_user_id: bella.id, note: 'Old trip'});
         renderWithContext(<TimeOffModal onExited={onExited}/>, stateWith({timeOff: ended}, [bella]));
