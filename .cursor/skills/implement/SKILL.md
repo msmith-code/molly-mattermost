@@ -101,11 +101,11 @@ The running dev server doesn't reload Go code. Restart it before Playwright or t
 cd server && ENABLED_DOCKER_SERVICES='postgres redis' make restart-server
 ```
 
-Wait for `/api/v4/system/ping` to return 200, and check a new route no longer returns 404.
-Then run:
+Wait for `/api/v4/system/ping` to return 200. If the ticket adds a route, check that it no
+longer returns 404; otherwise check some behavior the ticket changed. Then run the ticket's specs:
 
 ```bash
-cd e2e-tests/playwright && npx playwright test specs/functional/channels/<feature>/ --project=chrome --no-deps --reporter=list
+cd e2e-tests/playwright && npx playwright test <the specs the plan names or scaffold wrote> --project=chrome --no-deps --reporter=list
 ```
 
 For the plan's journey, write a script under `temp-docs/` (not committed) that calls the API
