@@ -2202,4 +2202,10 @@ describe('handleUserUpdatedEvent', () => {
 
         expect(results).toEqual([undefined, newTimeOff, undefined, newTimeOff]);
     });
+
+    test('ignores an event without a user', async () => {
+        await handleUserUpdatedEvent({event: WebSocketEvents.UserUpdated, data: {}});
+
+        expect(store.dispatch).not.toHaveBeenCalled();
+    });
 });

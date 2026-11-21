@@ -1522,7 +1522,11 @@ export async function handleUserUpdatedEvent(msg: WebSocketMessages.UserUpdated)
     const state = getState();
     const currentUser = getCurrentUser(state);
     const receivedUser = msg.data.user;
-    if (receivedUser && receivedUser.props) {
+    if (!receivedUser) {
+        return;
+    }
+
+    if (receivedUser.props) {
         const customStatus = receivedUser.props.customStatus ? JSON.parse(receivedUser.props.customStatus) : undefined;
         dispatch(loadCustomEmojisIfNeeded([customStatus?.emoji]));
     }
