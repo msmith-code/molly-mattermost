@@ -14,9 +14,11 @@ disable-model-invocation: true
 # Scaffold failing tests from a plan
 
 Invoke as `/scaffold <TICKET ID>` (for example `/scaffold RMFB-1`). The output is
-one commit on the ticket branch containing tests and compile-only stubs. Every
-test fails on an assertion against those stubs, and is shown to pass against a
-correct implementation that is never committed.
+one commit on the ticket branch containing tests and compile-only stubs. On the
+first round, every test fails on an assertion against those stubs. In later rounds,
+tests for behaviour that already exists may pass when step 6 proves they fail under a
+bug variant. Every test is shown to pass against a correct implementation that is never
+committed.
 
 ```
 Progress:
@@ -25,7 +27,7 @@ Progress:
 - [ ] 3. Write stubs that return placeholder values
 - [ ] 4. Write the tests
 - [ ] 5. Run every suite and check how each test fails
-- [ ] 6. Prove the environment-dependent tests (timezone, locale) can fail
+- [ ] 6. Prove environment-dependent and allowed-passing tests can fail
 - [ ] 7. Lint, type-check, commit, save artifacts, report
 ```
 
@@ -98,6 +100,8 @@ Stubs have the final signatures and exported names; their bodies are placeholder
   `expect(days.map((d) => isActive(w, d))).toEqual([false, true, true, true, false])`.
 - Don't keep a test that only checks behavior that exists today (for example, "patch
   without props leaves the value alone"). Fold it into a test that fails, as one more step.
+  In a later round, a strengthened test for behavior the code already has may pass; list it
+  for step 6 instead of folding it to fail on the current code.
 - Go: use a fixed `now`, not `time.Now()`. In api4, use `Setup(t).InitBasic(t)`, `CheckErrorID`
   and `CheckForbiddenStatus`, and read stored values through the store, not the response.
   Enable whatever config the tests need: bot creation, guest accounts with a `guests` test
@@ -174,7 +178,8 @@ cd server/public && go vet ./model/ && go test ./model/ -run '<Feature>' -count=
 cd server && go test ./channels/store/sqlstore/ -run '<StoreTests>' -count=1 -v > /tmp/run-store.txt 2>&1
 cd server && go test ./channels/app/ -run '<AppTests>' -count=1 -v > /tmp/run-app.txt 2>&1
 cd server && go test ./channels/api4/ -run '<Feature>' -count=1 -v > /tmp/run-api4.txt 2>&1
-python3 .cursor/skills/scaffold/check_go_failures.py /tmp/run-*.txt
+python3 .cursor/skills/scaffold/check_go_failures.py /tmp/run-*.txt \
+  ${ALLOW_PASSED_FILE:+--allow-passed-file "$ALLOW_PASSED_FILE"}
 cd webapp/channels && npx jest <new test files under src/> --verbose
 cd webapp/platform/client && npx jest src/client4.test.ts -t '<describe name>' --verbose
 cd e2e-tests/playwright && npx playwright test <new specs> --project=chrome --no-deps --reporter=list
@@ -185,17 +190,23 @@ assertion (for example a panic, timeout or `t.Fatal`). For Jest and Playwright, 
 must show `expect(...)` with Expected/Received, or a `.resolves`/`.rejects` mismatch. It must
 not show `Cannot find module`, `SyntaxError`, a TypeScript error or an uncaught throw.
 
-Fix and re-run until every test fails on an assertion:
+Fix and re-run until every test fails on an assertion, except tests step 6 allows to pass
+(`/tmp/<ticket>-proof/allowed-passing.txt` — set `ALLOW_PASSED_FILE` to that path for
+`check_go_failures.py` once step 6 has written it):
 
 | Result | Fix |
 |---|---|
 | Compile or import error | Add the missing stub or export |
-| Passes | Make the stub return a placeholder, strengthen the test, or fold it into one that fails |
+| Passes | Make the stub return a placeholder, strengthen the test, or fold it into one that fails. In a later round, if the behavior already exists, list the test for step 6 instead |
 | Panics or throws outside an assertion | Add a `require`/`expect` guard before the line that crashes |
 
-## 6. Prove the tests that can't fail inside Jest
+For Jest and Playwright, the same allowed-passing list applies: a listed test may pass on
+the current code; unlisted passes still fail the round.
 
-For every test whose failure depends on the environment (timezone, locale, clock):
+## 6. Prove environment-dependent and allowed-passing tests can fail
+
+For every test whose failure depends on the environment (timezone, locale, clock), and
+for every test in a later round that passed because the behavior already exists (any layer):
 
 1. Write a correct reference implementation to `/tmp/<ticket>-proof/reference.ts`, and one
    variant per bug the test should catch. Timezone examples: ignores the `timeZone` argument;
@@ -208,8 +219,13 @@ For every test whose failure depends on the environment (timezone, locale, clock
    fail per test. Restore the stub in a `finally` block and confirm with `cmp`.
 3. Expect: the reference passes every test in the file, and every environment-dependent
    test fails under at least one variant. If an old test set `process.env.TZ` or `LANG`,
-   show it passes against a buggy variant.
-4. Never commit the reference or the variants.
+   show it passes against a buggy variant. Every later-round test that passed on the current
+   code fails under at least one variant.
+4. Write every test name that may pass on the current scaffold to
+   `/tmp/<ticket>-proof/allowed-passing.txt` (one leaf name per line for Go; file path plus
+   test title for Jest and Playwright). Re-run step 5 with
+   `ALLOW_PASSED_FILE=/tmp/<ticket>-proof/allowed-passing.txt`.
+5. Never commit the reference or the variants.
 
 ## 7. Finish
 
