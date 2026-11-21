@@ -564,6 +564,36 @@ func TestSendTimeOffAutoResponse(t *testing.T) {
 		assert.Empty(t, autoResponderPostsIn(t, th, botChannel.Id))
 	})
 
+	t.Run("no reply for webhook posts", func(t *testing.T) {
+		propsByCase := []model.StringInterface{
+			{model.PostPropsFromWebhook: "true", model.PostPropsOverrideUsername: "deploy-hook"},
+			nil,
+		}
+		got := make([]bool, len(propsByCase))
+		var webhookChannel *model.Channel
+		for i, props := range propsByCase {
+			receiver := createTimeOffUser(t, th, nil, window)
+			channel := directChannelBetween(t, th, sender.Id, receiver.Id)
+			if i == 0 {
+				webhookChannel = channel
+			}
+			post, err := th.App.Srv().Store().Post().Save(th.Context, &model.Post{
+				ChannelId: channel.Id,
+				UserId:    sender.Id,
+				Message:   "build finished " + model.NewId(),
+				CreateAt:  at,
+				Props:     props,
+			})
+			require.NoError(t, err)
+			sent, appErr := th.App.SendAutoResponseIfNecessary(th.Context, channel, sender, post)
+			require.Nil(t, appErr)
+			got[i] = sent
+		}
+
+		assert.Equal(t, []bool{false, true}, got)
+		assert.Empty(t, autoResponderPostsIn(t, th, webhookChannel.Id))
+	})
+
 	t.Run("a self DM gets the reply", func(t *testing.T) {
 		receiver := createTimeOffUser(t, th, nil, window)
 		channel := directChannelBetween(t, th, receiver.Id, receiver.Id)
