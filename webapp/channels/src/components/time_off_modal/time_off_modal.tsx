@@ -100,11 +100,22 @@ export default function TimeOffModal({onExited}: Props) {
     // react-overlays closes the modal only for a keydown whose keyCode is 27, so this also closes it
     // for an Escape that sets only `key`, as synthetic events do. The backup select stops the Escape
     // that closes its own menu before it reaches here or the document.
+    // Enter saves from the date and note fields only: in the backup search it picks an option, and on
+    // a button it presses that button.
     const handleKeydown = useCallback((event?: KeyboardEvent<HTMLDivElement>) => {
-        if (event && isKeyPressed(event, Constants.KeyCodes.ESCAPE)) {
-            setShow(false);
+        if (!event) {
+            return;
         }
-    }, []);
+        if (isKeyPressed(event, Constants.KeyCodes.ESCAPE)) {
+            setShow(false);
+            return;
+        }
+        const target = event.target as HTMLElement;
+        if (isKeyPressed(event, Constants.KeyCodes.ENTER) && !event.defaultPrevented && target.tagName === 'INPUT' && !target.closest('.TimeOffModal__backup')) {
+            event.preventDefault();
+            handleSave();
+        }
+    }, [handleSave]);
 
     const startErrorId = shownErrors.start_date ? `${START_ID}Error` : undefined;
     const endErrorId = shownErrors.end_date ? `${END_ID}Error` : undefined;
