@@ -7,6 +7,7 @@ import {useDispatch, useSelector} from 'react-redux';
 
 import {CalendarOutlineIcon, CloseCircleOutlineIcon} from '@mattermost/compass-icons/components';
 
+import {logError, LogErrorBarMode} from 'mattermost-redux/actions/errors';
 import {removeMyTimeOff} from 'mattermost-redux/actions/time_off';
 import {getCurrentTimezone} from 'mattermost-redux/selectors/entities/timezone';
 import {getCurrentUser} from 'mattermost-redux/selectors/entities/users';
@@ -36,8 +37,11 @@ export default function UserAccountTimeOffMenuItems() {
         }));
     }
 
-    function clearTimeOff() {
-        dispatch(removeMyTimeOff());
+    async function clearTimeOff() {
+        const result = await dispatch(removeMyTimeOff());
+        if (result.error) {
+            dispatch(logError(result.error, {errorBarMode: LogErrorBarMode.Always}));
+        }
     }
 
     // A window that has already ended counts as not set: readers decide from the dates.
