@@ -156,6 +156,34 @@ func TestUserTimeOffProps(t *testing.T) {
 		})
 	}
 
+	t.Run("get returns nil for dates that don't exist on the calendar", func(t *testing.T) {
+		windows := map[string][2]string{
+			"valid window":            {"2026-12-21", "2026-12-28"},
+			"valid leap day":          {"2028-02-29", "2028-03-01"},
+			"start February 30":       {"2026-02-30", "2026-03-02"},
+			"start month 13":          {"2026-13-01", "2026-12-28"},
+			"start month 00":          {"2026-00-10", "2026-12-28"},
+			"end day 00":              {"2026-12-21", "2026-12-00"},
+			"end day 32":              {"2026-12-21", "2026-12-32"},
+			"end February 29 in 2027": {"2027-02-20", "2027-02-29"},
+		}
+		got := map[string]bool{}
+		for name, dates := range windows {
+			u := &User{Id: NewId(), Props: StringMap{UserPropsKeyTimeOff: `{"start_date":"` + dates[0] + `","end_date":"` + dates[1] + `"}`}}
+			got[name] = u.GetTimeOff() != nil
+		}
+		assert.Equal(t, map[string]bool{
+			"valid window":            true,
+			"valid leap day":          true,
+			"start February 30":       false,
+			"start month 13":          false,
+			"start month 00":          false,
+			"end day 00":              false,
+			"end day 32":              false,
+			"end February 29 in 2027": false,
+		}, got)
+	})
+
 	t.Run("get returns nil for a bot even when the prop is valid", func(t *testing.T) {
 		u := &User{Id: NewId(), IsBot: true}
 		raw, err := json.Marshal(window)

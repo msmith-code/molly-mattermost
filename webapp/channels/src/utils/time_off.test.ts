@@ -60,6 +60,33 @@ describe('utils/time_off', () => {
             expect(getUserTimeOff(user)).toBeUndefined();
         });
 
+        test('should return undefined for dates that do not exist on the calendar', () => {
+            const windows: Record<string, [string, string]> = {
+                'valid window': ['2026-12-21', '2026-12-28'],
+                'valid leap day': ['2028-02-29', '2028-03-01'],
+                'start February 30': ['2026-02-30', '2026-03-02'],
+                'start month 13': ['2026-13-01', '2026-12-28'],
+                'start month 00': ['2026-00-10', '2026-12-28'],
+                'end day 00': ['2026-12-21', '2026-12-00'],
+                'end day 32': ['2026-12-21', '2026-12-32'],
+                'end February 29 in 2027': ['2027-02-20', '2027-02-29'],
+            };
+            const found = Object.fromEntries(Object.entries(windows).map(([name, [start, end]]) => {
+                const user = TestHelper.getUserMock({props: {timeOff: JSON.stringify({start_date: start, end_date: end})}});
+                return [name, getUserTimeOff(user) !== undefined];
+            }));
+            expect(found).toEqual({
+                'valid window': true,
+                'valid leap day': true,
+                'start February 30': false,
+                'start month 13': false,
+                'start month 00': false,
+                'end day 00': false,
+                'end day 32': false,
+                'end February 29 in 2027': false,
+            });
+        });
+
         test('should ignore time off on bots', () => {
             const bot = TestHelper.getUserMock({is_bot: true, props: {timeOff: JSON.stringify(window)}});
             expect(getUserTimeOff(bot)).toBeUndefined();
