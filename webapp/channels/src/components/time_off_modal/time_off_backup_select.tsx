@@ -1,7 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useEffect, useMemo} from 'react';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import type {KeyboardEvent} from 'react';
 import {useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 import type {SingleValue, StylesConfig} from 'react-select';
@@ -75,6 +76,17 @@ export default function TimeOffBackupSelect({inputId, value, onChange, described
         onChange(option?.value ?? '');
     }, [onChange]);
 
+    // The modal closes on any Escape that reaches `document` (react-overlays listens there for
+    // keyCode 27 and ignores defaultPrevented), so an Escape that only closes this menu stops here.
+    const [menuOpen, setMenuOpen] = useState(false);
+    const handleMenuOpen = useCallback(() => setMenuOpen(true), []);
+    const handleMenuClose = useCallback(() => setMenuOpen(false), []);
+    const handleKeyDown = useCallback((event: KeyboardEvent<HTMLDivElement>) => {
+        if (menuOpen && event.key === 'Escape') {
+            event.stopPropagation();
+        }
+    }, [menuOpen]);
+
     let selected: Option | null = null;
     if (value && selectedUser) {
         selected = toOption(selectedUser, teammateNameDisplay);
@@ -91,6 +103,9 @@ export default function TimeOffBackupSelect({inputId, value, onChange, described
             loadOptions={loadOptions}
             value={selected}
             onChange={handleChange}
+            onKeyDown={handleKeyDown}
+            onMenuOpen={handleMenuOpen}
+            onMenuClose={handleMenuClose}
             menuPortalTarget={document.body}
             styles={styles}
             placeholder={formatMessage({id: 'time_off_modal.backup.placeholder', defaultMessage: 'Search for a teammate'})}

@@ -95,10 +95,11 @@ export default function TimeOffModal({onExited}: Props) {
 
     const handleHide = useCallback(() => setShow(false), []);
 
-    // The modal library only recognizes Escape by the deprecated keyCode, which some keyboards and
-    // input tools report as 0. An Escape that closed the backup search menu is already handled.
+    // react-overlays closes the modal only for a keydown whose keyCode is 27, so this also closes it
+    // for an Escape that sets only `key`, as synthetic events do. The backup select stops the Escape
+    // that closes its own menu before it reaches here or the document.
     const handleKeydown = useCallback((event?: KeyboardEvent<HTMLDivElement>) => {
-        if (event && !event.defaultPrevented && isKeyPressed(event, Constants.KeyCodes.ESCAPE)) {
+        if (event && isKeyPressed(event, Constants.KeyCodes.ESCAPE)) {
             setShow(false);
         }
     }, []);
