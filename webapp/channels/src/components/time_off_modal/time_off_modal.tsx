@@ -37,11 +37,13 @@ export default function TimeOffModal({onExited}: Props) {
     const currentUser = useSelector(getCurrentUser);
     const timezone = useSelector(getCurrentTimezone);
 
+    // "Today" in the user's timezone, as the account menu reads it. The form validates against it too.
+    const today = getLocalDateString(new Date(), timezone);
+
     // Pre-fills only a window that hasn't ended, matching what the account menu shows as set.
     // Read once, so a websocket update while the modal is open doesn't overwrite the user's edits.
     const [initial] = useState(() => {
         const timeOff = getUserTimeOff(currentUser);
-        const today = getLocalDateString(new Date(), timezone);
         return timeOff && timeOff.end_date >= today ? timeOff : undefined;
     });
 
@@ -54,7 +56,7 @@ export default function TimeOffModal({onExited}: Props) {
     const [saving, setSaving] = useState(false);
     const [serverError, setServerError] = useState('');
 
-    const errors = getTimeOffFormErrors({start_date: startDate, end_date: endDate, note});
+    const errors = getTimeOffFormErrors({start_date: startDate, end_date: endDate, note}, today);
     const isValid = Object.keys(errors).length === 0;
 
     // "Required" waits until the field has been touched, so a new form doesn't open covered in errors.
@@ -270,6 +272,13 @@ function EndDateError({error}: {error: NonNullable<TimeOffFormErrors['end_date']
             <FormattedMessage
                 id='time_off_modal.end_date.too_long'
                 defaultMessage='Time off can be at most 365 days.'
+            />
+        );
+    case 'in_past':
+        return (
+            <FormattedMessage
+                id='time_off_modal.end_date.in_past'
+                defaultMessage="The end date can't be in the past."
             />
         );
     default:

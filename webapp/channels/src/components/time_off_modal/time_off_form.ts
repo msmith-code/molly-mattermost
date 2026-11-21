@@ -35,24 +35,27 @@ function parseDate(value: string): number | undefined {
     return date.getTime();
 }
 
-// Mirrors model.TimeOff.IsValid on the server, in the same order within each field. The server's
-// "already over" rule and the backup checks stay server-only; the modal shows their messages.
-export function getTimeOffFormErrors(form: TimeOffForm, today?: string): TimeOffFormErrors { // eslint-disable-line @typescript-eslint/no-unused-vars
+// Mirrors model.TimeOff.IsValid on the server, in the same order within each field. With `today`
+// (YYYY-MM-DD in the user's timezone), an end date before it is "in_past": stricter than the server,
+// which allows yesterday in UTC, so the form can't save a window the account menu shows as over.
+// The backup checks stay server-only; the modal shows their messages.
+export function getTimeOffFormErrors(form: TimeOffForm, today?: string): TimeOffFormErrors {
     const errors: TimeOffFormErrors = {};
 
     const start = parseDate(form.start_date);
     const end = parseDate(form.end_date);
+    const todayTime = today === undefined ? undefined : parseDate(today);
     if (start === undefined) {
         errors.start_date = 'required';
     }
     if (end === undefined) {
         errors.end_date = 'required';
-    } else if (start !== undefined) {
-        if (end < start) {
-            errors.end_date = 'before_start';
-        } else if (Math.round((end - start) / DAY_MS) + 1 > TIME_OFF_MAX_DAYS) {
-            errors.end_date = 'too_long';
-        }
+    } else if (start !== undefined && end < start) {
+        errors.end_date = 'before_start';
+    } else if (start !== undefined && Math.round((end - start) / DAY_MS) + 1 > TIME_OFF_MAX_DAYS) {
+        errors.end_date = 'too_long';
+    } else if (todayTime !== undefined && end < todayTime) {
+        errors.end_date = 'in_past';
     }
 
     if (countNoteCodePoints(form.note) > NOTE_MAX_CODE_POINTS) {

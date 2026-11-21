@@ -6976,6 +6976,7 @@
   "time_off_modal.backup.no_results": "No people found",
   "time_off_modal.backup.placeholder": "Search for a teammate",
   "time_off_modal.end_date.before_start": "The end date can't be before the start date.",
+  "time_off_modal.end_date.in_past": "The end date can't be in the past.",
   "time_off_modal.end_date.label": "End date",
   "time_off_modal.end_date.required": "Choose an end date.",
   "time_off_modal.end_date.too_long": "Time off can be at most 365 days.",
