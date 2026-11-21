@@ -245,7 +245,7 @@ $profilePopoverBorderWidth: 1px;
 
             .user-popover__time-off-note {
                 overflow-wrap: anywhere;
-                white-space: normal;
+                white-space: pre-line;
             }
 
             .user-popover__set-status {
