@@ -119,6 +119,7 @@ export default function TimeOffBackupSelect({inputId, value, onChange, described
             components={selectComponents}
             isClearable={true}
             cacheOptions={true}
+            filterOption={null}
             loadOptions={loadOptions}
             value={selected}
             onChange={handleChange}
