@@ -234,7 +234,7 @@ Branch `<branch>` at `<sha>`, <date and time with zone>. Result: PASSED | FAILED
 | Suite | Command | Result | Log |   <- one row per suite and gate, with counts; explain every skip, warning and rerun
 
 ## Server
-How it was started or restarted, the process start time, the new route's status without a session, and any containers you started.
+How it was started or restarted, the process start time, how you proved it runs the branch's code (step 3), and any containers you started.
 
 ## Journey: <passed>/<total> checks
 | Step | REST | Postgres | Websocket |   <- one row per plan step
