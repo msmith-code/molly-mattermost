@@ -196,6 +196,7 @@ docker-compose.override.yaml
 .cursor/agents/*
 !.cursor/agents/matty-hypothesis-checker.md
 !.cursor/agents/matty-independent-investigation.md
+!.cursor/agents/implement-task.md
 temp-docs/
 server/prev-report.xml
 server/prev-gotestsum.json
