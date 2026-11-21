@@ -37,6 +37,7 @@ import ProfilePopoverName from './profile_popover_name';
 import ProfilePopoverOtherUserRow from './profile_popover_other_user_row';
 import ProfilePopoverOverrideDisclaimer from './profile_popover_override_disclaimer';
 import ProfilePopoverSelfUserRow from './profile_popover_self_user_row';
+import ProfilePopoverTimeOff from './profile_popover_time_off';
 import ProfilePopoverTimezone from './profile_popover_timezone';
 import ProfilePopoverTitle from './profile_popover_title';
 
@@ -206,6 +207,11 @@ const ProfilePopover = ({
                         hideStatus={hideStatus}
                     />
                 )}
+                <ProfilePopoverTimeOff
+                    user={user}
+                    currentUserTimezone={currentUserTimezone}
+                    haveOverrideProp={haveOverrideProp}
+                />
                 <ProfilePopoverTimezone
                     currentUserTimezone={currentUserTimezone}
                     profileUserTimezone={user.timezone}
