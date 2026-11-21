@@ -1521,11 +1521,15 @@ export async function handleUserUpdatedEvent(msg: WebSocketMessages.UserUpdated)
 
     const state = getState();
     const currentUser = getCurrentUser(state);
-    const user = msg.data.user;
-    if (user && user.props) {
-        const customStatus = user.props.customStatus ? JSON.parse(user.props.customStatus) : undefined;
+    const receivedUser = msg.data.user;
+    if (receivedUser && receivedUser.props) {
+        const customStatus = receivedUser.props.customStatus ? JSON.parse(receivedUser.props.customStatus) : undefined;
         dispatch(loadCustomEmojisIfNeeded([customStatus?.emoji]));
     }
+
+    // The server omits props once they're empty, so a missing field means every prop was removed. Without this,
+    // merging into the stored profile would keep the removed props (for example a cleared time off).
+    const user = {...receivedUser, props: receivedUser.props ?? {}};
 
     if (currentUser.id === user.id) {
         if (user.update_at > currentUser.update_at) {
