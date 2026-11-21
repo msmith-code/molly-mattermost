@@ -5039,6 +5039,50 @@
     "translation": "Session attributes are not enabled."
   },
   {
+    "id": "api.user.time_off.backup_invalid.app_error",
+    "translation": "The backup must be a valid user id."
+  },
+  {
+    "id": "api.user.time_off.backup_is_self.app_error",
+    "translation": "You can't be your own backup."
+  },
+  {
+    "id": "api.user.time_off.backup_unavailable.app_error",
+    "translation": "The backup must be an active person you can see."
+  },
+  {
+    "id": "api.user.time_off.end_before_start.app_error",
+    "translation": "The end date must be on or after the start date."
+  },
+  {
+    "id": "api.user.time_off.in_past.app_error",
+    "translation": "This time off has already ended."
+  },
+  {
+    "id": "api.user.time_off.invalid_body.app_error",
+    "translation": "The request body must be a time-off object."
+  },
+  {
+    "id": "api.user.time_off.invalid_end_date.app_error",
+    "translation": "The end date must be a real date in YYYY-MM-DD format."
+  },
+  {
+    "id": "api.user.time_off.invalid_start_date.app_error",
+    "translation": "The start date must be a real date in YYYY-MM-DD format."
+  },
+  {
+    "id": "api.user.time_off.note_too_long.app_error",
+    "translation": "The note can't be longer than 100 characters."
+  },
+  {
+    "id": "api.user.time_off.target_is_bot.app_error",
+    "translation": "Bots can't have time off."
+  },
+  {
+    "id": "api.user.time_off.too_long.app_error",
+    "translation": "Time off can't be longer than 365 days."
+  },
+  {
     "id": "api.user.update_active.cannot_enable_guest_when_guest_feature_is_disabled.app_error",
     "translation": "You cannot activate a guest account because Guest Access feature is not enabled."
   },

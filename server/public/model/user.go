@@ -739,6 +739,7 @@ func (u *User) SanitizeInput(isAdmin bool) {
 	u.MfaUsedTimestamps = StringArray{}
 	u.Email = strings.TrimSpace(u.Email)
 	u.LastActivityAt = 0
+	delete(u.Props, UserPropsKeyTimeOff)
 }
 
 func (u *User) ClearNonProfileFields(asAdmin bool) {

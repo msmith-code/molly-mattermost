@@ -368,6 +368,7 @@ func Init(srv *app.Server) (*API, error) {
 	api.InitRecap()
 	api.InitCommand()
 	api.InitStatus()
+	api.InitTimeOff()
 	api.InitWebSocket()
 	api.InitEmoji()
 	api.InitOAuth()

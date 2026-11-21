@@ -2882,6 +2882,9 @@ func (a *App) ConvertBotToUser(rctx request.CTX, bot *model.Bot, userPatch *mode
 	}
 
 	user.Patch(userPatch)
+	// A bot can't hold time off, so a value left from before a user-to-bot conversion or sent
+	// in the patch must not become active on the new user.
+	user.ClearTimeOff()
 
 	user, err := a.UpdateUser(rctx, user, false)
 	if err != nil {

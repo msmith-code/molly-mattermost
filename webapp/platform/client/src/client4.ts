@@ -154,6 +154,7 @@ import type {
     UserStatus,
     GetFilteredUsersStatsOpts,
     UserCustomStatus,
+    TimeOff,
 } from '@mattermost/types/users';
 import type {DeepPartial, PartialExcept, RelationOneToOne} from '@mattermost/types/utilities';
 
@@ -1201,6 +1202,21 @@ export default class Client4 {
         return this.doFetch(
             `${this.getUserRoute('me')}/status/custom/recent/delete`,
             {method: 'post', body: JSON.stringify(customStatus)},
+        );
+    };
+
+    // Resolves to the window as the server saved it (note and backup id trimmed).
+    setUserTimeOff = (userId: string, timeOff: TimeOff) => {
+        return this.doFetch<TimeOff>(
+            `${this.getUserRoute(userId)}/time_off`,
+            {method: 'put', body: JSON.stringify(timeOff)},
+        );
+    };
+
+    removeUserTimeOff = (userId: string) => {
+        return this.doFetch<StatusOK>(
+            `${this.getUserRoute(userId)}/time_off`,
+            {method: 'delete'},
         );
     };
 

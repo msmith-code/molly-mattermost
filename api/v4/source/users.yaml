@@ -1253,6 +1253,102 @@
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  "/api/v4/users/{user_id}/time_off":
+    put:
+      tags:
+        - users
+      summary: Set a user's time off
+      description: >
+        Saves the user's time-off window, replacing any existing one. The window
+        is stored under the user's `props.timeOff` and a `user_updated` event is
+        sent. The response is the window as saved: the note and backup id are
+        trimmed, and missing optional fields are returned as empty strings.
+
+        Each invalid field returns `400` with its own error id, such as
+        `api.user.time_off.end_before_start.app_error`. A backup user who
+        doesn't exist, can't be seen by the caller, is deactivated, or is a bot
+        always returns `api.user.time_off.backup_unavailable.app_error`. Bots
+        can't have time off (`api.user.time_off.target_is_bot.app_error`).
+
+        `props.timeOff` can only be changed through this endpoint; other user
+        update endpoints keep the stored value.
+
+        ##### Permissions
+
+        Must be logged in as the user, or have the `edit_other_users` permission
+        (editing a system admin also requires `manage_system`). Use `me` as the
+        user id for the current user.
+
+        __Minimum server version__: 11.9
+      operationId: SetUserTimeOff
+      parameters:
+        - name: user_id
+          in: path
+          description: User GUID, or `me`
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TimeOff"
+        description: The time-off window to save
+        required: true
+      responses:
+        "200":
+          description: Time off saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimeOff"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags:
+        - users
+      summary: Clear a user's time off
+      description: >
+        Removes the user's time-off window by deleting `props.timeOff`, and sends
+        a `user_updated` event. Returns `200` when no window is set, without
+        changing the user.
+
+        ##### Permissions
+
+        Must be logged in as the user, or have the `edit_other_users` permission
+        (editing a system admin also requires `manage_system`). Use `me` as the
+        user id for the current user.
+
+        __Minimum server version__: 11.9
+      operationId: RemoveUserTimeOff
+      parameters:
+        - name: user_id
+          in: path
+          description: User GUID, or `me`
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Time off cleared, or none was set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusOK"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   "/api/v4/users/{user_id}/roles":
     put:
       tags:

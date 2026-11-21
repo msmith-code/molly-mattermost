@@ -478,11 +478,13 @@ const (
 	AuditEventRevokeAllSessionsForUser     = "revokeAllSessionsForUser"     // revoke all active sessions for specific user
 	AuditEventRevokeSession                = "revokeSession"                // revoke specific user session
 	AuditEventRejectExpiredUserAccessToken = "rejectExpiredUserAccessToken" // rejected an API request because the personal access token has expired
+	AuditEventRemoveUserTimeOff            = "removeUserTimeOff"            // clear a user's time-off window
 	AuditEventRevokeUserAccessToken        = "revokeUserAccessToken"        // revoke user personal access token
 	AuditEventSendPasswordReset            = "sendPasswordReset"            // send password reset email to user
 	AuditEventSendVerificationEmail        = "sendVerificationEmail"        // send email verification link to user
 	AuditEventSetDefaultProfileImage       = "setDefaultProfileImage"       // set user profile image to default avatar
 	AuditEventSetProfileImage              = "setProfileImage"              // set custom profile image for user
+	AuditEventSetUserTimeOff               = "setUserTimeOff"               // set a user's time-off window
 	AuditEventSwitchAccountType            = "switchAccountType"            // switch user authentication method from one to another
 	AuditEventUpdatePassword               = "updatePassword"               // update user password
 	AuditEventUpdateUser                   = "updateUser"                   // update user account properties
