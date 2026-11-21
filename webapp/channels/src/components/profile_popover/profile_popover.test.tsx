@@ -820,5 +820,28 @@ describe('components/ProfilePopover', () => {
 
             expect(shown).toEqual([true, false]);
         });
+
+        test('should decide out of office in the viewer\'s timezone, not the profile owner\'s or UTC', async () => {
+            const cases = [
+                {now: '2026-12-20T20:00:00Z', viewerTimezone: 'Pacific/Kiritimati', ownerTimezone: 'America/Los_Angeles'},
+                {now: '2026-12-21T05:00:00Z', viewerTimezone: 'America/Los_Angeles', ownerTimezone: 'Pacific/Kiritimati'},
+            ];
+            const shown: boolean[] = [];
+            for (const {now, viewerTimezone, ownerTimezone} of cases) {
+                jest.setSystemTime(new Date(now));
+                const [props, initialState] = getBasePropsAndState();
+                initialState.entities!.users!.profiles!.currentUser!.timezone = {useAutomaticTimezone: 'false', automaticTimezone: '', manualTimezone: viewerTimezone};
+                initialState.entities!.users!.profiles!.user1!.timezone = {useAutomaticTimezone: 'false', automaticTimezone: '', manualTimezone: ownerTimezone};
+                initialState.entities!.users!.profiles!.user1!.props!.timeOff = activeTimeOff;
+
+                const {unmount} = renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
+                // eslint-disable-next-line no-await-in-loop
+                await screen.findByText('user');
+                shown.push(screen.queryByRole('group', {name: 'Out of office'}) !== null);
+                unmount();
+            }
+
+            expect(shown).toEqual([true, false]);
+        });
     });
 });
