@@ -4,7 +4,7 @@
 Prints Markdown: one line per log with its counts, the ticket's own tests (matched by the name filter),
 and every journey check with PASS or FAIL. Paste numbers from this output, never from memory.
 
-Usage: collect_counts.py temp-docs/<TICKET ID>-artifacts [name filter regex, for example 'TimeOff|time_off']
+Usage: collect_counts.py temp-docs/<TICKET ID>-artifacts [name filter regex matching the ticket's test names, for example 'Feature|feature_name']
 """
 import os
 import re

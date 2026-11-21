@@ -60,8 +60,9 @@ Then, for each claim, check which cases it covers:
   say whether the ticket touched their files.
 - **Journey:** group the checks by step, and say what each group covers. List each invalid case with
   the rule and error id it hits. Count the rules from the ids the log actually returned.
-- **Error ids or other "N new things" claims:** count them from the diff, for example
-  `git diff origin/master...HEAD -- server/i18n/en.json | grep -c '^+ *"id"'`.
+- **Error ids, strings or other "N new things" claims:** count them from the diff, for example
+  `git diff origin/master...HEAD -- server/i18n/en.json | grep -c '^+ *"id"'` for server strings, or
+  `git diff -U0 origin/master...HEAD -- webapp/channels/src/i18n/en.json | grep -c '^+ *"'` for webapp strings.
 - **Commit order:** if any commit landed after the suites ran, say which runs predate it and which reran.
 
 ## 3. Write the summary
