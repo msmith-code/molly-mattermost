@@ -65,6 +65,11 @@ Then, for each claim, check which cases it covers:
   `git diff origin/master...HEAD -- server/i18n/en.json | grep -c '^+ *"id"'` for server strings, or
   `git diff -U0 origin/master...HEAD -- webapp/channels/src/i18n/en.json | grep -c '^+ *"'` for webapp strings.
 - **Commit order:** if any commit landed after the suites ran, say which runs predate it and which reran.
+- **Bug-variant (mutation) proof:** say which file each variant replaced, and name the callers or
+  wiring no variant touched. "Each variant failed a test" covers only the code the variants changed.
+- **Reproducibility:** the reviewer may be on another machine without this server or these logs.
+  For each proof item, give the command that reruns it and whether it needs the running server, and
+  say which claims rest only on files on this machine.
 
 ## 3. Write the summary
 
@@ -78,6 +83,10 @@ Use this structure, in plain sentences, with the technical terms spelled out:
 
 - **Compare:** [master...<branch>](https://github.com/<owner>/<repo>/compare/master...<branch>)
 - **PR:** [#<n>](<url>)          <- only if one exists
+
+## Changes since the last review       <- from round 2 on; omit in round 1
+<One entry per feedback point, quoting it: what changed (ticket commit, test, skill commit) and the
+proof, or why nothing changed and whether it's still open.>
 
 ## What changed and why
 <What the ticket lets users do, then one bullet per area (API, storage, validation, permissions,
@@ -167,6 +176,6 @@ Don't change the branch while waiting. A reply can come in chat or in the Slack 
    checkout, fetch it from the factory branch the same way validate fetches its helpers, into
    `temp-docs/reflect/`. Don't apply the feedback yourself, and don't change the ticket branch: reflect
    decides which points need ticket fixes, and hands them to implement only after its skill diffs are approved.
-4. When implement and validate have run again, run request-review again from step 1. List each
-   feedback point in "What I'm unsure about" with how it was addressed (skill commit, ticket commit, or
-   still open).
+4. When implement and validate have run again, run request-review again from step 1. Answer each
+   feedback point in "Changes since the last review" (skill commit, ticket commit, or still open), and
+   list the points that are still open again in "What I'm unsure about".
