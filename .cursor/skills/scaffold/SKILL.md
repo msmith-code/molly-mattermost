@@ -41,6 +41,15 @@ Progress:
   the factory branch. `temp-docs/` may not be ignored there: stage files by path and
   never run `git add -A`.
 
+### Later review rounds
+
+- Write tests only for what the plan's revision section adds or changes. Existing tests stay as
+  they are, except a test that a feedback point is about (flaky, too weak, checks the wrong
+  thing): change only what that point asks, in this round's scaffold commit, and list each change
+  with the point it answers. Implement still never edits tests.
+- A test for behaviour the code already has passes on the current code. Prove it can fail by
+  running it against a bug variant (step 6), and record that run in place of the failing one.
+
 ## 2. Map subtasks to layers
 
 Use only the rows the plan touches. Put each test next to the existing tests for the same
@@ -100,6 +109,19 @@ Stubs have the final signatures and exported names; their bodies are placeholder
   `PluginSettings.EnableUploads`). Use `pw.getAdminClient()`, `pw.createNewTeam`,
   `pw.createNewUserProfile` and `pw.makeClient`, and `testConfig.baseURL` for raw requests.
   Credentials come only from `PW_ADMIN_USERNAME` / `PW_ADMIN_PASSWORD`; never print them.
+- Playwright specs that assert on dates or formatted text must not depend on the runner's
+  timezone, locale or time of day. Pin every input the code reads: the user's own timezone and
+  locale settings when the app uses those (set them through the API), and the browser's
+  `timezoneId` and `locale` when it uses the browser's (`test.use` only reaches the default
+  `page`; contexts a helper creates need the options passed in). Compute expected dates in that
+  same zone, and freeze the browser clock (`await page.clock.setFixedTime(...)`) at an instant
+  away from midnight.
+- When the plan says a view updates without a reload, assert on the view while it stays open
+  and another actor changes the data. Closing and reopening it doesn't test the update.
+- jsdom does no layout, so CSS behaviour (wrapping, truncation, overflow, preserved line breaks)
+  can only be tested in Playwright. Use the extreme input (maximum length, a long unbroken
+  word, line breaks), and assert on the rendered box or text, for example
+  `el.scrollWidth <= el.clientWidth` or `toHaveText` with the line breaks.
 
 ### Environment-dependent tests (timezone, locale)
 
@@ -129,6 +151,11 @@ The module must import nothing at runtime outside itself (type-only imports are 
 code that can't load alone (components, code with runtime imports), pass the timezone or
 locale in explicitly (the user's timezone setting, a `locale` prop) and test with values
 that differ from `Etc/UTC` and `en`, rather than relying on the process.
+
+Passing the value in leaves the caller untested: a caller that passes the wrong value (another
+user's setting, UTC, the process zone) passes every test of the unit. So also write at least one
+test one level up, where the value is read from app state and passed in, at an instant where the
+right source and each plausible wrong one give different results.
 
 For each timezone case, pick a process timezone whose local date differs from the expected one at
 that instant. `Pacific/Kiritimati` (UTC+14) and `Etc/GMT+12` (UTC−12) are the extremes.
@@ -174,7 +201,9 @@ For every test whose failure depends on the environment (timezone, locale, clock
    variant per bug the test should catch. Timezone examples: ignores the `timeZone` argument;
    falls back to local time instead of UTC; parses at UTC midnight but formats in local time;
    builds at local midnight but formats in UTC. Locale examples: ignores the `locale`
-   argument; hardcodes English plurals.
+   argument; hardcodes English plurals. Put variants wherever the bug can live: in the unit, and
+   in each caller that chooses which value to pass (for example, a caller that passes another
+   user's timezone). Record which file each variant replaced.
 2. Copy each one over the stub, run the relevant tests with `--json`, and record pass or
    fail per test. Restore the stub in a `finally` block and confirm with `cmp`.
 3. Expect: the reference passes every test in the file, and every environment-dependent
