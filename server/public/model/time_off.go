@@ -123,3 +123,15 @@ func (u *User) GetTimeOff() *TimeOff {
 func (u *User) ClearTimeOff() {
 	delete(u.Props, UserPropsKeyTimeOff)
 }
+
+func (t *TimeOff) IsActiveOn(date string) bool {
+	return false
+}
+
+func TimeOffLocation(timezone StringMap) *time.Location {
+	return time.FixedZone("not-implemented", 0)
+}
+
+func FormatTimeOffDate(date, today string) string {
+	return "not-implemented"
+}

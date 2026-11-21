@@ -226,3 +226,100 @@ func TestUserSanitizeInputDropsTimeOff(t *testing.T) {
 		assert.Equal(t, `{"emoji":"palm_tree","text":"Away"}`, u.Props[UserPropsKeyCustomStatus])
 	}
 }
+
+func TestTimeOffIsActiveOn(t *testing.T) {
+	window := &TimeOff{StartDate: "2026-12-21", EndDate: "2026-12-28"}
+
+	t.Run("inclusive on both ends", func(t *testing.T) {
+		days := []string{"2026-12-20", "2026-12-21", "2026-12-24", "2026-12-28", "2026-12-29"}
+		got := make([]bool, len(days))
+		for i, d := range days {
+			got[i] = window.IsActiveOn(d)
+		}
+		assert.Equal(t, []bool{false, true, true, true, false}, got)
+	})
+
+	t.Run("compares calendar dates across month and year boundaries", func(t *testing.T) {
+		crossing := &TimeOff{StartDate: "2026-12-30", EndDate: "2027-01-04"}
+		days := []string{"2026-12-29", "2026-12-31", "2027-01-01", "2027-01-04", "2027-01-05"}
+		got := make([]bool, len(days))
+		for i, d := range days {
+			got[i] = crossing.IsActiveOn(d)
+		}
+		assert.Equal(t, []bool{false, true, true, true, false}, got)
+	})
+
+	t.Run("single-day window", func(t *testing.T) {
+		single := &TimeOff{StartDate: "2026-12-25", EndDate: "2026-12-25"}
+		assert.Equal(t, []bool{false, true, false},
+			[]bool{single.IsActiveOn("2026-12-24"), single.IsActiveOn("2026-12-25"), single.IsActiveOn("2026-12-26")})
+	})
+
+	t.Run("false when any date doesn't parse", func(t *testing.T) {
+		got := []bool{
+			window.IsActiveOn("2026-12-22"),
+			window.IsActiveOn("not-a-date"),
+			window.IsActiveOn("2026-12-22T10:00:00Z"),
+			window.IsActiveOn(""),
+			(&TimeOff{StartDate: "2026/12/21", EndDate: "2026-12-28"}).IsActiveOn("2026-12-22"),
+			(&TimeOff{StartDate: "2026-12-21", EndDate: "2026-02-30"}).IsActiveOn("2026-12-22"),
+		}
+		assert.Equal(t, []bool{true, false, false, false, false, false}, got)
+	})
+}
+
+func TestTimeOffLocation(t *testing.T) {
+	cases := []struct {
+		name     string
+		timezone StringMap
+		want     string
+	}{
+		{"automatic when enabled", StringMap{"useAutomaticTimezone": "true", "automaticTimezone": "Pacific/Kiritimati", "manualTimezone": "Etc/GMT+12"}, "Pacific/Kiritimati"},
+		{"manual when automatic is off", StringMap{"useAutomaticTimezone": "false", "automaticTimezone": "Pacific/Kiritimati", "manualTimezone": "Etc/GMT+12"}, "Etc/GMT+12"},
+		{"manual when automatic is unset", StringMap{"manualTimezone": "Asia/Tokyo"}, "Asia/Tokyo"},
+		{"UTC when automatic is on but empty", StringMap{"useAutomaticTimezone": "true", "automaticTimezone": "", "manualTimezone": "Asia/Tokyo"}, "UTC"},
+		{"UTC when nothing is set", StringMap{}, "UTC"},
+		{"UTC for a nil map", nil, "UTC"},
+		{"UTC for an unknown name", StringMap{"manualTimezone": "Mars/Olympus_Mons"}, "UTC"},
+		{"UTC for Local, never the server's zone", StringMap{"manualTimezone": "Local"}, "UTC"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			loc := TimeOffLocation(tc.timezone)
+			require.NotNil(t, loc)
+			assert.Equal(t, tc.want, loc.String())
+		})
+	}
+
+	t.Run("the location gives the recipient's local date", func(t *testing.T) {
+		instant := time.Date(2026, time.December, 20, 11, 0, 0, 0, time.UTC)
+		got := []string{
+			instant.In(TimeOffLocation(StringMap{"manualTimezone": "Pacific/Kiritimati"})).Format("2006-01-02"),
+			instant.In(TimeOffLocation(StringMap{"manualTimezone": "Etc/GMT+12"})).Format("2006-01-02"),
+			instant.In(TimeOffLocation(StringMap{})).Format("2006-01-02"),
+		}
+		assert.Equal(t, []string{"2026-12-21", "2026-12-19", "2026-12-20"}, got)
+	})
+}
+
+func TestFormatTimeOffDate(t *testing.T) {
+	cases := []struct {
+		name  string
+		date  string
+		today string
+		want  string
+	}{
+		{"same year has no year", "2026-12-28", "2026-12-22", "Mon, Dec 28"},
+		{"next year adds the year", "2027-01-04", "2026-12-31", "Mon, Jan 4, 2027"},
+		{"same year after new year", "2027-01-04", "2027-01-01", "Mon, Jan 4"},
+		{"previous year adds the year", "2026-12-31", "2027-01-01", "Thu, Dec 31, 2026"},
+		{"single-digit day is not padded", "2026-12-01", "2026-11-21", "Tue, Dec 1"},
+		{"leap day", "2028-02-29", "2028-02-01", "Tue, Feb 29"},
+		{"unparseable date is returned as is", "2026-02-30", "2026-01-01", "2026-02-30"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, FormatTimeOffDate(tc.date, tc.today))
+		})
+	}
+}
