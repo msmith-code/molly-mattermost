@@ -31,6 +31,9 @@ const END_ID = 'timeOffEndDate';
 const BACKUP_ID = 'timeOffBackup';
 const NOTE_ID = 'timeOffNote';
 
+// The server's backup rejections (invalid, self, unavailable) share this id prefix.
+const BACKUP_ERROR_PREFIX = 'api.user.time_off.backup_';
+
 export default function TimeOffModal({onExited}: Props) {
     const dispatch = useDispatch();
     const {formatMessage} = useIntl();
@@ -55,6 +58,7 @@ export default function TimeOffModal({onExited}: Props) {
     const [touched, setTouched] = useState({start: false, end: false});
     const [saving, setSaving] = useState(false);
     const [serverError, setServerError] = useState('');
+    const [backupError, setBackupError] = useState('');
 
     const errors = getTimeOffFormErrors({start_date: startDate, end_date: endDate, note}, today);
     const isValid = Object.keys(errors).length === 0;
@@ -79,6 +83,10 @@ export default function TimeOffModal({onExited}: Props) {
     const handleStartBlur = useCallback(() => setTouched((t) => ({...t, start: true})), []);
     const handleEndBlur = useCallback(() => setTouched((t) => ({...t, end: true})), []);
     const handleNoteChange = useCallback((e: ChangeEvent<HTMLInputElement>) => setNote(e.target.value), []);
+    const handleBackupChange = useCallback((userId: string) => {
+        setBackupUserId(userId);
+        setBackupError('');
+    }, []);
 
     const handleSave = useCallback(async () => {
         if (!isValid || saving) {
@@ -86,10 +94,16 @@ export default function TimeOffModal({onExited}: Props) {
         }
         setSaving(true);
         setServerError('');
+        setBackupError('');
         const result = await dispatch(setMyTimeOff({start_date: startDate, end_date: endDate, backup_user_id: backupUserId, note}));
         if (result.error) {
             setSaving(false);
-            setServerError(result.error.message || formatMessage({id: 'time_off_modal.save_failed', defaultMessage: 'Your time off couldn\'t be saved. Try again.'}));
+            const message = result.error.message || formatMessage({id: 'time_off_modal.save_failed', defaultMessage: 'Your time off couldn\'t be saved. Try again.'});
+            if (result.error.server_error_id?.startsWith(BACKUP_ERROR_PREFIX)) {
+                setBackupError(message);
+            } else {
+                setServerError(message);
+            }
             return;
         }
         setShow(false);
@@ -119,6 +133,7 @@ export default function TimeOffModal({onExited}: Props) {
 
     const startErrorId = shownErrors.start_date ? `${START_ID}Error` : undefined;
     const endErrorId = shownErrors.end_date ? `${END_ID}Error` : undefined;
+    const backupErrorId = backupError ? `${BACKUP_ID}Error` : undefined;
     const noteCounterId = `${NOTE_ID}Counter`;
     const noteErrorId = shownErrors.note ? `${NOTE_ID}Error` : undefined;
 
@@ -219,8 +234,18 @@ export default function TimeOffModal({onExited}: Props) {
                     <TimeOffBackupSelect
                         inputId={BACKUP_ID}
                         value={backupUserId}
-                        onChange={setBackupUserId}
+                        onChange={handleBackupChange}
+                        describedBy={backupErrorId}
+                        invalid={Boolean(backupError)}
                     />
+                    {backupError && (
+                        <div
+                            id={backupErrorId}
+                            className='TimeOffModal__error'
+                        >
+                            {backupError}
+                        </div>
+                    )}
                 </div>
                 <div className='TimeOffModal__field'>
                     <label htmlFor={NOTE_ID}>

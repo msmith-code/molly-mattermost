@@ -5,7 +5,8 @@ import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import type {KeyboardEvent} from 'react';
 import {useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
-import type {SingleValue, StylesConfig} from 'react-select';
+import {components} from 'react-select';
+import type {InputProps, SingleValue, StylesConfig} from 'react-select';
 import AsyncSelect from 'react-select/async';
 
 import type {UserProfile} from '@mattermost/types/users';
@@ -29,7 +30,23 @@ type Props = {
     value: string;
     onChange: (userId: string) => void;
     describedBy?: string;
+    invalid?: boolean;
 };
+
+// react-select sets the input's aria-describedby itself and drops the one it's given, so this
+// input adds the field's description to react-select's own.
+function DescribedInput(props: InputProps<Option, false>) {
+    const fieldDescribedBy = (props.selectProps as {'aria-describedby'?: string})['aria-describedby'];
+    const describedBy = [props['aria-describedby'], fieldDescribedBy].filter(Boolean).join(' ') || undefined;
+    return (
+        <components.Input
+            {...props}
+            aria-describedby={describedBy}
+        />
+    );
+}
+
+const selectComponents = {Input: DescribedInput};
 
 const styles = {
     menuPortal: (provided) => ({
@@ -48,7 +65,7 @@ function toOption(user: UserProfile, teammateNameDisplay: string): Option {
 
 // Searches people on the current team for the time off backup. The current user, bots and
 // deactivated users are left out, since the server would reject them.
-export default function TimeOffBackupSelect({inputId, value, onChange, describedBy}: Props) {
+export default function TimeOffBackupSelect({inputId, value, onChange, describedBy, invalid}: Props) {
     const dispatch = useDispatch();
     const {formatMessage} = useIntl();
     const currentUserId = useSelector(getCurrentUserId);
@@ -98,6 +115,8 @@ export default function TimeOffBackupSelect({inputId, value, onChange, described
             className='react-select TimeOffModal__backup'
             classNamePrefix='react-select'
             aria-describedby={describedBy}
+            aria-invalid={invalid}
+            components={selectComponents}
             isClearable={true}
             cacheOptions={true}
             loadOptions={loadOptions}
