@@ -30,10 +30,7 @@ Progress for <TICKET ID>, round <n>:
 - Find the skills. Read them from the checkout. If one is missing, fetch it from the factory branch
   (`git fetch origin cursor/code-factory-<suffix>`, then
   `git show origin/cursor/code-factory-<suffix>:.cursor/skills/<name>/SKILL.md`), the same way
-  validate fetches its helpers. A skill that is on neither is missing; see step 1 for plan, and stop
-  and report for any other.
-- Read the ticket with the Atlassian tools (`getJiraIssue`) when they're connected. Otherwise ask the
-  user for the ticket text, and don't guess it.
+  validate fetches its helpers. If a skill is on neither, stop and report it.
 - Keep state in `temp-docs/<TICKET ID>-progress.md`: the round, the stage, the ticket branch and its
   head, and each stage's result with the time and zone. Read it first: if it exists, resume from the
   stage it records instead of starting over.
@@ -59,16 +56,9 @@ Progress for <TICKET ID>, round <n>:
 
 ## 1. Plan
 
-Run the `plan` skill. Its output is `temp-docs/<TICKET ID>-plan.md`, which every later stage reads.
-
-**Until a plan skill exists** (there is none in `.cursor/skills/` or on the factory branch):
-
-- Round 1: if `temp-docs/<TICKET ID>-plan.md` exists, use it as it is and say so. If it doesn't,
-  stop and ask the user for the plan. Don't write one from the ticket yourself.
-- Later rounds: don't rewrite the plan. Add a section `Revision <n>` to the end of it with one line
-  per feedback point from `temp-docs/<TICKET ID>-reflect.md`: a new subtask with its tests, or "no
-  change" and why. Save the diff to `/opt/cursor/artifacts/<TICKET ID>/round-<n>/`. If a point needs
-  a design decision the plan can't make, stop and ask.
+Run the `plan` skill. It reads the ticket and writes `temp-docs/<TICKET ID>-plan.md`, which every
+later stage reads. In later rounds it adds a revision section for the feedback instead of rewriting
+the plan.
 
 ## 2. Scaffold
 
