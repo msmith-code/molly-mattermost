@@ -13,7 +13,7 @@ The Docker build context is `.cursor/` only. The Dockerfile intentionally does n
 - Browser runtime libraries for the Playwright e2e suite.
 - Common Mattermost build/test tools: `make`, `jq`, `xmlsec1`, `pgloader`, Git LFS, Python 3, and build essentials.
 
-The AWS CLI and GitHub CLI are not installed. The Cloud Agent builder cannot reach their download hosts, and the install and start scripts do not need them.
+The AWS CLI and GitHub CLI are not installed. The GitHub CLI install step fails on the builder (`cli.github.com` returns an SSL error), and the install and start scripts do not need either tool.
 
 ## Runtime Hooks
 
