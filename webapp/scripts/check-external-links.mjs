@@ -156,10 +156,10 @@ async function checkUrlWithRedirects(originalUrl) {
                 headers: FETCH_HEADERS,
                 signal: AbortSignal.timeout(10000),
             });
-            return processResponse(originalUrl, getResponse);
+            return await processResponse(originalUrl, getResponse);
         }
 
-        const result = processResponse(originalUrl, response);
+        const result = await processResponse(originalUrl, response);
 
         if (!result.redirect) {
             return result;
@@ -186,13 +186,22 @@ async function checkUrlWithRedirects(originalUrl) {
     };
 }
 
-function processResponse(originalUrl, response) {
+async function processResponse(originalUrl, response) {
     const {status} = response;
     const cfHeader = response.headers.get('cf-mitigated');
     const isRedirect = status >= 300 && status < 400;
 
     if (cfHeader && (isRedirect || status === 403 || status === 503)) {
         return {url: originalUrl, status, ok: true};
+    }
+
+    // Some Mattermost sites (translate.mattermost.com) answer bots with a
+    // proof-of-work interstitial. The URL still works in a browser.
+    if (status === 403) {
+        const body = await response.clone().text().catch(() => '');
+        if (body.includes('pow_required') || body.includes('/-/pow/')) {
+            return {url: originalUrl, status, ok: true};
+        }
     }
 
     if (status === 301) {
