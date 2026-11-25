@@ -5,7 +5,7 @@ These instructions apply to Cursor Cloud Agents after `.cursor/scripts/cloud-age
 ## Environment
 
 - Docker must be available. If `docker info` fails, inspect `/tmp/docker-service-start.log` and `/tmp/dockerd.log`; do not assume a snapshot will provide Docker.
-- The image includes Go, Node/npm, Docker Compose, and AWS CLI v2.
+- The image includes Go, Node/npm, and Docker Compose. It does not include the AWS CLI or GitHub CLI.
 - Cursor should provide `mattermost/enterprise` through the multi-repo environment. The expected layout is sibling repositories, such as `/agent/repos/mattermost` and `/agent/repos/enterprise`; this matches `server/Makefile`'s default `../../enterprise` path.
 
 ## Running Mattermost
@@ -87,7 +87,7 @@ Use the `computerUse` subagent's desktop (Chrome is preinstalled) for browser au
 
 ## AWS And PR Artifacts
 
-AWS CLI v2 is installed for uploading screenshots or reports. Cloud Agents should receive `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_S3_BUCKET_NAME` as environment variables.
+The AWS CLI is not preinstalled; install it before uploading screenshots or reports. Cloud Agents should receive `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_S3_BUCKET_NAME` as environment variables.
 
 Before uploading, verify credentials with:
 
