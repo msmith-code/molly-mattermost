@@ -1331,4 +1331,49 @@ describe('Actions.Admin', () => {
         expect(channelsState).toBeTruthy();
         expect(channelsState.channelId2.policy_id === null).toBeTruthy();
     });
+
+    describe('getPrevTrialLicense', () => {
+        afterEach(() => {
+            jest.restoreAllMocks();
+        });
+
+        it('does not request the previous trial license on Team Edition', async () => {
+            store = configureStore({
+                entities: {
+                    general: {
+                        config: {
+                            BuildEnterpriseReady: 'false',
+                        },
+                    },
+                },
+            });
+            const spy = jest.spyOn(Client4, 'getPrevTrialLicense');
+
+            const result = await store.dispatch(Actions.getPrevTrialLicense());
+
+            expect(spy).not.toHaveBeenCalled();
+            expect(result).toEqual({data: {}});
+            expect(store.getState().entities.admin.prevTrialLicense).toEqual({});
+        });
+
+        it('requests the previous trial license when the server is enterprise ready', async () => {
+            store = configureStore({
+                entities: {
+                    general: {
+                        config: {
+                            BuildEnterpriseReady: 'true',
+                        },
+                    },
+                },
+            });
+            const license = {IsLicensed: 'true', IsTrial: 'true'};
+            jest.spyOn(Client4, 'getPrevTrialLicense').mockResolvedValue(license);
+
+            const result = await store.dispatch(Actions.getPrevTrialLicense());
+
+            expect(Client4.getPrevTrialLicense).toHaveBeenCalledTimes(1);
+            expect(result).toEqual({data: license});
+            expect(store.getState().entities.admin.prevTrialLicense).toEqual(license);
+        });
+    });
 });

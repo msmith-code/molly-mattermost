@@ -282,4 +282,64 @@ describe('GlobalClassificationBanner', () => {
             expect.anything(),
         );
     });
+
+    test('does not fetch access-control system fields when nobody is logged in', () => {
+        const state = makeState({linkedField: null});
+        state.entities!.users!.currentUserId = '';
+
+        renderWithContext(
+            <GlobalClassificationBanner position='top'/>,
+            state,
+        );
+
+        expect(Client4.getPropertyFields).not.toHaveBeenCalled();
+    });
+
+    test('does not fetch again after the current user logs out', () => {
+        const {updateStoreState} = renderWithContext(
+            <GlobalClassificationBanner position='top'/>,
+            makeState({linkedField: null}),
+        );
+
+        expect(Client4.getPropertyFields).toHaveBeenCalledTimes(1);
+
+        updateStoreState({
+            entities: {
+                users: {
+                    currentUserId: '',
+                },
+            },
+        });
+
+        expect(Client4.getPropertyFields).toHaveBeenCalledTimes(1);
+    });
+
+    test('fetches access-control system fields after a logged-out mount once a user is present', () => {
+        const state = makeState({linkedField: null});
+        state.entities!.users!.currentUserId = '';
+
+        const {updateStoreState} = renderWithContext(
+            <GlobalClassificationBanner position='top'/>,
+            state,
+        );
+
+        expect(Client4.getPropertyFields).not.toHaveBeenCalled();
+
+        updateStoreState({
+            entities: {
+                users: {
+                    currentUserId: MOCK_USER_ID,
+                },
+            },
+        });
+
+        expect(Client4.getPropertyFields).toHaveBeenCalledTimes(1);
+        expect(Client4.getPropertyFields).toHaveBeenCalledWith(
+            CLASSIFICATIONS_GROUP_NAME,
+            CLASSIFICATIONS_SYSTEM_OBJECT_TYPE,
+            CLASSIFICATIONS_FIELD_TARGET_TYPE,
+            CLASSIFICATIONS_FIELD_TARGET_ID,
+            expect.anything(),
+        );
+    });
 });

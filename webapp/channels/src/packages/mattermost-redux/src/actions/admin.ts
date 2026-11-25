@@ -468,6 +468,14 @@ export function removeLicense(): ActionFuncAsync<boolean> {
 
 export function getPrevTrialLicense(): ActionFuncAsync {
     return async (dispatch, getState) => {
+        // Team Edition builds have no LicenseManager. The server answers this
+        // route with 403 api.license.upgrade_needed.app_error, so skip it the
+        // same way checkCWSAvailability skips CWS when BuildEnterpriseReady is false.
+        const isEnterpriseReady = getState().entities.general.config.BuildEnterpriseReady === 'true';
+        if (!isEnterpriseReady) {
+            return {data: {}};
+        }
+
         let data;
         try {
             data = await Client4.getPrevTrialLicense();

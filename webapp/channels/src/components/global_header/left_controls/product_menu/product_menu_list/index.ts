@@ -97,6 +97,7 @@ function mapStateToProps(state: GlobalState) {
         enableCustomUserGroups,
         isStarterFree,
         isFreeTrial,
+        isEnterpriseReady,
     };
 }
 

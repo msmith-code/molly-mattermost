@@ -240,7 +240,7 @@ describe('components/feature_discovery', () => {
             expect(featureLink).toHaveAttribute('href', 'https://test.mattermost.com/secondary/?utm_source=mattermost&utm_medium=in-product&utm_content=feature_discovery&uid=&sid=&edition=team&server_version=');
             expect(featureLink).toHaveTextContent('Learn more');
 
-            expect(getPrevTrialLicense).toHaveBeenCalled();
+            expect(getPrevTrialLicense).not.toHaveBeenCalled();
             expect(getCloudSubscription).not.toHaveBeenCalled();
             expect(openModal).not.toHaveBeenCalled();
         });
