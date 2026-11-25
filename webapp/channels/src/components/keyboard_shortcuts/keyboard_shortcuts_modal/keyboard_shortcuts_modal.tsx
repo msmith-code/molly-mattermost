@@ -141,7 +141,7 @@ const KeyboardShortcutsModal = ({onExited}: Props): JSX.Element => {
                         <div className='col-sm-4'>
                             <div className='section'>
                                 <div>
-                                    <h3 className='section-title'><strong>{formatMessage(modalMessages.msgHeader)}</strong></h3>
+                                    <h3 className='section-title'><strong>{formatMessage(modalMessages.navHeader)}</strong></h3>
                                     <KeyboardShortcutSequence shortcut={KEYBOARD_SHORTCUTS.navPrev}/>
                                     <KeyboardShortcutSequence shortcut={KEYBOARD_SHORTCUTS.navNext}/>
                                     <KeyboardShortcutSequence shortcut={KEYBOARD_SHORTCUTS.navUnreadPrev}/>
