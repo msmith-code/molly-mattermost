@@ -502,7 +502,7 @@ exports[`components/ElasticSearchSettings should match snapshot, disabled 1`] = 
             <label
               class="control-label col-sm-4"
             >
-              Rebuild Channels Index
+              Rebuild Channels Index:
             </label>
             <div
               class="col-sm-8"
@@ -1246,7 +1246,7 @@ exports[`components/ElasticSearchSettings should match snapshot, enabled 1`] = `
             <label
               class="control-label col-sm-4"
             >
-              Rebuild Channels Index
+              Rebuild Channels Index:
             </label>
             <div
               class="col-sm-8"
@@ -1990,7 +1990,7 @@ exports[`components/ElasticSearchSettings should match snapshot, sniff enabled 1
             <label
               class="control-label col-sm-4"
             >
-              Rebuild Channels Index
+              Rebuild Channels Index:
             </label>
             <div
               class="col-sm-8"
