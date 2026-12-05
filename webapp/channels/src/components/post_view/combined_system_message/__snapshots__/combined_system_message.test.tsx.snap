@@ -10,7 +10,7 @@ exports[`components/post_view/CombinedSystemMessage should match snapshot 1`] = 
     >
       @AddedUser1
     </span>
-     
+     was 
     <strong>
       added to the channel
     </strong>
@@ -45,7 +45,7 @@ exports[`components/post_view/CombinedSystemMessage should match snapshot 1`] = 
     >
       @AddedUser2
     </span>
-     
+     was 
     <strong>
       added to the channel
     </strong>
@@ -80,7 +80,7 @@ exports[`components/post_view/CombinedSystemMessage should match snapshot when j
     >
       @AddedUser2
     </span>
-     
+     was 
     <strong>
       added to the channel
     </strong>
@@ -135,7 +135,7 @@ exports[`components/post_view/CombinedSystemMessage should render messages in ch
     >
       @removed_username_2
     </span>
-     
+     was 
     <strong>
       added to the channel
     </strong>
@@ -165,7 +165,7 @@ exports[`components/post_view/CombinedSystemMessage should render messages in ch
     >
       @User2
     </span>
-     
+     was 
     <strong>
       added to the channel
     </strong>

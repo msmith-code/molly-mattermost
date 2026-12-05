@@ -109,9 +109,9 @@ describe('MM-23102 - Channel Moderation - Channel Mentions', () => {
         disablePermission(checkboxesTitleToIdMap.CREATE_POSTS_GUESTS);
 
         // * Option to allow Channel Mentions for Guests should also be disabled when Create Post option is disabled.
-        // * A message Guests can not use channel mentions without the ability to create posts should be displayed.
+        // * A message Guests cannot use channel mentions without the ability to create posts should be displayed.
         cy.findByTestId('admin-channel_settings-channel_moderation-channelMentions-disabledGuestsDueToCreatePosts').
-            should('have.text', 'Guests can not use channel mentions without the ability to create posts.');
+            should('have.text', 'Guests cannot use channel mentions without the ability to create posts.');
         cy.findByTestId(checkboxesTitleToIdMap.CHANNEL_MENTIONS_GUESTS).should('be.disabled');
 
         // # check the create posts option for guests and uncheck for members
@@ -119,18 +119,18 @@ describe('MM-23102 - Channel Moderation - Channel Mentions', () => {
         disablePermission(checkboxesTitleToIdMap.CREATE_POSTS_MEMBERS);
 
         // * Option to allow Channel Mentions for Members should also be disabled when Create Post option is disabled.
-        // * A message Members can not use channel mentions without the ability to create posts should be displayed.
+        // * A message Members cannot use channel mentions without the ability to create posts should be displayed.
         cy.findByTestId('admin-channel_settings-channel_moderation-channelMentions-disabledMemberDueToCreatePosts').
-            should('have.text', 'Members can not use channel mentions without the ability to create posts.');
+            should('have.text', 'Members cannot use channel mentions without the ability to create posts.');
         cy.findByTestId(checkboxesTitleToIdMap.CHANNEL_MENTIONS_MEMBERS).should('be.disabled');
 
         // # Uncheck the create posts option for guests
         disablePermission(checkboxesTitleToIdMap.CREATE_POSTS_GUESTS);
 
         // * Ensure that channel mentions for members and guests is disabled
-        // * Ensure message Guests & Members can not use channel mentions without the ability to create posts
+        // * Ensure message Guests & Members cannot use channel mentions without the ability to create posts
         cy.findByTestId('admin-channel_settings-channel_moderation-channelMentions-disabledBothDueToCreatePosts').
-            should('have.text', 'Guests and members can not use channel mentions without the ability to create posts.');
+            should('have.text', 'Guests and members cannot use channel mentions without the ability to create posts.');
         cy.findByTestId(checkboxesTitleToIdMap.CHANNEL_MENTIONS_GUESTS).should('be.disabled');
         cy.findByTestId(checkboxesTitleToIdMap.CHANNEL_MENTIONS_MEMBERS).should('be.disabled');
     });

@@ -121,7 +121,7 @@ describe('MM-23102 - Channel Moderation - Higher Scoped Scheme', () => {
             // * Assert message for manage member for members appears and that it's disabled
             visitChannelConfigPage(channel);
             cy.findByTestId('admin-channel_settings-channel_moderation-manageMembers-disabledMember').
-                should('have.text', `Manage members for members are disabled in ${channel.name} Team Scheme.`);
+                should('have.text', `Managing members is disabled for members in ${channel.name} Team Scheme.`);
             cy.findByTestId(checkboxesTitleToIdMap.MANAGE_MEMBERS_MEMBERS).should('be.disabled');
 
             visitChannel(regularUser, channel, testTeam);
@@ -156,7 +156,7 @@ describe('MM-23102 - Channel Moderation - Higher Scoped Scheme', () => {
         // * Assert message shows and manage members for members is disabled
         visitChannelConfigPage(testChannel);
         cy.findByTestId('admin-channel_settings-channel_moderation-manageMembers-disabledMember').
-            should('have.text', `Manage members for members are disabled in ${teamOverrideSchemeName} Team Scheme.`);
+            should('have.text', `Managing members is disabled for members in ${teamOverrideSchemeName} Team Scheme.`);
         cy.findByTestId(checkboxesTitleToIdMap.MANAGE_MEMBERS_MEMBERS).should('be.disabled');
 
         visitChannel(regularUser, testChannel, testTeam);
@@ -184,7 +184,7 @@ describe('MM-23102 - Channel Moderation - Higher Scoped Scheme', () => {
         visitChannelConfigPage(testChannel);
         cy.findByTestId('allow-all-toggle').should('has.have.text', 'Public');
         cy.findByTestId('admin-channel_settings-channel_moderation-manageMembers-disabledMember').
-            should('have.text', `Manage members for members are disabled in ${teamOverrideSchemeName} Team Scheme.`);
+            should('have.text', `Managing members is disabled for members in ${teamOverrideSchemeName} Team Scheme.`);
         cy.findByTestId(checkboxesTitleToIdMap.MANAGE_MEMBERS_MEMBERS).should('be.disabled');
 
         // # Turn channel into a private channel
@@ -194,7 +194,7 @@ describe('MM-23102 - Channel Moderation - Higher Scoped Scheme', () => {
         // * Ensure it is private and no error message is shown and that manage members for members is not disabled
         cy.findByTestId('allow-all-toggle').should('has.have.text', 'Private');
         cy.findByTestId('admin-channel_settings-channel_moderation-manageMembers-disabledMember').
-            should('not.have.text', `Manage members for members are disabled in ${teamOverrideSchemeName} Team Scheme.`);
+            should('not.have.text', `Managing members is disabled for members in ${teamOverrideSchemeName} Team Scheme.`);
         cy.findByTestId(checkboxesTitleToIdMap.MANAGE_MEMBERS_MEMBERS).should('not.be.disabled');
 
         // # Turn channel back to public channel
@@ -222,7 +222,7 @@ describe('MM-23102 - Channel Moderation - Higher Scoped Scheme', () => {
         // * Ensure that error message is not displayed and manage members for members is not disabled
         cy.findByTestId('allow-all-toggle').should('has.have.text', 'Public');
         cy.findByTestId('admin-channel_settings-channel_moderation-manageMembers-disabledMember').
-            should('not.have.text', `Manage members for members are disabled in ${teamOverrideSchemeName} Team Scheme.`);
+            should('not.have.text', `Managing members is disabled for members in ${teamOverrideSchemeName} Team Scheme.`);
         cy.findByTestId(checkboxesTitleToIdMap.MANAGE_MEMBERS_MEMBERS).should('not.be.disabled');
 
         // # Turn it into a private channel
@@ -232,7 +232,7 @@ describe('MM-23102 - Channel Moderation - Higher Scoped Scheme', () => {
         // * Ensure it is a private channel and that a message is disabled and also manage members for members is disabled
         cy.findByTestId('allow-all-toggle').should('has.have.text', 'Private');
         cy.findByTestId('admin-channel_settings-channel_moderation-manageMembers-disabledMember').
-            should('have.text', `Manage members for members are disabled in ${teamOverrideSchemeName} Team Scheme.`);
+            should('have.text', `Managing members is disabled for members in ${teamOverrideSchemeName} Team Scheme.`);
         cy.findByTestId(checkboxesTitleToIdMap.MANAGE_MEMBERS_MEMBERS).should('be.disabled');
 
         // # Turn channel back to public channel

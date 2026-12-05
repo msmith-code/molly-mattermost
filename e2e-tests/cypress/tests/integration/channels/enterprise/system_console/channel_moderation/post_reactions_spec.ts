@@ -142,7 +142,7 @@ describe('MM-23102 - Channel Moderation - Post Reactions', () => {
         // * Assert that post reaction is disabled for guest and not disabled for members and a message is displayed
         cy.findByTestId('admin-channel_settings-channel_moderation-postReactions-disabledGuest').
             should('exist').
-            and('have.text', 'Post reactions for guests are disabled in System Scheme.');
+            and('have.text', 'Posting reactions is disabled for guests in System Scheme.');
         cy.findByTestId(checkboxesTitleToIdMap.POST_REACTIONS_MEMBERS).should('not.be.disabled');
         cy.findByTestId(checkboxesTitleToIdMap.POST_REACTIONS_GUESTS).should('be.disabled');
 
@@ -153,10 +153,10 @@ describe('MM-23102 - Channel Moderation - Post Reactions', () => {
 
         visitChannelConfigPage(testChannel);
 
-        // * Post Reaction option should be disabled for a Members. A message Post reactions for guests & members are disabled in the System Scheme should be displayed.
+        // * Post Reaction option should be disabled for a Members. A message Posting reactions is disabled for members and guests in the System Scheme should be displayed.
         cy.findByTestId('admin-channel_settings-channel_moderation-postReactions-disabledBoth').
             should('exist').
-            and('have.text', 'Post reactions for members and guests are disabled in System Scheme.');
+            and('have.text', 'Posting reactions is disabled for members and guests in System Scheme.');
         cy.findByTestId(checkboxesTitleToIdMap.POST_REACTIONS_MEMBERS).should('be.disabled');
         cy.findByTestId(checkboxesTitleToIdMap.POST_REACTIONS_GUESTS).should('be.disabled');
 

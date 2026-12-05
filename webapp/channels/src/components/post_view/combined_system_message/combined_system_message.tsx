@@ -42,7 +42,7 @@ const postTypeMessage = {
     [ADD_TO_CHANNEL]: defineMessages({
         one: {
             id: 'combined_system_message.added_to_channel.one',
-            defaultMessage: '{firstUser} **added to the channel** by {actor}.',
+            defaultMessage: '{firstUser} was **added to the channel** by {actor}.',
         },
         one_you: {
             id: 'combined_system_message.added_to_channel.one_you',
@@ -50,7 +50,7 @@ const postTypeMessage = {
         },
         two: {
             id: 'combined_system_message.added_to_channel.two',
-            defaultMessage: '{firstUser} and {secondUser} **added to the channel** by {actor}.',
+            defaultMessage: '{firstUser} and {secondUser} were **added to the channel** by {actor}.',
         },
         many_expanded: {
             id: 'combined_system_message.added_to_channel.many_expanded',
@@ -132,7 +132,7 @@ const postTypeMessage = {
     [ADD_TO_TEAM]: defineMessages({
         one: {
             id: 'combined_system_message.added_to_team.one',
-            defaultMessage: '{firstUser} **added to the team** by {actor}.',
+            defaultMessage: '{firstUser} was **added to the team** by {actor}.',
         },
         one_you: {
             id: 'combined_system_message.added_to_team.one_you',
@@ -140,7 +140,7 @@ const postTypeMessage = {
         },
         two: {
             id: 'combined_system_message.added_to_team.two',
-            defaultMessage: '{firstUser} and {secondUser} **added to the team** by {actor}.',
+            defaultMessage: '{firstUser} and {secondUser} were **added to the team** by {actor}.',
         },
         many_expanded: {
             id: 'combined_system_message.added_to_team.many_expanded',

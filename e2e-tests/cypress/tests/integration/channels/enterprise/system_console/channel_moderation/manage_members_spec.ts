@@ -118,10 +118,10 @@ describe('MM-23102 - Channel Moderation - Manage Members', () => {
         visitChannelConfigPage(testChannel);
 
         // * Assert that Manage Members option should be disabled for a Members.
-        // * A message Manage members for members are disabled in the System Scheme should be displayed.
+        // * A message Managing members is disabled for members in the System Scheme should be displayed.
         cy.findByTestId('admin-channel_settings-channel_moderation-manageMembers-disabledMember').
             should('exist').
-            and('have.text', 'Manage members for members are disabled in System Scheme.');
+            and('have.text', 'Managing members is disabled for members in System Scheme.');
         cy.findByTestId(checkboxesTitleToIdMap.MANAGE_MEMBERS_MEMBERS).should('be.disabled');
         cy.findByTestId(checkboxesTitleToIdMap.MANAGE_MEMBERS_GUESTS).should('not.exist');
 
@@ -167,7 +167,7 @@ describe('MM-23102 - Channel Moderation - Manage Members', () => {
         visitChannelConfigPage(testChannel);
         cy.findByTestId('admin-channel_settings-channel_moderation-manageMembers-disabledMember').
             should('exist').
-            and('have.text', `Manage members for members are disabled in ${teamOverrideSchemeName} Team Scheme.`);
+            and('have.text', `Managing members is disabled for members in ${teamOverrideSchemeName} Team Scheme.`);
         cy.findByTestId(checkboxesTitleToIdMap.MANAGE_MEMBERS_MEMBERS).should('be.disabled');
         cy.findByTestId(checkboxesTitleToIdMap.MANAGE_MEMBERS_GUESTS).should('not.exist');
 

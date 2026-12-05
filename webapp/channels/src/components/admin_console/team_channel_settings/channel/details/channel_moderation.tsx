@@ -90,15 +90,15 @@ function getChannelModerationRowsMessages(permission: string): Record<string, Me
         },
         disabledGuests: {
             id: 'admin.channel_settings.channel_moderation.createPosts.disabledGuest',
-            defaultMessage: 'Create posts for guests are disabled in [{scheme_name}](../permissions/{scheme_link}).',
+            defaultMessage: 'Creating posts is disabled for guests in [{scheme_name}](../permissions/{scheme_link}).',
         },
         disabledMembers: {
             id: 'admin.channel_settings.channel_moderation.createPosts.disabledMember',
-            defaultMessage: 'Create posts for members are disabled in [{scheme_name}](../permissions/{scheme_link}).',
+            defaultMessage: 'Creating posts is disabled for members in [{scheme_name}](../permissions/{scheme_link}).',
         },
         disabledBoth: {
             id: 'admin.channel_settings.channel_moderation.createPosts.disabledBoth',
-            defaultMessage: 'Create posts for members and guests are disabled in [{scheme_name}](../permissions/{scheme_link}).',
+            defaultMessage: 'Creating posts is disabled for members and guests in [{scheme_name}](../permissions/{scheme_link}).',
         },
     });
 
@@ -117,15 +117,15 @@ function getChannelModerationRowsMessages(permission: string): Record<string, Me
         },
         disabledGuests: {
             id: 'admin.channel_settings.channel_moderation.postReactions.disabledGuest',
-            defaultMessage: 'Post reactions for guests are disabled in [{scheme_name}](../permissions/{scheme_link}).',
+            defaultMessage: 'Posting reactions is disabled for guests in [{scheme_name}](../permissions/{scheme_link}).',
         },
         disabledMembers: {
             id: 'admin.channel_settings.channel_moderation.postReactions.disabledMember',
-            defaultMessage: 'Post reactions for members are disabled in [{scheme_name}](../permissions/{scheme_link}).',
+            defaultMessage: 'Posting reactions is disabled for members in [{scheme_name}](../permissions/{scheme_link}).',
         },
         disabledBoth: {
             id: 'admin.channel_settings.channel_moderation.postReactions.disabledBoth',
-            defaultMessage: 'Post reactions for members and guests are disabled in [{scheme_name}](../permissions/{scheme_link}).',
+            defaultMessage: 'Posting reactions is disabled for members and guests in [{scheme_name}](../permissions/{scheme_link}).',
         },
     });
 
@@ -140,15 +140,15 @@ function getChannelModerationRowsMessages(permission: string): Record<string, Me
         },
         disabledGuests: {
             id: 'admin.channel_settings.channel_moderation.manageMembers.disabledGuest',
-            defaultMessage: 'Manage members for guests are disabled in [{scheme_name}](../permissions/{scheme_link}).',
+            defaultMessage: 'Managing members is disabled for guests in [{scheme_name}](../permissions/{scheme_link}).',
         },
         disabledMembers: {
             id: 'admin.channel_settings.channel_moderation.manageMembers.disabledMember',
-            defaultMessage: 'Manage members for members are disabled in [{scheme_name}](../permissions/{scheme_link}).',
+            defaultMessage: 'Managing members is disabled for members in [{scheme_name}](../permissions/{scheme_link}).',
         },
         disabledBoth: {
             id: 'admin.channel_settings.channel_moderation.manageMembers.disabledBoth',
-            defaultMessage: 'Manage members for members and guests are disabled in [{scheme_name}](../permissions/{scheme_link}).',
+            defaultMessage: 'Managing members is disabled for members and guests in [{scheme_name}](../permissions/{scheme_link}).',
         },
     });
 
@@ -167,27 +167,27 @@ function getChannelModerationRowsMessages(permission: string): Record<string, Me
         },
         disabledGuests: {
             id: 'admin.channel_settings.channel_moderation.channelMentions.disabledGuest',
-            defaultMessage: 'Channel mentions for guests are disabled in [{scheme_name}](../permissions/{scheme_link}).',
+            defaultMessage: 'Channel mentions are disabled for guests in [{scheme_name}](../permissions/{scheme_link}).',
         },
         disabledMembers: {
             id: 'admin.channel_settings.channel_moderation.channelMentions.disabledMember',
-            defaultMessage: 'Channel mentions for members are disabled in [{scheme_name}](../permissions/{scheme_link}).',
+            defaultMessage: 'Channel mentions are disabled for members in [{scheme_name}](../permissions/{scheme_link}).',
         },
         disabledBoth: {
             id: 'admin.channel_settings.channel_moderation.channelMentions.disabledBoth',
-            defaultMessage: 'Channel mentions for members and guests are disabled in [{scheme_name}](../permissions/{scheme_link}).',
+            defaultMessage: 'Channel mentions are disabled for members and guests in [{scheme_name}](../permissions/{scheme_link}).',
         },
         disabledGuestsDueToCreatePosts: {
             id: 'admin.channel_settings.channel_moderation.channelMentions.disabledGuestsDueToCreatePosts',
-            defaultMessage: 'Guests can not use channel mentions without the ability to create posts.',
+            defaultMessage: 'Guests cannot use channel mentions without the ability to create posts.',
         },
         disabledMembersDueToCreatePosts: {
             id: 'admin.channel_settings.channel_moderation.channelMentions.disabledMemberDueToCreatePosts',
-            defaultMessage: 'Members can not use channel mentions without the ability to create posts.',
+            defaultMessage: 'Members cannot use channel mentions without the ability to create posts.',
         },
         disabledBothDueToCreatePosts: {
             id: 'admin.channel_settings.channel_moderation.channelMentions.disabledBothDueToCreatePosts',
-            defaultMessage: 'Guests and members can not use channel mentions without the ability to create posts.',
+            defaultMessage: 'Guests and members cannot use channel mentions without the ability to create posts.',
         },
     });
 
@@ -202,15 +202,15 @@ function getChannelModerationRowsMessages(permission: string): Record<string, Me
         },
         disabledGuests: {
             id: 'admin.channel_settings.channel_moderation.manageBookmarks.disabledGuest',
-            defaultMessage: 'Manage bookmarks for guests are disabled in [{scheme_name}](../permissions/{scheme_link}).',
+            defaultMessage: 'Managing bookmarks is disabled for guests in [{scheme_name}](../permissions/{scheme_link}).',
         },
         disabledMembers: {
             id: 'admin.channel_settings.channel_moderation.manageBookmarks.disabledMember',
-            defaultMessage: 'Manage bookmarks for members are disabled in [{scheme_name}](../permissions/{scheme_link}).',
+            defaultMessage: 'Managing bookmarks is disabled for members in [{scheme_name}](../permissions/{scheme_link}).',
         },
         disabledBoth: {
             id: 'admin.channel_settings.channel_moderation.manageBookmarks.disabledBoth',
-            defaultMessage: 'Manage bookmarks for members and guests are disabled in [{scheme_name}](../permissions/{scheme_link}).',
+            defaultMessage: 'Managing bookmarks is disabled for members and guests in [{scheme_name}](../permissions/{scheme_link}).',
         },
     });
 
