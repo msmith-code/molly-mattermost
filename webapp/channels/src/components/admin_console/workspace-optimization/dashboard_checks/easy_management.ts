@@ -13,9 +13,6 @@ import {impactModifiers} from '../dashboard.data';
 import {ItemStatus} from '../dashboard.type';
 import type {ItemModel, Options} from '../dashboard.type';
 
-// import {Client4} from 'mattermost-redux/client';
-// import {AnalyticsRow} from '@mattermost/types/admin';
-
 const usesLDAP = async (
     config: Partial<AdminConfig>,
     formatMessage: ReturnType<typeof useIntl>['formatMessage'],
@@ -42,7 +39,6 @@ const usesLDAP = async (
         return check;
     };
 
-    // something feels flawed in this check.
     const status = options.analytics?.TOTAL_USERS as number > 100 ? await testLdap(config, options) : ItemStatus.OK;
 
     return {
@@ -68,56 +64,6 @@ const usesLDAP = async (
     };
 };
 
-// // commented out for now.
-// // @see discussion here: https://github.com/mattermost/mattermost-webapp/pull/9822#discussion_r806879385
-// const fetchGuestAccounts = async (
-//     config: Partial<AdminConfig>,
-//     analytics: AnalyticsState | undefined,
-// ) => {
-//     if (config.TeamSettings?.EnableOpenServer && config.GuestAccountsSettings?.Enable) {
-//         let usersArray = await fetch(`${Client4.getBaseRoute()}/users/invalid_emails`).then((result) => result.json());
-
-//         // this setting is just a string with a list of domains, or an empty string
-//         if (config.GuestAccountsSettings?.RestrictCreationToDomains) {
-//             const domainList = config.GuestAccountsSettings?.RestrictCreationToDomains;
-//             usersArray = usersArray.filter(({email}: Record<string, unknown>) => domainList.includes((email as string).split('@')[1]));
-//         }
-
-//         // if guest accounts make up more than 5% of the user base show the info accordion
-//         if (analytics && usersArray.length > (analytics.totalUsers as number * 0.05)) {
-//             return ItemStatus.INFO;
-//         }
-//     }
-
-//     return ItemStatus.OK;
-// };
-
-// const guestAccounts = async (
-//     config: Partial<AdminConfig>,
-//     formatMessage: ReturnType<typeof useIntl>['formatMessage'],
-//     options: Options,
-// ): Promise<ItemModel> => {
-//     const status = await fetchGuestAccounts(config, options.analytics);
-//     return {
-//         id: 'guest-accounts',
-//         title: formatMessage({
-//             id: 'admin.reporting.workspace_optimization.ease_of_management.guests_accounts.title',
-//             defaultMessage: 'Guest Accounts recommended',
-//         }),
-//         description: formatMessage({
-//             id: 'admin.reporting.workspace_optimization.ease_of_management.guests_accounts.description',
-//             defaultMessage: 'Several user accounts are using different domains than your Site URL. You can control user access to channels and teams with guest accounts. We recommend starting an Enterprise trial and enabling Guest Access.',
-//         }),
-//         ...options.trialOrEnterpriseCtaConfig,
-//         infoUrl: 'https://docs.mattermost.com/onboard/guest-accounts.html',
-//         infoText: formatMessage({id: 'admin.reporting.workspace_optimization.cta.learnMore', defaultMessage: 'Learn more'}),
-//         telemetryAction: 'guest-accounts',
-//         status,
-//         scoreImpact: 6,
-//         impactModifier: impactModifiers[status],
-//     };
-// };
-
 export const runEaseOfUseChecks = async (
     config: Partial<AdminConfig>,
     formatMessage: ReturnType<typeof useIntl>['formatMessage'],
@@ -125,8 +71,6 @@ export const runEaseOfUseChecks = async (
 ): Promise<ItemModel[]> => {
     const checks = [
         usesLDAP,
-
-        // guestAccounts,
     ];
 
     const results = await Promise.all(checks.map((check) => check(config, formatMessage, options)));

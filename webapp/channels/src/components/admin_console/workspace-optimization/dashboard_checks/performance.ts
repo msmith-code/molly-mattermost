@@ -48,7 +48,7 @@ const search = async (
         }),
         description: formatMessage({
             id: 'admin.reporting.workspace_optimization.performance.search.description',
-            defaultMessage: 'Your server has reached over 500 users and 2 million posts which can result in slow search performance. We recommend enabling Elasticsearch for better performance.',
+            defaultMessage: 'Your server has reached over 500 users or 2 million posts which can result in slow search performance. We recommend enabling Elasticsearch for better performance.',
         }),
         ...(options.isLicensed && options.isEnterpriseLicense ? {
             configUrl: ConsolePages.ELASTICSEARCH,

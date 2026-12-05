@@ -76,7 +76,6 @@ const WorkspaceOptimizationDashboard = (props: Props) => {
             overallScore.max += item.scoreImpact;
             overallScore.current += item.scoreImpact * item.impactModifier;
 
-            // chips will only be displayed for info aka Success, warning and error aka Problems
             if (item.status !== ItemStatus.OK && item.status !== ItemStatus.NONE) {
                 items.push((
                     <AccordionItem

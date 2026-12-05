@@ -85,7 +85,7 @@ const getConfigurationData = async (
     hide: options.isCloud,
     descriptionOk: formatMessage({
         id: 'admin.reporting.workspace_optimization.configuration.descriptionOk',
-        defaultMessage: 'You\'ve successfully configured SSL and Session Lengths!',
+        defaultMessage: 'Your server configuration is set up correctly!',
     }),
     icon: (
         <div className='icon'>

@@ -59,7 +59,7 @@ const sessionLength = (
         id: 'session-length',
         title: formatMessage({
             id: 'admin.reporting.workspace_optimization.configuration.session_length.title',
-            defaultMessage: 'Session lengths is set to default',
+            defaultMessage: 'Session length is set to the default',
         }),
         description: formatMessage({
             id: 'admin.reporting.workspace_optimization.configuration.session_length.description',
@@ -133,7 +133,7 @@ const fileStorage = async (
             defaultMessage: 'Check your file storage settings to ensure your Mattermost workspace has access to the configured file storage.',
         }),
         configUrl: ConsolePages.FILE_STORAGE,
-        configText: formatMessage({id: 'admin.reporting.workspace_optimization.configuration.file_storage.cta', defaultMessage: 'Config file storage'}),
+        configText: formatMessage({id: 'admin.reporting.workspace_optimization.configuration.file_storage.cta', defaultMessage: 'Configure file storage'}),
         infoUrl: DocLinks.FILE_STORAGE,
         infoText: formatMessage({id: 'admin.reporting.workspace_optimization.cta.learnMore', defaultMessage: 'Learn more'}),
         telemetryAction: 'file_storage',
