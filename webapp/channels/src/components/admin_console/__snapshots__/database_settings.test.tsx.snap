@@ -195,7 +195,7 @@ exports[`components/DatabaseSettings should match snapshot 1`] = `
                 class="help-text"
                 data-testid="analyticsQueryTimeouthelp-text"
               >
-                The number of seconds to wait for a response from the database after opening a connection and sending certain analytics queries. This setting only applies to long queries which are run in the background to populate some information in the Team and Site Statistics pages.
+                The number of seconds to wait for a response from the database after opening a connection and sending certain analytics queries. This setting only applies to long queries which are run in the background to populate some information in the Team and System Statistics pages.
               </div>
             </div>
           </div>

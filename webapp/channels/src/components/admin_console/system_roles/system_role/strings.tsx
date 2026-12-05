@@ -11,7 +11,7 @@ export const sectionStrings: Record<string, Record<string, MessageDescriptor>> =
         },
         description: {
             id: 'admin.permissions.sysconsole_section_about.description',
-            defaultMessage: 'The ability to install or upgrade your servers enterprise licensing.',
+            defaultMessage: 'The ability to install or upgrade your server\'s enterprise licensing.',
         },
     }),
     about_edition_and_license: defineMessages({
@@ -37,13 +37,13 @@ export const sectionStrings: Record<string, Record<string, MessageDescriptor>> =
         },
         description: {
             id: 'admin.permissions.sysconsole_section_reporting.description',
-            defaultMessage: 'Review site statistics, team statistics and server logs.',
+            defaultMessage: 'Review system statistics, team statistics and server logs.',
         },
     }),
     reporting_site_statistics: defineMessages({
         name: {
             id: 'admin.permissions.sysconsole_section_reporting_site_statistics.name',
-            defaultMessage: 'Site Statistics',
+            defaultMessage: 'System Statistics',
         },
     }),
     reporting_team_statistics: defineMessages({
@@ -243,7 +243,7 @@ export const sectionStrings: Record<string, Record<string, MessageDescriptor>> =
     site_announcement_banner: defineMessages({
         name: {
             id: 'admin.permissions.sysconsole_section_site_announcement_banner.name',
-            defaultMessage: 'Announcement Banner',
+            defaultMessage: 'System-wide Notifications',
         },
     }),
     site_emoji: defineMessages({

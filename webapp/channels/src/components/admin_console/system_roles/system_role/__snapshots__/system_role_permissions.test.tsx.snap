@@ -41,7 +41,7 @@ exports[`admin_console/system_role_permissions should match snapshot 1`] = `
             <div
               class="PermissionSection_description"
             >
-              The ability to install or upgrade your servers enterprise licensing.
+              The ability to install or upgrade your server's enterprise licensing.
             </div>
             <div
               class="PermissionSubsectionsToggle"
@@ -105,7 +105,7 @@ exports[`admin_console/system_role_permissions should match snapshot 1`] = `
             <div
               class="PermissionSection_description"
             >
-              Review site statistics, team statistics and server logs.
+              Review system statistics, team statistics and server logs.
             </div>
             <div
               class="PermissionSubsectionsToggle"
@@ -696,7 +696,7 @@ exports[`admin_console/system_role_permissions should match snapshot with isLice
             <div
               class="PermissionSection_description"
             >
-              Review site statistics, team statistics and server logs.
+              Review system statistics, team statistics and server logs.
             </div>
             <div
               class="PermissionSubsectionsToggle"

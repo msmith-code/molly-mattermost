@@ -4113,10 +4113,11 @@ const AdminDefinition: AdminDefinitionType = {
             },
             wrangler: {
                 url: 'site_config/wrangler',
-                title: defineMessage({id: 'admin.sidebar.move_thread', defaultMessage: 'Move Thread (Beta)'}),
+                title: defineMessage({id: 'admin.sidebar.move_thread', defaultMessage: 'Move Thread'}),
                 isHidden: it.any(it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.SITE.POSTS)), it.configIsFalse('FeatureFlags', 'MoveThreadsEnabled'), it.not(it.licensed)),
                 schema: {
                     id: 'WranglerSettings',
+                    isBeta: true,
                     name: defineMessage({id: 'admin.site.move_thread', defaultMessage: 'Move Thread'}),
                     settings: [
                         {
