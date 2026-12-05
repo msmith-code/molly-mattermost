@@ -13,7 +13,7 @@ import type {BaseSettingItemProps} from 'components/widgets/modals/components/ba
 
 import Constants from 'utils/constants';
 import * as FileUtils from 'utils/file_utils';
-import {imageURLForTeam} from 'utils/utils';
+import {fileSizeToString, imageURLForTeam} from 'utils/utils';
 
 import './team_picture_section.scss';
 
@@ -24,10 +24,11 @@ type Props = {
     disabled: boolean;
     onFileChange: (e: ChangeEvent<HTMLInputElement>) => void;
     onRemove: () => void;
+    maxFileSize: number;
     clientError?: BaseSettingItemProps['error'];
 };
 
-const TeamPictureSection = ({team, file, teamName, disabled, onFileChange, onRemove, clientError}: Props) => {
+const TeamPictureSection = ({team, file, teamName, disabled, onFileChange, onRemove, maxFileSize, clientError}: Props) => {
     const selectInput = useRef<HTMLInputElement>(null);
     const [image, setImage] = useState<string>('');
     const [orientationStyles, setOrientationStyles] = useState<{transform: string; transformOrigin: string}>();
@@ -166,7 +167,7 @@ const TeamPictureSection = ({team, file, teamName, disabled, onFileChange, onRem
                     defaultMessage: 'Upload a picture in BMP, JPG, JPEG, or PNG format. Maximum file size: {max}',
                 },
                 {
-                    max: '50MB',
+                    max: fileSizeToString(maxFileSize),
                 },
             )}
             content={teamPictureSection}

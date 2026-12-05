@@ -11,7 +11,7 @@ import {Posts} from 'mattermost-redux/constants';
 import {renderWithContext, screen} from 'tests/react_testing_utils';
 
 import type {AddMemberProps} from './system_message_helpers';
-import {isAddMemberProps, renderSystemMessage} from './system_message_helpers';
+import {isAddMemberProps, renderSystemMessage, renderWranglerSystemMessage} from './system_message_helpers';
 
 describe('isAddMemberProps', () => {
     it('with empty lists', () => {
@@ -145,5 +145,23 @@ describe('renderSystemMessage shared channel state (renderSharedChannelStateMess
 
         const {container} = renderSharedChannelStatePost(post as Post);
         expect(container.firstChild).toBeEmptyDOMElement();
+    });
+});
+
+describe('renderWranglerSystemMessage', () => {
+    it('interpolates the moved thread message count', () => {
+        const post = {
+            id: 'p_wrangler',
+            message: 'A thread with {numMessages, number} messages has been moved: {link}\n',
+            props: {
+                TranslationID: 'app.post.move_thread_command.channel.multiple_messages',
+                MovedThreadPermalink: 'https://example.com/team/pl/postid',
+                NumMessages: 4,
+            },
+        } as Post;
+
+        renderWithContext(<div>{renderWranglerSystemMessage(post)}</div>);
+
+        expect(screen.getByText(/A thread with 4 messages has been moved: https:\/\/example.com\/team\/pl\/postid/)).toBeInTheDocument();
     });
 });

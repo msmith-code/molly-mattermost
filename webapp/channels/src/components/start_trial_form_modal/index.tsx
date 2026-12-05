@@ -44,7 +44,7 @@ enum TrialLoadStatus {
     Failed = 'FAILED',
 }
 
-defineMessages({
+const orgSizeMessages = defineMessages({
     ONE_TO_50: {
         id: 'ONE_TO_50',
         defaultMessage: '1-50',
@@ -67,7 +67,7 @@ defineMessages({
     },
     TWO_THOUSAND_FIVE_HUNDRED_AND_UP: {
         id: 'TWO_THOUSAND_FIVE_HUNDRED_AND_UP',
-        defaultMessage: '2501-5000',
+        defaultMessage: '2501+',
     },
 });
 
@@ -91,7 +91,7 @@ function StartTrialFormModal(props: Props): JSX.Element | null {
     const [name, setName] = useState('');
     const [email, setEmail] = useState(currentUser.email);
     const [companyName, setCompanyName] = useState('');
-    const [orgSize, setOrgSize] = useState<OrgSize | ''>('');
+    const [orgSize, setOrgSize] = useState<keyof typeof OrgSize | ''>('');
     const [country, setCountry] = useState('');
     const [businessEmailError, setBusinessEmailError] = useState<CustomMessageInputType | undefined>(undefined);
     const {formatMessage} = useIntl();
@@ -218,7 +218,7 @@ function StartTrialFormModal(props: Props): JSX.Element | null {
         }
         return {
             value: orgSize,
-            label: formatMessage({id: orgSize, defaultMessage: OrgSize[orgSize as unknown as keyof typeof OrgSize]}),
+            label: formatMessage(orgSizeMessages[orgSize]),
         };
     };
 
@@ -300,10 +300,13 @@ function StartTrialFormModal(props: Props): JSX.Element | null {
                 <DropdownInput
                     className={'company_size_dropdown'}
                     onChange={(e) => {
-                        setOrgSize(e.value as OrgSize);
+                        setOrgSize(e.value as keyof typeof OrgSize);
                     }}
                     value={getOrgSizeDropdownValue()}
-                    options={Object.entries(OrgSize).map(([value, label]) => ({value, label})) as any} // options type is not correctly set in DropdownInput component.
+                    options={(Object.keys(OrgSize) as Array<keyof typeof OrgSize>).map((key) => ({
+                        value: key,
+                        label: formatMessage(orgSizeMessages[key]),
+                    })) as any} // options type is not correctly set in DropdownInput component.
                     legend={formatMessage({id: 'start_trial_form.company_size', defaultMessage: 'Company Size'})}
                     placeholder={formatMessage({id: 'start_trial_form.company_size', defaultMessage: 'Company Size'})}
                     name='company_size_dropdown'

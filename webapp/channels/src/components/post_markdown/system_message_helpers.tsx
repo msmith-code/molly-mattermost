@@ -562,7 +562,7 @@ export function renderWranglerSystemMessage(post: Post): ReactNode {
         };
         const numMessages = ensureNumber(post.props.NumMessages);
         if (numMessages > 1) {
-            values.number = numMessages;
+            values.numMessages = numMessages;
         }
     }
     return (

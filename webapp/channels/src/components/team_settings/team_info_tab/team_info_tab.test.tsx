@@ -152,4 +152,16 @@ describe('components/TeamSettings', () => {
         expect(patchTeam).toHaveBeenCalledTimes(1);
         expect(patchTeam).toHaveBeenCalledWith({id: defaultProps.team?.id, display_name: 'new_team_name', description: 'new_team_description'});
     });
+
+    test('should show the configured maximum file size in the team icon help text', () => {
+        const maxFileSize = 100 * 1024 * 1024;
+        renderWithContext(
+            <InfoTab
+                {...defaultProps}
+                maxFileSize={maxFileSize}
+            />,
+        );
+
+        expect(screen.getByText('Upload a picture in BMP, JPG, JPEG, or PNG format. Maximum file size: 100MB')).toBeInTheDocument();
+    });
 });

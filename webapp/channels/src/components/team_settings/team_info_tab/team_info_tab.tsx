@@ -190,6 +190,7 @@ const InfoTab = ({team, areThereUnsavedChanges, maxFileSize, showTabSwitchError,
                 onFileChange={updateTeamIcon}
                 onRemove={handleTeamIconRemove}
                 teamName={team.display_name ?? team.name}
+                maxFileSize={maxFileSize}
                 clientError={imageClientError}
             />
             {(areThereUnsavedChanges || saveChangesPanelState === 'saved') && (

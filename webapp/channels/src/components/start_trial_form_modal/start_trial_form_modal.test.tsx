@@ -6,11 +6,14 @@ import {BrowserRouter} from 'react-router-dom';
 
 import type {DeepPartial} from '@mattermost/types/utilities';
 
+import enMessages from 'i18n/en.json';
 import {
     act,
     renderWithContext,
     screen,
+    userEvent,
     waitFor,
+    within,
 } from 'tests/react_testing_utils';
 import {ModalIdentifiers} from 'utils/constants';
 
@@ -101,5 +104,28 @@ describe('components/start_trial_form_modal/start_trial_form_modal', () => {
         await waitFor(() => {
             expect(screen.getByRole('button', {name: 'Start trial'})).toBeDisabled();
         });
+    });
+
+    test('selected company size uses the same label as the option', async () => {
+        renderWithContext(
+            <BrowserRouter>
+                <StartTrialFormModal {...props}/>
+            </BrowserRouter>,
+            state,
+            {intlMessages: enMessages},
+        );
+
+        const companySize = document.getElementById('DropdownInput_company_size_dropdown');
+        expect(companySize).toBeInTheDocument();
+
+        await userEvent.click(within(companySize as HTMLElement).getByRole('combobox'));
+
+        const option = await screen.findByRole('option', {name: '2501+'});
+        expect(screen.queryByRole('option', {name: '2501-5000'})).not.toBeInTheDocument();
+
+        await userEvent.click(option);
+
+        expect(companySize).toHaveTextContent('2501+');
+        expect(companySize).not.toHaveTextContent('2501-5000');
     });
 });
