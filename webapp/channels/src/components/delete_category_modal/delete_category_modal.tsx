@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback} from 'react';
-import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import {GenericModal} from '@mattermost/components';
 import type {ChannelCategory} from '@mattermost/types/channel_categories';
@@ -58,28 +58,3 @@ export default function DeleteCategoryModal(props: Props) {
         </GenericModal>
     );
 }
-
-// TODO MM-52680 These strings are properly defined in @mattermost/components, but the i18n tooling currently can't
-// find them there, so we've had to redefine them here
-defineMessages({
-    cancel: {
-        id: 'generic_modal.cancel',
-        defaultMessage: 'Cancel',
-    },
-    confirm: {
-        id: 'generic_modal.confirm',
-        defaultMessage: 'Confirm',
-    },
-    paginationCount: {
-        id: 'footer_pagination.count',
-        defaultMessage: 'Showing {startCount, number}-{endCount, number} of {total, number}',
-    },
-    paginationNext: {
-        id: 'footer_pagination.next',
-        defaultMessage: 'Next',
-    },
-    paginationPrev: {
-        id: 'footer_pagination.prev',
-        defaultMessage: 'Previous',
-    },
-});

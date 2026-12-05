@@ -5134,6 +5134,7 @@
   "generic_icons.userGuide": "Help",
   "generic_icons.warning": "Warning Icon",
   "generic_modal.cancel": "Cancel",
+  "generic_modal.close": "Close",
   "generic_modal.confirm": "Confirm",
   "generic_modal.next": "Next",
   "generic_modal.previous": "Previous",
