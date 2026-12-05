@@ -101,10 +101,6 @@ const holders = defineMessages({
         id: 'user.settings.general.profilePicture',
         defaultMessage: 'Profile Picture',
     },
-    close: {
-        id: 'user.settings.general.close',
-        defaultMessage: 'Close',
-    },
     position: {
         id: 'user.settings.general.position',
         defaultMessage: 'Position',

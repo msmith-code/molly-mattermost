@@ -152,10 +152,6 @@ class CloudTrialAnnouncementBarInternal extends React.PureComponent<PropsWithPri
 }
 
 const messages = defineMessages({
-    reverseTrialButton: {
-        id: 'admin.billing.subscription.cloudReverseTrial.subscribeButton',
-        defaultMessage: 'Review your options',
-    },
     trialButton: {
         id: 'admin.billing.subscription.cloudTrial.subscribeButton',
         defaultMessage: 'Upgrade Now',

@@ -21,7 +21,7 @@ import type {GlobalBannerConfig} from '../utils';
 import {classificationPresetDropdownStyles} from '../utils/preset_dropdown_styles';
 import type {ClassificationLevel} from '../utils/presets';
 
-const msg = defineMessages({
+export const globalBannerMessages = defineMessages({
     sectionTitle: {id: 'admin.classification_markings.global_banner.section_title', defaultMessage: 'Global Classification Indicators'},
     sectionDescription: {id: 'admin.classification_markings.global_banner.section_description', defaultMessage: 'Configure the global classification banner'},
     enableTitle: {id: 'admin.classification_markings.global_banner.enable.title', defaultMessage: 'Global Classification Banner'},
@@ -64,7 +64,7 @@ export default function GlobalClassificationIndicators({levels, globalBanner, di
         globalBanner.level_id &&
         !selectedLevelOption,
     );
-    const levelError = levelMissing ? formatMessage(msg.levelMissingError) : undefined;
+    const levelError = levelMissing ? formatMessage(globalBannerMessages.levelMissingError) : undefined;
 
     const formatLevelOptionLabel = useCallback((option: ValueType) => {
         const levelOption = option as LevelDropdownOption;
@@ -97,9 +97,9 @@ export default function GlobalClassificationIndicators({levels, globalBanner, di
                 <hgroup>
                     <FormattedMessage
                         tagName={SectionHeading}
-                        {...msg.sectionTitle}
+                        {...globalBannerMessages.sectionTitle}
                     />
-                    <FormattedMessage {...msg.sectionDescription}/>
+                    <FormattedMessage {...globalBannerMessages.sectionDescription}/>
                 </hgroup>
             </SectionHeader>
             <GlobalBannerSectionContent>
@@ -110,12 +110,12 @@ export default function GlobalClassificationIndicators({levels, globalBanner, di
                     <GlobalBannerSectionSetting>
                         <BooleanSetting
                             id='globalBannerEnabled'
-                            label={<FormattedMessage {...msg.enableTitle}/>}
+                            label={<FormattedMessage {...globalBannerMessages.enableTitle}/>}
                             value={globalBanner.enabled}
                             onChange={handleEnableChange}
                             disabled={disabled}
                             setByEnv={false}
-                            helpText={<FormattedMessage {...msg.enableDescription}/>}
+                            helpText={<FormattedMessage {...globalBannerMessages.enableDescription}/>}
                             trueText={(
                                 <FormattedMessage
                                     id='admin.classification_markings.global_banner.enable.true'
@@ -135,21 +135,21 @@ export default function GlobalClassificationIndicators({levels, globalBanner, di
                             <GlobalBannerSectionSetting>
                                 <BooleanSetting
                                     id='globalBannerPlacement'
-                                    label={<FormattedMessage {...msg.placementTitle}/>}
+                                    label={<FormattedMessage {...globalBannerMessages.placementTitle}/>}
                                     value={globalBanner.placement === 'top'}
                                     onChange={handlePlacementChange}
                                     disabled={disabled}
                                     setByEnv={false}
                                     helpText={''}
-                                    trueText={<FormattedMessage {...msg.placementTop}/>}
-                                    falseText={<FormattedMessage {...msg.placementTopAndBottom}/>}
+                                    trueText={<FormattedMessage {...globalBannerMessages.placementTop}/>}
+                                    falseText={<FormattedMessage {...globalBannerMessages.placementTopAndBottom}/>}
                                 />
                             </GlobalBannerSectionSetting>
                             <GlobalBannerSectionSetting>
                                 <Setting
                                     inputId='DropdownInput_globalBannerLevel'
-                                    label={<FormattedMessage {...msg.levelTitle}/>}
-                                    helpText={<FormattedMessage {...msg.levelDescription}/>}
+                                    label={<FormattedMessage {...globalBannerMessages.levelTitle}/>}
+                                    helpText={<FormattedMessage {...globalBannerMessages.levelDescription}/>}
                                     setByEnv={false}
                                 >
                                     <PresetDropdownWrapper>

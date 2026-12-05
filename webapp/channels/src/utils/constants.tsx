@@ -2128,7 +2128,6 @@ const {
     FOUR_HOURS,
     TODAY,
     THIS_WEEK,
-    DATE_AND_TIME,
     CUSTOM_DATE_TIME,
 } = CustomStatusDuration;
 
@@ -2156,10 +2155,6 @@ export const durationValues = defineMessages({
     [THIS_WEEK]: {
         id: 'custom_status.expiry_dropdown.this_week',
         defaultMessage: 'This week',
-    },
-    [DATE_AND_TIME]: {
-        id: 'custom_status.expiry_dropdown.date_and_time',
-        defaultMessage: 'Custom Date and Time',
     },
     [CUSTOM_DATE_TIME]: {
         id: 'custom_status.expiry_dropdown.date_and_time',

@@ -31,7 +31,7 @@ import {
     PresetDropdownWrapper,
 } from './classification_markings_styled';
 import ClassificationLevelsTable from './components/classification_levels_table';
-import GlobalClassificationIndicators from './components/global_classification_indicators';
+import GlobalClassificationIndicators, {globalBannerMessages} from './components/global_classification_indicators';
 import type {GlobalBannerConfig} from './utils';
 import {
     DEFAULT_GLOBAL_BANNER,
@@ -69,21 +69,23 @@ const msg = defineMessages({
     levelsDescription: {id: 'admin.classification_markings.levels.description', defaultMessage: 'Text and colors for different classification levels that will be used in the system'},
     informationalNoticeTitle: {id: 'admin.classification_markings.notice.title', defaultMessage: 'Classification markings are informational only'},
     informationalNoticeBody: {id: 'admin.classification_markings.notice.body', defaultMessage: 'Markings are not tied to access control decisions at this time and are for display purposes only.'},
-    globalBannerSectionTitle: {id: 'admin.classification_markings.global_banner.section_title', defaultMessage: 'Global Classification Indicators'},
-    globalBannerSectionDescription: {id: 'admin.classification_markings.global_banner.section_description', defaultMessage: 'Configure the global classification banner'},
-    globalBannerEnableTitle: {id: 'admin.classification_markings.global_banner.enable.title', defaultMessage: 'Global Classification Banner'},
-    globalBannerEnableDescription: {id: 'admin.classification_markings.global_banner.enable.description', defaultMessage: 'Displays a global banner for the system-wide classification.'},
-    globalBannerPlacementTitle: {id: 'admin.classification_markings.global_banner.placement.title', defaultMessage: 'Banner visibility'},
-    globalBannerPlacementTop: {id: 'admin.classification_markings.global_banner.placement.top', defaultMessage: 'Top only'},
-    globalBannerPlacementTopAndBottom: {id: 'admin.classification_markings.global_banner.placement.top_and_bottom', defaultMessage: 'Top and bottom'},
-    globalBannerLevelTitle: {id: 'admin.classification_markings.global_banner.level.title', defaultMessage: 'Global classification level'},
-    globalBannerLevelDescription: {id: 'admin.classification_markings.global_banner.level.description', defaultMessage: 'Select a classification level to display on the global banner. The banner text and color are determined by the chosen level.'},
     errorGlobalBannerNoLevel: {id: 'admin.classification_markings.error.global_banner_no_level', defaultMessage: 'A global classification level must be selected when the global banner is enabled.'},
     errorGlobalBannerLevelMissing: {id: 'admin.classification_markings.error.global_banner_level_missing', defaultMessage: 'The global classification banner is configured with a level that no longer exists. Select a level that exists in the current classification levels.'},
     errorDeleteHasDependents: {id: 'admin.classification_markings.error.delete_has_dependents', defaultMessage: 'Cannot disable classification markings while channel classifications exist. Remove all channel classification markings first.'},
 });
 
-export const searchableStrings = Object.values(msg);
+export const searchableStrings = [
+    ...Object.values(msg),
+    globalBannerMessages.sectionTitle,
+    globalBannerMessages.sectionDescription,
+    globalBannerMessages.enableTitle,
+    globalBannerMessages.enableDescription,
+    globalBannerMessages.placementTitle,
+    globalBannerMessages.placementTop,
+    globalBannerMessages.placementTopAndBottom,
+    globalBannerMessages.levelTitle,
+    globalBannerMessages.levelDescription,
+];
 
 type Props = {
     disabled?: boolean;

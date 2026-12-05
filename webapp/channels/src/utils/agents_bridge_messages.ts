@@ -28,9 +28,5 @@ export const agentsBridgeMessages = defineMessages({
         id: 'admin.site.localization.autoTranslationAgentsError',
         defaultMessage: 'An unknown error occurred while checking the Agents plugin status.',
     },
-    agentsBridgeUnavailableReason: {
-        id: 'app.agents.bridge.unavailable_reason',
-        defaultMessage: 'Mattermost Agents plugin is unavailable.',
-    },
 });
 

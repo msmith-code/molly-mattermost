@@ -172,14 +172,6 @@ const holders = defineMessages({
         id: 'audit_table.revokedAll',
         defaultMessage: 'Revoked all current sessions for the team',
     },
-    loginAttempt: {
-        id: 'audit_table.loginAttempt',
-        defaultMessage: ' (Login attempt)',
-    },
-    loginFailure: {
-        id: 'audit_table.loginFailure',
-        defaultMessage: ' (Login failure)',
-    },
     attemptedLicenseAdd: {
         id: 'audit_table.attemptedLicenseAdd',
         defaultMessage: 'Attempted to add new license',

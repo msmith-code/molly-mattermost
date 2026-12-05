@@ -175,7 +175,7 @@ export function sendDesktopNotification(post: Post, msgProps: NewPostMessageProp
 }
 
 const getNotificationTitle = (channel: Pick<Channel, 'type' | 'display_name'>, msgProps: NewPostMessageProps, isCrtReply: boolean) => {
-    let title = Utils.localizeMessage({id: 'channel_loader.title', defaultMessage: 'Posted'});
+    let title: string;
     if (channel.type === Constants.DM_CHANNEL) {
         title = Utils.localizeMessage({id: 'notification.dm', defaultMessage: 'Direct Message'});
     } else {
