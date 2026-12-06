@@ -5,7 +5,7 @@ import React, {useMemo} from 'react';
 import {FormattedMessage} from 'react-intl';
 import {useSelector} from 'react-redux';
 
-import {makeGetCustomStatus, showPostHeaderUpdateStatusButton, isCustomStatusEnabled} from 'selectors/views/custom_status';
+import {makeGetCustomStatus, showStatusDropdownPulsatingDot, isCustomStatusEnabled} from 'selectors/views/custom_status';
 
 import CustomStatusEmoji from 'components/custom_status/custom_status_emoji';
 import {openMenu} from 'components/menu';
@@ -24,7 +24,7 @@ const PostHeaderCustomStatus = (props: ComponentProps) => {
     const getCustomStatus = useMemo(() => makeGetCustomStatus(), []);
     const {userId, isSystemMessage, isBot} = props;
     const userCustomStatus = useSelector((state: GlobalState) => getCustomStatus(state, userId));
-    const showUpdateStatusButton = useSelector(showPostHeaderUpdateStatusButton);
+    const showUpdateStatusButton = useSelector(showStatusDropdownPulsatingDot);
     const customStatusEnabled = useSelector(isCustomStatusEnabled);
 
     const isCustomStatusSet = userCustomStatus && userCustomStatus.emoji;

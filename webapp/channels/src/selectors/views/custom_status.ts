@@ -79,19 +79,11 @@ export function isCustomStatusEnabled(state: GlobalState) {
     return config && config.EnableCustomUserStatuses === 'true';
 }
 
-function showCustomStatusPulsatingDotAndPostHeader(state: GlobalState) {
+export function showStatusDropdownPulsatingDot(state: GlobalState) {
     // only show this for users after the first seven days
     const currentUser = getCurrentUser(state);
     const hasUserCreationMoreThanSevenDays = isDateWithinDaysRange(currentUser?.create_at, 7, TimeInformation.FUTURE);
     const customStatusTutorialState = get(state, Preferences.CATEGORY_CUSTOM_STATUS, Preferences.NAME_CUSTOM_STATUS_TUTORIAL_STATE);
     const modalAlreadyViewed = customStatusTutorialState && JSON.parse(customStatusTutorialState)[Preferences.CUSTOM_STATUS_MODAL_VIEWED];
     return !modalAlreadyViewed && hasUserCreationMoreThanSevenDays;
-}
-
-export function showStatusDropdownPulsatingDot(state: GlobalState) {
-    return showCustomStatusPulsatingDotAndPostHeader(state);
-}
-
-export function showPostHeaderUpdateStatusButton(state: GlobalState) {
-    return showCustomStatusPulsatingDotAndPostHeader(state);
 }

@@ -1,8 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {IncomingWebhook, OutgoingWebhook, Command, OAuthApp} from '@mattermost/types/integrations';
-
 import * as IntegrationActions from 'mattermost-redux/actions/integrations';
 import {getProfilesByIds} from 'mattermost-redux/actions/users';
 
@@ -81,82 +79,94 @@ describe('actions/integration_actions', () => {
         },
     };
 
-    describe('loadProfilesForIncomingHooks', () => {
-        test('load profiles for hooks including user we already have', () => {
+    describe('loadIncomingHooksAndProfilesForTeam profiles', () => {
+        test('load profiles for hooks including user we already have', async () => {
             const testStore = mockStore(initialState);
-            testStore.dispatch(Actions.loadProfilesForIncomingHooks([{user_id: 'current_user_id'}, {user_id: 'user_id2'}] as IncomingWebhook[]));
+            (IntegrationActions.getIncomingHooks as jest.Mock).mockReturnValueOnce({type: 'MOCK_GET_INCOMING_HOOKS', data: [{user_id: 'current_user_id'}, {user_id: 'user_id2'}]});
+            await testStore.dispatch(Actions.loadIncomingHooksAndProfilesForTeam('team_id1'));
             expect(getProfilesByIds).toHaveBeenCalledWith((expect as GreatExpectations).arrayContainingExactly(['user_id2']));
         });
 
-        test('load profiles for hooks including only users we don\'t have', () => {
+        test('load profiles for hooks including only users we don\'t have', async () => {
             const testStore = mockStore(initialState);
-            testStore.dispatch(Actions.loadProfilesForIncomingHooks([{user_id: 'user_id1'}, {user_id: 'user_id2'}] as IncomingWebhook[]));
+            (IntegrationActions.getIncomingHooks as jest.Mock).mockReturnValueOnce({type: 'MOCK_GET_INCOMING_HOOKS', data: [{user_id: 'user_id1'}, {user_id: 'user_id2'}]});
+            await testStore.dispatch(Actions.loadIncomingHooksAndProfilesForTeam('team_id1'));
             expect(getProfilesByIds).toHaveBeenCalledWith((expect as GreatExpectations).arrayContainingExactly(['user_id1', 'user_id2']));
         });
 
-        test('load profiles for empty hooks', () => {
+        test('load profiles for empty hooks', async () => {
             const testStore = mockStore(initialState);
-            testStore.dispatch(Actions.loadProfilesForIncomingHooks([]));
+            (IntegrationActions.getIncomingHooks as jest.Mock).mockReturnValueOnce({type: 'MOCK_GET_INCOMING_HOOKS', data: []});
+            await testStore.dispatch(Actions.loadIncomingHooksAndProfilesForTeam('team_id1'));
             expect(getProfilesByIds).not.toHaveBeenCalled();
         });
     });
 
-    describe('loadProfilesForOutgoingHooks', () => {
-        test('load profiles for hooks including user we already have', () => {
+    describe('loadOutgoingHooksAndProfilesForTeam profiles', () => {
+        test('load profiles for hooks including user we already have', async () => {
             const testStore = mockStore(initialState);
-            testStore.dispatch(Actions.loadProfilesForOutgoingHooks([{creator_id: 'current_user_id'}, {creator_id: 'user_id2'}] as OutgoingWebhook[]));
+            (IntegrationActions.getOutgoingHooks as jest.Mock).mockReturnValueOnce({type: 'MOCK_GET_OUTGOING_HOOKS', data: [{creator_id: 'current_user_id'}, {creator_id: 'user_id2'}]});
+            await testStore.dispatch(Actions.loadOutgoingHooksAndProfilesForTeam('team_id1'));
             expect(getProfilesByIds).toHaveBeenCalledWith((expect as GreatExpectations).arrayContainingExactly(['user_id2']));
         });
 
-        test('load profiles for hooks including only users we don\'t have', () => {
+        test('load profiles for hooks including only users we don\'t have', async () => {
             const testStore = mockStore(initialState);
-            testStore.dispatch(Actions.loadProfilesForOutgoingHooks([{creator_id: 'user_id1'}, {creator_id: 'user_id2'}] as OutgoingWebhook[]));
+            (IntegrationActions.getOutgoingHooks as jest.Mock).mockReturnValueOnce({type: 'MOCK_GET_OUTGOING_HOOKS', data: [{creator_id: 'user_id1'}, {creator_id: 'user_id2'}]});
+            await testStore.dispatch(Actions.loadOutgoingHooksAndProfilesForTeam('team_id1'));
             expect(getProfilesByIds).toHaveBeenCalledWith((expect as GreatExpectations).arrayContainingExactly(['user_id1', 'user_id2']));
         });
 
-        test('load profiles for empty hooks', () => {
+        test('load profiles for empty hooks', async () => {
             const testStore = mockStore(initialState);
-            testStore.dispatch(Actions.loadProfilesForOutgoingHooks([]));
+            (IntegrationActions.getOutgoingHooks as jest.Mock).mockReturnValueOnce({type: 'MOCK_GET_OUTGOING_HOOKS', data: []});
+            await testStore.dispatch(Actions.loadOutgoingHooksAndProfilesForTeam('team_id1'));
             expect(getProfilesByIds).not.toHaveBeenCalled();
         });
     });
 
-    describe('loadProfilesForCommands', () => {
-        test('load profiles for commands including user we already have', () => {
+    describe('loadCommandsAndProfilesForTeam profiles', () => {
+        test('load profiles for commands including user we already have', async () => {
             const testStore = mockStore(initialState);
-            testStore.dispatch(Actions.loadProfilesForCommands([{creator_id: 'current_user_id'}, {creator_id: 'user_id2'}] as Command[]));
+            (IntegrationActions.getCustomTeamCommands as jest.Mock).mockReturnValueOnce({type: 'MOCK_GET_COMMANDS', data: [{creator_id: 'current_user_id'}, {creator_id: 'user_id2'}]});
+            await testStore.dispatch(Actions.loadCommandsAndProfilesForTeam('team_id1'));
             expect(getProfilesByIds).toHaveBeenCalledWith((expect as GreatExpectations).arrayContainingExactly(['user_id2']));
         });
 
-        test('load profiles for commands including only users we don\'t have', () => {
+        test('load profiles for commands including only users we don\'t have', async () => {
             const testStore = mockStore(initialState);
-            testStore.dispatch(Actions.loadProfilesForCommands([{creator_id: 'user_id1'}, {creator_id: 'user_id2'}] as Command[]));
+            (IntegrationActions.getCustomTeamCommands as jest.Mock).mockReturnValueOnce({type: 'MOCK_GET_COMMANDS', data: [{creator_id: 'user_id1'}, {creator_id: 'user_id2'}]});
+            await testStore.dispatch(Actions.loadCommandsAndProfilesForTeam('team_id1'));
             expect(getProfilesByIds).toHaveBeenCalledWith((expect as GreatExpectations).arrayContainingExactly(['user_id1', 'user_id2']));
         });
 
-        test('load profiles for empty commands', () => {
+        test('load profiles for empty commands', async () => {
             const testStore = mockStore(initialState);
-            testStore.dispatch(Actions.loadProfilesForCommands([]));
+            (IntegrationActions.getCustomTeamCommands as jest.Mock).mockReturnValueOnce({type: 'MOCK_GET_COMMANDS', data: []});
+            await testStore.dispatch(Actions.loadCommandsAndProfilesForTeam('team_id1'));
             expect(getProfilesByIds).not.toHaveBeenCalled();
         });
     });
 
-    describe('loadProfilesForOAuthApps', () => {
-        test('load profiles for apps including user we already have', () => {
+    describe('loadOAuthAppsAndProfiles profiles', () => {
+        test('load profiles for apps including user we already have', async () => {
             const testStore = mockStore(initialState);
-            testStore.dispatch(Actions.loadProfilesForOAuthApps([{creator_id: 'current_user_id'}, {creator_id: 'user_id2'}] as OAuthApp[]));
+            (IntegrationActions.getOAuthApps as jest.Mock).mockReturnValueOnce({type: 'MOCK_GET_OAUTH_APPS', data: [{creator_id: 'current_user_id'}, {creator_id: 'user_id2'}]});
+            await testStore.dispatch(Actions.loadOAuthAppsAndProfiles());
             expect(getProfilesByIds).toHaveBeenCalledWith((expect as GreatExpectations).arrayContainingExactly(['user_id2']));
         });
 
-        test('load profiles for apps including only users we don\'t have', () => {
+        test('load profiles for apps including only users we don\'t have', async () => {
             const testStore = mockStore(initialState);
-            testStore.dispatch(Actions.loadProfilesForOAuthApps([{creator_id: 'user_id1'}, {creator_id: 'user_id2'}] as OAuthApp[]));
+            (IntegrationActions.getOAuthApps as jest.Mock).mockReturnValueOnce({type: 'MOCK_GET_OAUTH_APPS', data: [{creator_id: 'user_id1'}, {creator_id: 'user_id2'}]});
+            await testStore.dispatch(Actions.loadOAuthAppsAndProfiles());
             expect(getProfilesByIds).toHaveBeenCalledWith((expect as GreatExpectations).arrayContainingExactly(['user_id1', 'user_id2']));
         });
 
-        test('load profiles for empty apps', () => {
+        test('load profiles for empty apps', async () => {
             const testStore = mockStore(initialState);
-            testStore.dispatch(Actions.loadProfilesForOAuthApps([]));
+            (IntegrationActions.getOAuthApps as jest.Mock).mockReturnValueOnce({type: 'MOCK_GET_OAUTH_APPS', data: []});
+            await testStore.dispatch(Actions.loadOAuthAppsAndProfiles());
             expect(getProfilesByIds).not.toHaveBeenCalled();
         });
     });
@@ -430,22 +440,25 @@ describe('actions/integration_actions', () => {
         });
     });
 
-    describe('loadProfilesForOutgoingOAuthConnections', () => {
-        test('load profiles for connections including user we already have', () => {
+    describe('loadOutgoingOAuthConnectionsAndProfiles profiles', () => {
+        test('load profiles for connections including user we already have', async () => {
             const testStore = mockStore(initialState);
-            testStore.dispatch(Actions.loadProfilesForOutgoingOAuthConnections([{creator_id: 'current_user_id'}, {creator_id: 'user_id2'}] as any[]));
+            (IntegrationActions.getOutgoingOAuthConnections as jest.Mock).mockReturnValueOnce({type: 'MOCK_GET_OUTGOING_OAUTH_CONNECTIONS', data: [{creator_id: 'current_user_id'}, {creator_id: 'user_id2'}]});
+            await testStore.dispatch(Actions.loadOutgoingOAuthConnectionsAndProfiles('team_id1'));
             expect(getProfilesByIds).toHaveBeenCalledWith((expect as GreatExpectations).arrayContainingExactly(['user_id2']));
         });
 
-        test('load profiles for connections including only users we don\'t have', () => {
+        test('load profiles for connections including only users we don\'t have', async () => {
             const testStore = mockStore(initialState);
-            testStore.dispatch(Actions.loadProfilesForOutgoingOAuthConnections([{creator_id: 'user_id1'}, {creator_id: 'user_id2'}] as any[]));
+            (IntegrationActions.getOutgoingOAuthConnections as jest.Mock).mockReturnValueOnce({type: 'MOCK_GET_OUTGOING_OAUTH_CONNECTIONS', data: [{creator_id: 'user_id1'}, {creator_id: 'user_id2'}]});
+            await testStore.dispatch(Actions.loadOutgoingOAuthConnectionsAndProfiles('team_id1'));
             expect(getProfilesByIds).toHaveBeenCalledWith((expect as GreatExpectations).arrayContainingExactly(['user_id1', 'user_id2']));
         });
 
-        test('load profiles for empty connections', () => {
+        test('load profiles for empty connections', async () => {
             const testStore = mockStore(initialState);
-            testStore.dispatch(Actions.loadProfilesForOutgoingOAuthConnections([]));
+            (IntegrationActions.getOutgoingOAuthConnections as jest.Mock).mockReturnValueOnce({type: 'MOCK_GET_OUTGOING_OAUTH_CONNECTIONS', data: []});
+            await testStore.dispatch(Actions.loadOutgoingOAuthConnectionsAndProfiles('team_id1'));
             expect(getProfilesByIds).not.toHaveBeenCalled();
         });
     });

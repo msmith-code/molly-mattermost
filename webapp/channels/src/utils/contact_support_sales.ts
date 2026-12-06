@@ -40,17 +40,6 @@ export const buildZendeskSupportForm = (form: ZendeskSupportForm, formFieldIDs: 
     return formUrl;
 };
 
-export const goToCloudSupportForm = (email: string, subject: string, description: string, workspaceURL: string) => {
-    const form = ZendeskSupportForm.CLOUD_SUPPORT_FORM;
-    let url = buildZendeskSupportForm(form, [
-        {id: ZendeskFormFieldIDs.EMAIL, val: email},
-        {id: ZendeskFormFieldIDs.SUBJECT, val: subject},
-        {id: ZendeskFormFieldIDs.DESCRIPTION, val: description},
-    ]);
-    url = url.concat(`&tf_${ZendeskFormFieldIDs.CLOUD_WORKSPACE_URL}=${workspaceURL}`);
-    window.open(url, '_blank');
-};
-
 export const getCloudSupportLink = (email: string, subject: string, description: string, workspaceURL: string) => {
     const form = ZendeskSupportForm.CLOUD_SUPPORT_FORM;
     let url = buildZendeskSupportForm(form, [
@@ -60,6 +49,10 @@ export const getCloudSupportLink = (email: string, subject: string, description:
     ]);
     url = url.concat(`&tf_${ZendeskFormFieldIDs.CLOUD_WORKSPACE_URL}=${workspaceURL}`);
     return url;
+};
+
+export const goToCloudSupportForm = (email: string, subject: string, description: string, workspaceURL: string) => {
+    window.open(getCloudSupportLink(email, subject, description, workspaceURL), '_blank');
 };
 
 const encodeString = (s: string) => {

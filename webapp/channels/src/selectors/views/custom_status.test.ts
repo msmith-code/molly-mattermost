@@ -8,7 +8,7 @@ import * as GeneralSelectors from 'mattermost-redux/selectors/entities/general';
 import * as PreferenceSelectors from 'mattermost-redux/selectors/entities/preferences';
 import * as UserSelectors from 'mattermost-redux/selectors/entities/users';
 
-import {makeGetCustomStatus, getRecentCustomStatuses, isCustomStatusEnabled, showStatusDropdownPulsatingDot, showPostHeaderUpdateStatusButton} from 'selectors/views/custom_status';
+import {makeGetCustomStatus, getRecentCustomStatuses, isCustomStatusEnabled, showStatusDropdownPulsatingDot} from 'selectors/views/custom_status';
 import configureStore from 'store';
 
 import {TestHelper} from 'utils/test_helper';
@@ -103,7 +103,7 @@ describe('isCustomStatusEnabled', () => {
     });
 });
 
-describe('showStatusDropdownPulsatingDot and showPostHeaderUpdateStatusButton', () => {
+describe('showStatusDropdownPulsatingDot', () => {
     const user = TestHelper.getUserMock();
     const preference = {
         myPreference: {
@@ -121,7 +121,7 @@ describe('showStatusDropdownPulsatingDot and showPostHeaderUpdateStatusButton', 
         const store = await configureStore();
         preference.myPreference.value = JSON.stringify({[Preferences.CUSTOM_STATUS_MODAL_VIEWED]: true});
         (PreferenceSelectors.get as jest.Mock).mockReturnValue(preference.myPreference.value);
-        expect(showPostHeaderUpdateStatusButton(store.getState())).toBeFalsy();
+        expect(showStatusDropdownPulsatingDot(store.getState())).toBeFalsy();
     });
 
     it('should return false if user was created less than seven days before from today', async () => {

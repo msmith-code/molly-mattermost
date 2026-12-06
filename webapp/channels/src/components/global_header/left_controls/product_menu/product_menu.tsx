@@ -22,6 +22,7 @@ import {
 import Menu from 'components/widgets/menu/menu';
 import MenuWrapper from 'components/widgets/menu/menu_wrapper';
 
+import {useClickOutside} from 'hooks/useClickOutside';
 import {useCurrentProductId, useProducts, isChannels} from 'utils/products';
 
 import type {GlobalState} from 'types/store';
@@ -31,8 +32,6 @@ import ProductBrandingFreeEdition from './product_branding_team_edition';
 import ProductMenuItem from './product_menu_item';
 import ProductMenuList from './product_menu_list';
 import ProductSwitcherMenuItem from './product_switcher_menu_item';
-
-import {useClickOutsideRef} from '../../hooks';
 
 export const ProductMenuContainer = styled.nav`
     display: flex;
@@ -112,7 +111,7 @@ const ProductMenu = (): JSX.Element => {
         localStorage.setItem(OnboardingTaskCategory, 'true');
     };
 
-    useClickOutsideRef(menuRef, () => {
+    useClickOutside(menuRef, () => {
         if (!switcherOpen) {
             return;
         }
