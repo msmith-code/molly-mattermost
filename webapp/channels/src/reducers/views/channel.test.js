@@ -13,7 +13,6 @@ describe('Reducers.channel', () => {
         lastChannelViewTime: {},
         loadingPosts: {},
         focusedPostId: '',
-        mobileView: false,
         lastUnreadChannel: null,
         lastGetPosts: {},
         toastStatus: false,

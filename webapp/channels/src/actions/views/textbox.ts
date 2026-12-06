@@ -3,20 +3,6 @@
 
 import {ActionTypes} from 'utils/constants';
 
-export function setShowPreviewOnCreateComment(showPreview: boolean) {
-    return {
-        type: ActionTypes.SET_SHOW_PREVIEW_ON_CREATE_COMMENT,
-        showPreview,
-    };
-}
-
-export function setShowPreviewOnCreatePost(showPreview: boolean) {
-    return {
-        type: ActionTypes.SET_SHOW_PREVIEW_ON_CREATE_POST,
-        showPreview,
-    };
-}
-
 export function setShowPreviewOnChannelSettingsPurposeModal(showPreview: boolean) {
     return {
         type: ActionTypes.SET_SHOW_PREVIEW_ON_CHANNEL_SETTINGS_PURPOSE_MODAL,

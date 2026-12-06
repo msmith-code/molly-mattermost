@@ -5,7 +5,6 @@ import throttle from 'lodash/throttle';
 import {useCallback, useEffect, useMemo, useRef} from 'react';
 import {useDispatch} from 'react-redux';
 
-import {setLhsSize} from 'actions/views/lhs';
 import {setRhsSize} from 'actions/views/rhs';
 
 import {SidebarSize} from 'components/resizable_sidebar/constants';
@@ -23,26 +22,21 @@ function WindowSizeObserver() {
     const updateSidebarSize = useCallback(() => {
         switch (true) {
         case xLargeSidebarMediaQuery.matches:
-            dispatch(setLhsSize(SidebarSize.XLARGE));
             dispatch(setRhsSize(SidebarSize.XLARGE));
             break;
         case largeSidebarMediaQuery.matches:
-            dispatch(setLhsSize(SidebarSize.LARGE));
             dispatch(setRhsSize(SidebarSize.LARGE));
             break;
         case mediumSidebarMediaQuery.matches:
-            dispatch(setLhsSize(SidebarSize.MEDIUM));
             dispatch(setRhsSize(SidebarSize.MEDIUM));
             break;
         case smallSidebarMediaQuery.matches:
-            dispatch(setLhsSize(SidebarSize.SMALL));
             dispatch(setRhsSize(SidebarSize.SMALL));
             break;
         }
     }, [dispatch]);
 
     const setSidebarSizeWhenWindowResized = useMemo(() => throttle(() => {
-        dispatch(setLhsSize());
         dispatch(setRhsSize());
     }, 100), [dispatch]);
 

@@ -7,15 +7,6 @@ import {ActionTypes} from 'utils/constants';
 
 import type {MMAction} from 'types/store';
 
-export function isShowOnboardingTaskCompletion(state = false, action: MMAction) {
-    switch (action.type) {
-    case ActionTypes.SHOW_ONBOARDING_TASK_COMPLETION:
-        return action.open;
-    default:
-        return state;
-    }
-}
-
 export function isShowOnboardingCompleteProfileTour(state = false, action: MMAction) {
     switch (action.type) {
     case ActionTypes.SHOW_ONBOARDING_COMPLETE_PROFILE_TOUR:
@@ -35,7 +26,6 @@ export function isShowOnboardingVisitConsoleTour(state = false, action: MMAction
 }
 
 export default combineReducers({
-    isShowOnboardingTaskCompletion,
     isShowOnboardingCompleteProfileTour,
     isShowOnboardingVisitConsoleTour,
 });

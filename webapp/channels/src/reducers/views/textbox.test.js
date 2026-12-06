@@ -7,8 +7,6 @@ import {ActionTypes} from 'utils/constants';
 
 describe('Reducers.RHS', () => {
     const initialState = {
-        shouldShowPreviewOnCreateComment: false,
-        shouldShowPreviewOnCreatePost: false,
         shouldShowPreviewOnChannelSettingsPurposeModal: false,
     };
 
@@ -19,36 +17,6 @@ describe('Reducers.RHS', () => {
         );
 
         expect(nextState).toEqual(initialState);
-    });
-
-    test('update show preview value on create comment', () => {
-        const nextState = textboxReducer(
-            {},
-            {
-                type: ActionTypes.SET_SHOW_PREVIEW_ON_CREATE_COMMENT,
-                showPreview: true,
-            },
-        );
-
-        expect(nextState).toEqual({
-            ...initialState,
-            shouldShowPreviewOnCreateComment: true,
-        });
-    });
-
-    test('update show preview value on create post', () => {
-        const nextState = textboxReducer(
-            {},
-            {
-                type: ActionTypes.SET_SHOW_PREVIEW_ON_CREATE_POST,
-                showPreview: true,
-            },
-        );
-
-        expect(nextState).toEqual({
-            ...initialState,
-            shouldShowPreviewOnCreatePost: true,
-        });
     });
 
     test('update show preview value on channel settings purpose modal', () => {

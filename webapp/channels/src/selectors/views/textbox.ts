@@ -3,14 +3,6 @@
 
 import type {GlobalState} from 'types/store';
 
-export function showPreviewOnCreateComment(state: GlobalState) {
-    return state.views.textbox.shouldShowPreviewOnCreateComment;
-}
-
-export function showPreviewOnCreatePost(state: GlobalState) {
-    return state.views.textbox.shouldShowPreviewOnCreatePost;
-}
-
 export function showPreviewOnChannelSettingsPurposeModal(state: GlobalState) {
     return state.views.textbox.shouldShowPreviewOnChannelSettingsPurposeModal;
 }

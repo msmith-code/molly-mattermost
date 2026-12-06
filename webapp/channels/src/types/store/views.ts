@@ -90,7 +90,6 @@ export type ViewsState = {
             [channelId: string]: boolean;
         };
         focusedPostId: string;
-        mobileView: boolean;
         lastUnreadChannel: (Channel & {hadMentions: boolean}) | null; // Actually only an object with {id: string, hadMentions: boolean}
         lastGetPosts: {
             [channelId: string]: number;
@@ -173,10 +172,6 @@ export type ViewsState = {
         websocketConnectionErrorCount: number;
     };
 
-    channelSelectorModal: {
-        channels: string[];
-    };
-
     settings: {
         activeSection: string;
         previousActiveSection: string;
@@ -202,12 +197,7 @@ export type ViewsState = {
         lastSelectedChannel: string;
     };
 
-    addChannelCtaDropdown: {
-        isOpen: boolean;
-    };
-
     onboardingTasks: {
-        isShowOnboardingTaskCompletion: boolean;
         isShowOnboardingCompleteProfileTour: boolean;
         isShowOnboardingVisitConsoleTour: boolean;
     };
@@ -221,9 +211,6 @@ export type ViewsState = {
     };
 
     textbox: {
-        shouldShowPreviewOnCreateComment: boolean;
-        shouldShowPreviewOnCreatePost: boolean;
-        shouldShowPreviewOnEditPostModal: boolean;
         shouldShowPreviewOnChannelSettingsPurposeModal: boolean;
     };
 };

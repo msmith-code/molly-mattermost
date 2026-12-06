@@ -99,16 +99,6 @@ function focusedPostId(state = '', action: MMAction) {
     }
 }
 
-function mobileView(state = false, action: MMAction) {
-    switch (action.type) {
-    case ActionTypes.UPDATE_MOBILE_VIEW:
-        return action.data;
-
-    default:
-        return state;
-    }
-}
-
 // lastUnreadChannel tracks if the current channel was unread and if it had mentions when the user switched to it.
 function lastUnreadChannel(state: ({channelId: string; hadMentions: boolean}) | null = null, action: MMAction) {
     switch (action.type) {
@@ -189,7 +179,6 @@ export default combineReducers({
     lastChannelViewTime,
     loadingPosts,
     focusedPostId,
-    mobileView,
     lastUnreadChannel,
     lastGetPosts,
     toastStatus,

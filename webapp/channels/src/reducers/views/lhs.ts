@@ -5,8 +5,6 @@ import {combineReducers} from 'redux';
 
 import {TeamTypes, UserTypes} from 'mattermost-redux/action_types';
 
-import {SidebarSize} from 'components/resizable_sidebar/constants';
-
 import {ActionTypes} from 'utils/constants';
 
 import type {MMAction} from 'types/store';
@@ -33,15 +31,6 @@ function isOpen(state = false, action: MMAction) {
     }
 }
 
-function size(state = SidebarSize.MEDIUM, action: MMAction) {
-    switch (action.type) {
-    case ActionTypes.SET_LHS_SIZE:
-        return action.size;
-    default:
-        return state;
-    }
-}
-
 function currentStaticPageId(state = '', action: MMAction) {
     switch (action.type) {
     case ActionTypes.SELECT_STATIC_PAGE:
@@ -55,6 +44,5 @@ function currentStaticPageId(state = '', action: MMAction) {
 
 export default combineReducers({
     isOpen,
-    size,
     currentStaticPageId,
 });

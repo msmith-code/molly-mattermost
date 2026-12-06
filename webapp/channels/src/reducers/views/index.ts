@@ -7,7 +7,6 @@ import admin from './admin';
 import announcementBar from './announcement_bar';
 import browser from './browser';
 import channel from './channel';
-import channelSelectorModal from './channel_selector_modal';
 import channelSidebar from './channel_sidebar';
 import drafts from './drafts';
 import emoji from './emoji';
@@ -43,7 +42,6 @@ export default combineReducers({
     search,
     notice,
     system,
-    channelSelectorModal,
     settings,
     marketplace,
     textbox,
