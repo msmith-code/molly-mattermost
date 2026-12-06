@@ -496,39 +496,13 @@ function userSettings(state: PluginsState['userSettings'] = {}, action: MMAction
 }
 
 export default combineReducers({
-
-    // object where every key is a plugin id and values are webapp plugin manifests
     plugins,
-
-    // object where every key is a component name and the values are arrays of
-    // components wrapped in an object that contains an id and plugin id
     components,
-
-    // object where every key is a post type and the values are components wrapped in an
-    // an object that contains a plugin id
     postTypes,
-
-    // object where every key is a post type and the values are components wrapped in an
-    // an object that contains a plugin id
     postCardTypes,
-
-    // object where every key is a plugin id and the value is a function that
-    // modifies the admin console definition data structure
     adminConsoleReducers,
-
-    // objects where every key is a plugin id and the value is an object mapping keys to a custom
-    // React component to render on the plugin's system console.
     adminConsoleCustomComponents,
-
-    // objects where every key is a plugin id and the value is an object mapping keys to a custom
-    // React component to render on the plugin's system console as custom section.
     adminConsoleCustomSections,
-
-    // objects where every key is a plugin id and the value is a promise to fetch stats from
-    // a plugin to render on system console
     siteStatsHandlers,
-
-    // objects where every key is a plugin id and the value is configuration schema to show in
-    // the user settings modal
     userSettings,
 });

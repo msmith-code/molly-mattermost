@@ -8,10 +8,6 @@ import localStorageStore from 'stores/local_storage_store';
 
 import type {GlobalState} from 'types/store';
 
-// getLastViewedChannelName combines data from the Redux store and localStorage to return the
-// previously selected channel name, returning the default channel if none exists.
-//
-// See LocalStorageStore for context.
 export const getLastViewedChannelName = (state: GlobalState) => {
     const userId = getCurrentUserId(state);
     const teamId = getCurrentTeamId(state);
@@ -26,11 +22,6 @@ export const getPenultimateViewedChannelName = (state: GlobalState) => {
     return localStorageStore.getPenultimateChannelName(userId, teamId);
 };
 
-// getLastViewedChannelNameByTeamName combines data from the Redux store and localStorage to return
-// the url to the previously selected channel, returning the path to the default channel if none
-// exists.
-//
-// See LocalStorageStore for context.
 export const getLastViewedChannelNameByTeamName = (state: GlobalState, teamName: string) => {
     const userId = getCurrentUserId(state);
     const team = getTeamByName(state, teamName);

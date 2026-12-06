@@ -220,14 +220,12 @@ export function makeGetFilteredChannelIdsForCategory(): (state: GlobalState, cat
     );
 }
 
-// Returns a selector that, given a category, returns the ids of channels visible in that category. The returned channels do not
-// include unread channels when the Unreads category is enabled.
 export function makeGetUnreadIdsForCategory(): (state: GlobalState, category: ChannelCategory) => string[] {
     const getChannelIdsForCategory = makeGetChannelIdsForCategory();
     const emptyList: string[] = [];
 
     return createSelector(
-        'makeGetFilteredChannelIdsForCategory',
+        'makeGetUnreadIdsForCategory',
         getChannelIdsForCategory,
         getUnreadChannelIdsSet,
         (state: GlobalState) => shouldShowUnreadsCategory(state),

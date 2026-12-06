@@ -121,14 +121,11 @@ export function insertLineBreakFromKeyEvent(e: KeyboardEvent): string {
     const el = e.target as TextboxElement;
     const {selectionEnd, selectionStart, value} = el;
 
-    // replace text selection (or insert if no selection) with new line character
     const newValue = `${value.substr(0, selectionStart!)}\n${value.substr(selectionEnd!, value.length)}`;
 
-    // update value on DOM element immediately and restore key cursor to correct position
     el.value = newValue;
     setSelectionRange(el, selectionStart! + 1, selectionStart! + 1);
 
-    // return the updated string so that component state can be updated
     return newValue;
 }
 
@@ -171,11 +168,12 @@ export function addTimeToTimestamp(timestamp: number, type: TimeUnit, diff: numb
 }
 
 /**
- * Verifies if a date is in a particular given range of days from today
- * @param timestamp date you want to check is in the range of the provided number of days from today
- * @param days number of days you want to check your date against to
- * @param timeline 'f' represents future, 'p' represents past
- * @returns boolean, true if your date is in the range of the provided number of days
+ * Compares whole days elapsed since `timestamp` with `days`.
+ * Elapsed days are `Math.round((now - timestamp) / MS_PER_DAY)` and are positive when `timestamp` is in the past.
+ * @param timestamp unix time in milliseconds
+ * @param days threshold compared with elapsed days
+ * @param timeline `TimeInformation.PAST` ('p') is true when elapsed days are less than or equal to `days` (also true for future timestamps). `TimeInformation.FUTURE` ('f') is true when elapsed days are greater than or equal to `days` (the timestamp is at least that many days old).
+ * @returns whether the comparison for `timeline` holds
  */
 export function isDateWithinDaysRange(timestamp: number, days: number, timeline: TimeDirection): boolean {
     const today = new Date().getTime();

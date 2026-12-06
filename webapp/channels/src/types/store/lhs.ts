@@ -8,7 +8,6 @@ export type LhsViewState = {
 
     size: SidebarSize;
 
-    // Static pages (e.g. Threads, Insights, etc.)
     currentStaticPageId: string;
 };
 

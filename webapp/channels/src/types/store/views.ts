@@ -1,7 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Channel} from '@mattermost/types/channels';
 import type {MarketplaceApp, MarketplacePlugin} from '@mattermost/types/marketplace';
 import type {CursorPaginationDirection, ReportDuration} from '@mattermost/types/reports';
 import type {Team} from '@mattermost/types/teams';
@@ -91,7 +90,7 @@ export type ViewsState = {
         };
         focusedPostId: string;
         mobileView: boolean;
-        lastUnreadChannel: (Channel & {hadMentions: boolean}) | null; // Actually only an object with {id: string, hadMentions: boolean}
+        lastUnreadChannel: {id: string; hadMentions: boolean} | null;
         lastGetPosts: {
             [channelId: string]: number;
         };

@@ -22,7 +22,6 @@ import type {ActionFuncAsync, ThunkActionFunc} from 'types/store';
 
 import {doAppSubmit, openAppsModal, postEphemeralCallResponseForContext} from './apps';
 
-// fetchPlugins fetches the latest marketplace plugins and apps, subject to any existing search filter.
 export function fetchListing(localOnly = false): ActionFuncAsync<Array<MarketplacePlugin | MarketplaceApp>> {
     return async (dispatch, getState) => {
         const state = getState();
@@ -120,9 +119,6 @@ export function installPlugin(id: string): ThunkActionFunc<void> {
     };
 }
 
-// installApp installed an App using a given URL a call to the `/install-listed` call path.
-//
-// On success, it also requests the current state of the apps to reflect the newly installed app.
 export function installApp(id: string): ThunkActionFunc<Promise<boolean>> {
     return async (dispatch, getState) => {
         const intl = getIntl();

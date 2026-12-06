@@ -988,19 +988,19 @@ export const getChannelIdsForAllTeams: (state: GlobalState) => string[] = create
     },
 );
 
-export const getUnreadChannelIds: (state: GlobalState, lastUnreadChannel?: Channel | null) => string[] = createIdsSelector(
+export const getUnreadChannelIds: (state: GlobalState, lastUnreadChannel?: {id: string} | null) => string[] = createIdsSelector(
     'getUnreadChannelIds',
     isCollapsedThreadsEnabled,
     getMyChannelMemberships,
     getChannelMessageCounts,
     getChannelIdsForCurrentTeam,
-    (state: GlobalState, lastUnreadChannel: Channel | undefined | null = null): Channel | undefined | null => lastUnreadChannel,
+    (state: GlobalState, lastUnreadChannel: {id: string} | undefined | null = null): {id: string} | undefined | null => lastUnreadChannel,
     (
         collapsedThreads,
         members: RelationOneToOne<Channel, ChannelMembership>,
         messageCounts: RelationOneToOne<Channel, ChannelMessageCount>,
         teamChannelIds: string[],
-        lastUnreadChannel?: Channel | null,
+        lastUnreadChannel?: {id: string} | null,
     ): string[] => {
         const unreadIds = teamChannelIds.filter((id) => {
             return calculateUnreadCount(messageCounts[id], members[id], collapsedThreads).showUnread;
@@ -1032,7 +1032,7 @@ export const getAllTeamsUnreadChannelIds: (state: GlobalState) => string[] = cre
     },
 );
 
-export const getUnreadChannels: (state: GlobalState, lastUnreadChannel?: Channel | null) => Channel[] = createIdsSelector(
+export const getUnreadChannels: (state: GlobalState, lastUnreadChannel?: {id: string} | null) => Channel[] = createIdsSelector(
     'getUnreadChannels',
     getCurrentUser,
     getUsers,
@@ -1090,7 +1090,7 @@ export const getUnsortedAllTeamsUnreadChannels: (state: GlobalState) => Channel[
 export const sortUnreadChannels = (
     channels: Channel[],
     myMembers: RelationOneToOne<Channel, ChannelMembership>,
-    lastUnreadChannel: (Channel & {hadMentions: boolean}) | null,
+    lastUnreadChannel: {id: string; hadMentions: boolean} | null,
     crtEnabled: boolean,
 ) => {
     function isMuted(channel: Channel) {

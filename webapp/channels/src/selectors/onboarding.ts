@@ -21,7 +21,6 @@ export function getShowLaunchingWorkspace(state: GlobalState) {
     return state.views.modals.showLaunchingWorkspace;
 }
 
-// Legacy nextSteps section used to determine when to hide the onboarding to end users who have already completed/unfinished it
 export type StepType = {
     id: string;
 
@@ -81,7 +80,6 @@ const getSteps = createSelector(
 const getNextStepsPreferences = makeGetCategory('getNextStepsPreferences', Preferences.RECOMMENDED_NEXT_STEPS);
 export const getOnboardingTaskPreferences = makeGetCategory('getOnboardingTaskPreferences', OnboardingTaskCategory);
 
-// Loop through all Steps. For each step, check that
 export const legacyNextStepsNotFinished = createSelector(
     'legacyNextStepsNotFinished',
     getNextStepsPreferences,
@@ -95,7 +93,6 @@ export const legacyNextStepsNotFinished = createSelector(
     },
 );
 
-// Loop through all Steps. For each step, check that
 export const hasLegacyNextStepsPreferences = createSelector(
     'hasLegacyNextStepsPreferences',
     getNextStepsPreferences,
@@ -127,9 +124,6 @@ export const getShowTaskListBool = createSelector(
         // 1. has not preferences related to the new onboarding task list.
         // 2. has no legacy skip preference
         // 3. has no legacy steps preferences
-        // 4. has completed legacy next steps (hide value for recommended_next_steps category set to false)
-
-        // This condition verifies existing users hasn't finished nor skipped legacy next steps or there are still steps not completed
         const hasSkipLegacyStepsPreference = legacyStepsPreferences.some((pref) => (pref.name === RecommendedNextStepsLegacy.SKIP));
         const hideLegacyStepsSetToFalse = legacyStepsPreferences.some((pref) => (pref.name === RecommendedNextStepsLegacy.HIDE && pref.value === 'false'));
         const areFirstUserPrefs = !hasSkipLegacyStepsPreference && hideLegacyStepsSetToFalse && !hasAnyOfTheLegacyStepsPreferences;
