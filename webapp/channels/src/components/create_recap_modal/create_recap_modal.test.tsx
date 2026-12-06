@@ -106,7 +106,6 @@ describe('CreateRecapModal', () => {
                 lastChannelViewTime: {},
                 loadingPosts: {},
                 focusedPostId: '',
-                mobileView: false,
                 lastUnreadChannel: null,
                 lastGetPosts: {},
                 channelPrefetchStatus: {},
