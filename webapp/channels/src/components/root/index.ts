@@ -24,8 +24,6 @@ import {
 } from 'selectors/rhs';
 import LocalStorageStore from 'stores/local_storage_store';
 
-import {initializeProducts} from 'plugins/products';
-
 import type {GlobalState} from 'types/store/index';
 
 import {
@@ -80,7 +78,6 @@ function mapDispatchToProps(dispatch: Dispatch) {
             loadRecentlyUsedCustomEmojis,
             logIfConcurrentReactEnabled,
             migrateRecentEmojis,
-            initializeProducts,
             handleLoginLogoutSignal,
             redirectToOnboardingOrDefaultTeam,
         }, dispatch),

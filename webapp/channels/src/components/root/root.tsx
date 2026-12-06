@@ -106,10 +106,7 @@ export default class Root extends React.PureComponent<Props, State> {
     }
 
     onConfigLoaded = () => {
-        Promise.all([
-            this.props.actions.initializeProducts(),
-            initializePlugins(),
-        ]).then(() => {
+        initializePlugins().then(() => {
             this.setState({shouldMountAppRoutes: true});
         });
 
