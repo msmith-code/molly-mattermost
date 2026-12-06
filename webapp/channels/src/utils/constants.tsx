@@ -52,11 +52,6 @@ export const SettingsTypes = {
     TYPE_EXPANDABLE_SETTING: 'expandable_setting' as const,
 };
 
-export const InviteTypes = {
-    INVITE_MEMBER: 'member',
-    INVITE_GUEST: 'guest',
-};
-
 export const PreviousViewedTypes = {
     CHANNELS: 'channels',
     THREADS: 'threads',
@@ -642,21 +637,6 @@ export const SocketEvents = {
     RECAP_UPDATED: 'recap_updated',
 };
 
-export const TutorialSteps = {
-    ADD_FIRST_CHANNEL: -1,
-    POST_POPOVER: 0,
-    CHANNEL_POPOVER: 1,
-    ADD_CHANNEL_POPOVER: 2,
-    MENU_POPOVER: 3,
-    PRODUCT_SWITCHER: 4,
-    SETTINGS: 5,
-    START_TRIAL: 6,
-    FINISHED: 999,
-};
-
-// note: add steps in same order as the keys in TutorialSteps above
-export const AdminTutorialSteps = ['START_TRIAL'];
-
 export const TopLevelProducts = {
     BOARDS: 'Boards',
     PLAYBOOKS: 'Playbooks',
@@ -908,11 +888,6 @@ defineMessages({
     },
 });
 
-export const VerifyEmailErrors = {
-    FAILED_EMAIL_VERIFICATION: 'failed_email_verification',
-    FAILED_USER_STATE_GET: 'failed_get_user_state',
-};
-
 export const FileTypes = {
     TEXT: 'text',
     IMAGE: 'image',
@@ -952,11 +927,6 @@ export const IgnoreChannelMentions = {
     DEFAULT: 'default',
 } as const;
 
-export const ChannelAutoFollowThreads = {
-    ON: 'on',
-    OFF: 'off',
-} as const;
-
 export const UserSettingsNotificationSections = {
     DESKTOP_AND_MOBILE: 'desktopAndMobile',
     DESKTOP_NOTIFICATION_SOUND: 'desktopNotificationSound',
@@ -986,18 +956,6 @@ export const RHSStates = {
     CHANNEL_INFO: 'channel-info',
     CHANNEL_MEMBERS: 'channel-members',
     EDIT_HISTORY: 'edit-history',
-};
-
-export const UploadStatuses = {
-    LOADING: 'loading',
-    COMPLETE: 'complete',
-    DEFAULT: '',
-};
-
-export const GroupUnreadChannels = {
-    DISABLED: 'disabled',
-    DEFAULT_ON: 'default_on',
-    DEFAULT_OFF: 'default_off',
 };
 
 export const SidebarChannelGroups = {
@@ -1441,8 +1399,6 @@ export const Constants = {
     SocketEvents,
     ActionTypes,
     UserStatuses,
-    TutorialSteps,
-    AdminTutorialSteps,
     PostTypes,
     ErrorPageTypes,
     AnnouncementBarTypes,

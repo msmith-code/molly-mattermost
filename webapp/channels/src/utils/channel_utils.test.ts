@@ -294,21 +294,4 @@ describe('Channel Utils', () => {
             })).toBe(false);
         });
     });
-
-    describe('isChannelAccessControlled', () => {
-        test('returns true whenever policy_enforced is true, regardless of action set', () => {
-            // Admin console toggles and useChannelSystemPolicies care
-            // about ANY policy attached, including permission-only ones —
-            // the function intentionally only consults policy_enforced and
-            // never reads policy_actions, which the type signature enforces.
-            expect(Utils.isChannelAccessControlled({policy_enforced: true})).toBe(true);
-        });
-
-        test('returns false when policy_enforced is missing or false', () => {
-            expect(Utils.isChannelAccessControlled(null)).toBe(false);
-            expect(Utils.isChannelAccessControlled(undefined)).toBe(false);
-            expect(Utils.isChannelAccessControlled({})).toBe(false);
-            expect(Utils.isChannelAccessControlled({policy_enforced: false})).toBe(false);
-        });
-    });
 });

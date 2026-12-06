@@ -19,13 +19,6 @@ export const getLastViewedChannelName = (state: GlobalState) => {
     return localStorageStore.getPreviousChannelName(userId, teamId);
 };
 
-export const getPenultimateViewedChannelName = (state: GlobalState) => {
-    const userId = getCurrentUserId(state);
-    const teamId = getCurrentTeamId(state);
-
-    return localStorageStore.getPenultimateChannelName(userId, teamId);
-};
-
 // getLastViewedChannelNameByTeamName combines data from the Redux store and localStorage to return
 // the url to the previously selected channel, returning the path to the default channel if none
 // exists.

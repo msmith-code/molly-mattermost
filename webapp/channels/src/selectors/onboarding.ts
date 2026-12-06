@@ -82,20 +82,6 @@ const getNextStepsPreferences = makeGetCategory('getNextStepsPreferences', Prefe
 export const getOnboardingTaskPreferences = makeGetCategory('getOnboardingTaskPreferences', OnboardingTaskCategory);
 
 // Loop through all Steps. For each step, check that
-export const legacyNextStepsNotFinished = createSelector(
-    'legacyNextStepsNotFinished',
-    getNextStepsPreferences,
-    (state: GlobalState) => getCurrentUser(state),
-    (state: GlobalState) => isFirstAdmin(state),
-    (state: GlobalState) => getSteps(state),
-    (stepPreferences, currentUser, firstAdmin, mySteps) => {
-        const roles = firstAdmin ? `first_admin ${currentUser?.roles}` : currentUser?.roles;
-        const checkPref = (step: StepType) => stepPreferences.some((pref) => (pref.name === step.id && pref.value === 'true') || !isStepForUser(step, roles));
-        return !mySteps.every(checkPref);
-    },
-);
-
-// Loop through all Steps. For each step, check that
 export const hasLegacyNextStepsPreferences = createSelector(
     'hasLegacyNextStepsPreferences',
     getNextStepsPreferences,

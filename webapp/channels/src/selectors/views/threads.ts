@@ -46,21 +46,6 @@ export const getSelectedThreadIdInCurrentTeam: (state: GlobalState) => ViewsStat
     },
 );
 
-export const getSelectedThreadInCurrentTeam: (state: GlobalState) => UserThread | null = createSelector(
-    'getSelectedThreadInCurrentTeam',
-    getCurrentTeamId,
-    getSelectedThreadIdInTeam,
-    getThreads,
-    (
-        currentTeamId,
-        selectedThreadIdInTeam,
-        threads,
-    ) => {
-        const threadId = selectedThreadIdInTeam?.[currentTeamId];
-        return threadId ? threads[threadId] : null;
-    },
-);
-
 export function makeGetThreadLastViewedAt(): (state: GlobalState, threadId: Post['id']) => number {
     return createSelector(
         'makeGetThreadLastViewedAt',

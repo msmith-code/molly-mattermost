@@ -14,7 +14,6 @@ import {
     markChannelAsRead,
     unfavoriteChannel,
     deleteChannel as deleteChannelRedux,
-    getChannel as loadChannel,
 } from 'mattermost-redux/actions/channels';
 import * as PostActions from 'mattermost-redux/actions/posts';
 import {selectTeam} from 'mattermost-redux/actions/teams';
@@ -94,18 +93,6 @@ export function switchToChannelById(channelId: string): ActionFuncAsync {
             return dispatch(switchToChannel(channel));
         }
         return {data: true};
-    };
-}
-
-export function loadIfNecessaryAndSwitchToChannelById(channelId: string): ActionFuncAsync {
-    return async (dispatch, getState) => {
-        const state = getState();
-        let channel = getChannel(state, channelId);
-        if (!channel) {
-            const res = await dispatch(loadChannel(channelId));
-            channel = res.data!;
-        }
-        return dispatch(switchToChannel(channel));
     };
 }
 

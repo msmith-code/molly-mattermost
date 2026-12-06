@@ -321,22 +321,6 @@ export function teamNameToUrl(teamName: string): UrlValidationCheck {
     return {url, error: false};
 }
 
-export function channelNameToUrl(channelName: string): UrlValidationCheck {
-    // borrowed from team_url, which has some peculiarities tied to being a part of a two screen UI
-    // that allows more variation between team name and url than we allow in usages of this function
-    const url = cleanUpUrlable(channelName.trim());
-
-    if (!url) {
-        return {url, error: BadUrlReasons.Empty};
-    }
-
-    if (url.length < Constants.MIN_CHANNELNAME_LENGTH || url.length > Constants.MAX_CHANNELNAME_LENGTH) {
-        return {url, error: BadUrlReasons.Length};
-    }
-
-    return {url, error: false};
-}
-
 export function parseLink(href: string, defaultSecure = location.protocol === 'https:') {
     let outHref = href;
 

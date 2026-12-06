@@ -132,10 +132,6 @@ export function insertLineBreakFromKeyEvent(e: KeyboardEvent): string {
     return newValue;
 }
 
-export function getDateForUnixTicks(ticks: number): Date {
-    return new Date(ticks);
-}
-
 // returns Unix timestamp in milliseconds
 export function getTimestamp(): number {
     return Date.now();
@@ -1505,13 +1501,6 @@ export function stringToNumber(s: string | undefined) {
     }
 
     return parseInt(s, 10);
-}
-
-export function deleteKeysFromObject(value: Record<string, any>, keys: string[]) {
-    for (const key of keys) {
-        delete value[key];
-    }
-    return value;
 }
 
 function isSelection() {

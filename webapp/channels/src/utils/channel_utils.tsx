@@ -23,7 +23,6 @@ import * as Utils from 'utils/utils';
 import type {ActionFuncAsync, GlobalState} from 'types/store';
 
 import {getHistory} from './browser_history';
-import {cleanUpUrlable} from './url';
 
 export function canManageMembers(state: GlobalState, channel: Channel) {
     if (channel.type === Constants.PRIVATE_CHANNEL) {
@@ -211,9 +210,6 @@ export function getChannelRoutePathAndIdentifier(channel: Pick<Channel, 'type' |
  * server build, or an unhydrated read path) we fall back to `policy_enforced`
  * so the UI degrades to the legacy behavior — no worse than today, never
  * worse than today.
- *
- * Use {@link isChannelAccessControlled} when you want the inclusive
- * "any AC policy attached" semantic (e.g. admin console toggles).
  */
 export function isMembershipPolicyEnforced(channel?: Pick<Channel, 'policy_enforced' | 'policy_actions'> | null): boolean {
     if (!channel) {
@@ -223,34 +219,4 @@ export function isMembershipPolicyEnforced(channel?: Pick<Channel, 'policy_enfor
         return Boolean(channel.policy_actions.membership);
     }
     return Boolean(channel.policy_enforced);
-}
-
-/**
- * Reports whether the channel has any access control policy attached,
- * regardless of which actions that policy enforces. Use this for admin
- * console toggles and the "fetch the channel's policy" short-circuit in
- * useChannelSystemPolicies — anywhere the caller cares about the existence
- * of a policy rather than its membership semantics.
- */
-export function isChannelAccessControlled(channel?: Pick<Channel, 'policy_enforced'> | null): boolean {
-    return Boolean(channel?.policy_enforced);
-}
-
-export function makeNewEmptyChannel(displayName: string, teamId: string): Channel {
-    return {
-        team_id: teamId,
-        name: cleanUpUrlable(displayName),
-        display_name: displayName,
-        purpose: '',
-        type: Constants.OPEN_CHANNEL as ChannelType,
-        create_at: 0,
-        creator_id: '',
-        delete_at: 0,
-        group_constrained: false,
-        id: '',
-        last_post_at: 0,
-        last_root_post_at: 0,
-        scheme_id: '',
-        update_at: 0,
-    };
 }

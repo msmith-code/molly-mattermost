@@ -6,12 +6,6 @@ import type {UserProfile} from '@mattermost/types/users';
 
 import {isGuest} from 'mattermost-redux/utils/user_utils';
 
-import {ErrorPageTypes} from 'utils/constants';
-
-export const notFoundParams = {
-    type: ErrorPageTypes.PAGE_NOT_FOUND,
-};
-
 const mfaPaths = ['/mfa/setup', '/mfa/confirm'];
 
 const mfaAuthServices = ['', 'email', 'ldap'];

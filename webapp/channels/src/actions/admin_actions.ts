@@ -5,8 +5,8 @@ import type {ClusterInfo} from '@mattermost/types/admin';
 import type {StatusOK} from '@mattermost/types/client4';
 import type {AdminConfig, AllowedIPRange, FetchIPResponse, RequestLicenseBody} from '@mattermost/types/config';
 import type {Job, JobTypeBase} from '@mattermost/types/jobs';
-import type {SamlCertificateStatus, SamlMetadataResponse} from '@mattermost/types/saml';
-import type {AuthChangeResponse, UserProfile} from '@mattermost/types/users';
+import type {SamlMetadataResponse} from '@mattermost/types/saml';
+import type {AuthChangeResponse} from '@mattermost/types/users';
 
 import * as AdminActions from 'mattermost-redux/actions/admin';
 import {bindClientFunc} from 'mattermost-redux/actions/helpers';
@@ -115,24 +115,6 @@ export async function invalidateAllCaches(success: SuccessCallback, error: Error
 
 export async function recycleDatabaseConnection(success: SuccessCallback, error: ErrorCallback) {
     const {data, error: err} = await dispatch(AdminActions.recycleDatabase());
-    if (data && success) {
-        success(data);
-    } else if (err && error) {
-        error({id: err.server_error_id, ...err});
-    }
-}
-
-export async function adminResetEmail(user: UserProfile, success: SuccessCallback<UserProfile>, error: ErrorCallback) {
-    const {data, error: err} = await dispatch(UserActions.patchUser(user));
-    if (data && success) {
-        success(data);
-    } else if (err && error) {
-        error({id: err.server_error_id, ...err});
-    }
-}
-
-export async function samlCertificateStatus(success: SuccessCallback<SamlCertificateStatus>, error: ErrorCallback) {
-    const {data, error: err} = await dispatch(AdminActions.getSamlCertificateStatus());
     if (data && success) {
         success(data);
     } else if (err && error) {
