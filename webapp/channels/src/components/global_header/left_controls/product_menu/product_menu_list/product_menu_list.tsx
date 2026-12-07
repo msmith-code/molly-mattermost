@@ -54,6 +54,7 @@ export type Props = {
     showVisitSystemConsoleTour: boolean;
     isStarterFree: boolean;
     isFreeTrial: boolean;
+    isEnterpriseReady: boolean;
     onClick?: React.MouseEventHandler<HTMLElement>;
     handleVisitConsoleClick: React.MouseEventHandler<HTMLElement>;
     enableCustomUserGroups?: boolean;
@@ -81,6 +82,7 @@ const ProductMenuList = (props: Props): JSX.Element | null => {
         showVisitSystemConsoleTour,
         isStarterFree,
         isFreeTrial,
+        isEnterpriseReady,
         onClick,
         handleVisitConsoleClick,
         isMobile = false,
@@ -88,10 +90,14 @@ const ProductMenuList = (props: Props): JSX.Element | null => {
     } = props;
     const {formatMessage} = useIntl();
     const isAdmin = useSelector(isCurrentUserSystemAdmin);
+    const getPrevTrialLicense = props.actions.getPrevTrialLicense;
 
     useEffect(() => {
-        props.actions.getPrevTrialLicense();
-    }, []);
+        // Team Edition returns 403 for this Enterprise-only license route.
+        if (isEnterpriseReady) {
+            getPrevTrialLicense();
+        }
+    }, [getPrevTrialLicense, isEnterpriseReady]);
 
     if (!currentUser) {
         return null;

@@ -72,7 +72,9 @@ export default class FeatureDiscovery extends React.PureComponent<Props, State> 
     }
 
     componentDidMount() {
-        this.props.actions.getPrevTrialLicense();
+        if (this.props.isEnterpriseReady) {
+            this.props.actions.getPrevTrialLicense();
+        }
     }
 
     contactSalesFunc = () => {

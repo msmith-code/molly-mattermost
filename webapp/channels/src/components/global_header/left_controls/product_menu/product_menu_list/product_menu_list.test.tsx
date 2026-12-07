@@ -53,6 +53,7 @@ describe('components/global/product_switcher_menu', () => {
         showVisitSystemConsoleTour: false,
         isStarterFree: false,
         isFreeTrial: false,
+        isEnterpriseReady: false,
         onClick: () => jest.fn,
         handleVisitConsoleClick: () => jest.fn,
         enableCustomUserGroups: false,
@@ -96,6 +97,40 @@ describe('components/global/product_switcher_menu', () => {
         const props = {...defaultProps, id: 'product-switcher-menu-test'};
         const {container} = renderWithContext(<ProductMenuList {...props}/>, adminState);
         expect(container).toMatchSnapshot();
+    });
+
+    test('does not load the previous trial license on Team Edition', () => {
+        const getPrevTrialLicense = jest.fn();
+        renderWithContext(
+            <ProductMenuList
+                {...defaultProps}
+                isEnterpriseReady={false}
+                actions={{
+                    ...defaultProps.actions,
+                    getPrevTrialLicense,
+                }}
+            />,
+            adminState,
+        );
+
+        expect(getPrevTrialLicense).not.toHaveBeenCalled();
+    });
+
+    test('loads the previous trial license when the build is enterprise ready', () => {
+        const getPrevTrialLicense = jest.fn();
+        renderWithContext(
+            <ProductMenuList
+                {...defaultProps}
+                isEnterpriseReady={true}
+                actions={{
+                    ...defaultProps.actions,
+                    getPrevTrialLicense,
+                }}
+            />,
+            adminState,
+        );
+
+        expect(getPrevTrialLicense).toHaveBeenCalledTimes(1);
     });
 
     test('should not render if the user is not logged in', () => {

@@ -343,8 +343,9 @@ export function reconnect() {
         dispatch(getCustomProfileAttributeFields());
     }
 
-    // Refresh classification fields and values on reconnect when the feature flag is active
-    if (getFeatureFlagValue(state, 'ClassificationMarkings') === 'true') {
+    // Refresh classification fields and values on reconnect when the feature flag is active.
+    // Skip after logout: the session is already gone and these requests 401.
+    if (getCurrentUserId(state) && getFeatureFlagValue(state, 'ClassificationMarkings') === 'true') {
         dispatch(
             fetchPropertyFields(
                 CLASSIFICATIONS_GROUP_NAME,
