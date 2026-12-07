@@ -5,7 +5,7 @@ import {defineMessage} from 'react-intl';
 
 import type {EmojiCategory} from '@mattermost/types/emojis';
 
-import type {Categories} from '../types';
+import type {Categories, ListedCategories} from '../types';
 
 export const RECENT: EmojiCategory = 'recent' as const;
 export const SEARCH_RESULTS: EmojiCategory = 'searchResults' as const;
@@ -116,8 +116,7 @@ const {recent, searchResults, ...standardCategories} = EMOJI_CATEGORIES;
 export const RECENT_EMOJI_CATEGORY: Pick<Categories, typeof RECENT> = {recent};
 export const SEARCH_EMOJI_CATEGORY: Pick<Categories, typeof SEARCH_RESULTS> = {searchResults};
 
-// TODO CATEGORIES doesn't contain 'recent' or 'searchResults' as it's type claims
-export const CATEGORIES = standardCategories as Categories;
+export const CATEGORIES: ListedCategories = standardCategories;
 
 export const EMOJI_PER_ROW = 9; // needs to match variable `$emoji-per-row` in _variables.scss
 export const ITEM_HEIGHT = 36; //as per .emoji-picker__item height in _emoticons.scss

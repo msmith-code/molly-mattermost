@@ -18,15 +18,7 @@ import {getSiteURL} from 'utils/url';
 const INITIAL_RENDERED_PAGES = 3;
 
 export type Props = {
-
-    /**
-        * Compare file types
-    */
     fileInfo: FileInfo;
-
-    /**
-        *  URL of pdf file to output and compare to update props url
-    */
     fileUrl: string;
     scale: number;
     handleBgClose: (e: React.MouseEvent<Element, MouseEvent>) => void;
@@ -106,10 +98,6 @@ const PDFPreview = memo(({
 
         getPdfDocument();
 
-        /**
-         * This is already initialized to an empty object above, so on mount, it's set to the same
-         * initial empty object. Same for every update.
-         */
         pdfPagesRendered.current = {};
     }, [fileUrl]);
 

@@ -11,14 +11,14 @@ import {
     NavigationDirection,
 } from 'components/emoji_picker/types';
 import type {
-    Categories,
-    CategoryOrEmojiRow} from 'components/emoji_picker/types';
+    CategoryOrEmojiRow,
+    ListedCategories} from 'components/emoji_picker/types';
 import {calculateCategoryRowIndex} from 'components/emoji_picker/utils';
 
 interface Props {
     isFiltering: boolean;
     active: EmojiCategory;
-    categories: Categories;
+    categories: ListedCategories;
     onClick: (categoryRowIndex: CategoryOrEmojiRow['index'], categoryName: EmojiCategory, firstEmojiId: string) => void;
     onKeyDown: (moveTo: NavigationDirection) => void;
     focusOnSearchInput: () => void;
@@ -61,7 +61,7 @@ function EmojiPickerCategories({
         }
     };
 
-    const categoryNames = Object.keys(categories) as EmojiCategory[];
+    const categoryNames = Object.keys(categories) as Array<keyof ListedCategories>;
 
     const activeCategory = isFiltering ? categoryNames[0] : active;
 
@@ -73,7 +73,7 @@ function EmojiPickerCategories({
             data-testid='emojiPickerCategories'
         >
             {categoryNames.map((categoryName) => {
-                const category = categories[categoryName];
+                const category = categories[categoryName]!;
 
                 return (
                     <EmojiPickerCategory

@@ -10,7 +10,6 @@ import {memoizeResult} from 'mattermost-redux/utils/helpers';
 enum Priority {
     high = 1,
     medium,
-    low,
 }
 
 enum PrefetchLimits {
@@ -18,12 +17,6 @@ enum PrefetchLimits {
     unreadMax = 20,
 }
 
-// function to return a queue obj with priotiy as key and array of channelIds as values.
-// high priority has channels with mentions
-// medium priority has channels with unreads
-// <10 unread channels. Prefetch everything.
-// 10-20 unread. Prefetch only mentions, capped to 10.
-// >20 unread. Don't prefetch anything.
 export const prefetchQueue = memoizeResult((
     unreadChannels: Channel[],
     memberships: RelationOneToOne<Channel, ChannelMembership>,
@@ -33,11 +26,9 @@ export const prefetchQueue = memoizeResult((
     let result: {
         1: string[];
         2: string[];
-        3: string[];
     } = {
-        [Priority.high]: [], // 1 being high priority requests
+        [Priority.high]: [],
         [Priority.medium]: [],
-        [Priority.low]: [], //TODO: add chanenls such as fav.
     };
     if (!unreadChannelsCount || unreadChannelsCount > PrefetchLimits.unreadMax) {
         return result;
@@ -50,8 +41,6 @@ export const prefetchQueue = memoizeResult((
             break;
         }
 
-        // TODO We check for muted channels 3 times here: getUnreadChannels checks it, this checks it, and the mark_unread
-        // check below is equivalent to checking if its muted.
         if (membership && !isChannelMuted(membership)) {
             if (collapsedThreads ? membership.mention_count_root : membership.mention_count) {
                 result = {
@@ -60,7 +49,6 @@ export const prefetchQueue = memoizeResult((
                 };
             } else if (
                 membership.notify_props &&
-                membership.notify_props.mark_unread !== 'mention' &&
                 unreadChannelsCount < PrefetchLimits.mentionMax
             ) {
                 result = {

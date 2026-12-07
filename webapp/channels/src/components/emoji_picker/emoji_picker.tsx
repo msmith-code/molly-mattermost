@@ -29,7 +29,7 @@ import {
     CATEGORIES_CONTAINER_HEIGHT,
 } from 'components/emoji_picker/constants';
 import {NavigationDirection} from 'components/emoji_picker/types';
-import type {CategoryOrEmojiRow, Categories, EmojiCursor, EmojiPosition, EmojiRow} from 'components/emoji_picker/types';
+import type {CategoryOrEmojiRow, EmojiCursor, EmojiPosition, EmojiRow, ListedCategories} from 'components/emoji_picker/types';
 import {createCategoryAndEmojiRows, getCursorProperties, getUpdatedCategoriesAndAllEmojis} from 'components/emoji_picker/utils';
 import NoResultsIndicator from 'components/no_results_indicator';
 import {NoResultsVariant} from 'components/no_results_indicator/types';
@@ -74,7 +74,7 @@ const EmojiPicker = ({
 
     // On the first load, categories doesnt contain emojiIds until later when getUpdatedCategoriesAndAllEmojis is called
     const getInitialCategories = () => (recentEmojis.length ? {...RECENT_EMOJI_CATEGORY, ...CATEGORIES} : CATEGORIES);
-    const [categories, setCategories] = useState<Categories>(getInitialCategories);
+    const [categories, setCategories] = useState<ListedCategories>(getInitialCategories);
 
     const [allEmojis, setAllEmojis] = useState<Record<string, Emoji>>({});
 
@@ -213,14 +213,14 @@ const EmojiPicker = ({
 
     const [cursorCategory, cursorCategoryIndex, cursorEmojiIndex] = getCursorProperties(cursor.rowIndex, cursor.emojiId, categoryOrEmojisRows as EmojiRow[]);
 
-    function calculateNewCursorForUpArrow(cursorCategory: string, emojiPositions: EmojiPosition[], currentCursorsPositionIndex: number, categories: Categories, focusOnSearchInput: () => void) {
+    function calculateNewCursorForUpArrow(cursorCategory: string, emojiPositions: EmojiPosition[], currentCursorsPositionIndex: number, categories: ListedCategories, focusOnSearchInput: () => void) {
         if ((currentCursorsPositionIndex - EMOJI_PER_ROW) >= 0) {
             // Emoji is present up a row in same x position
             const upTheRowCategoryName = emojiPositions[currentCursorsPositionIndex - EMOJI_PER_ROW].categoryName as EmojiCategory;
 
             if (upTheRowCategoryName !== cursorCategory) {
                 // If up the row emoji is in different category, move to that category's last emoji
-                const upTheRowCategorysEmojis = categories[upTheRowCategoryName].emojiIds || [];
+                const upTheRowCategorysEmojis = categories[upTheRowCategoryName as keyof ListedCategories]!.emojiIds || [];
                 const lastEmojiIdUpTheRow = upTheRowCategorysEmojis[upTheRowCategorysEmojis.length - 1];
                 const lastEmojiPositionUpTheRow = emojiPositions.find((emojiPosition) => {
                     return emojiPosition.emojiId.toLowerCase() === lastEmojiIdUpTheRow.toLowerCase() && emojiPosition.categoryName === upTheRowCategoryName;
@@ -265,14 +265,14 @@ const EmojiPicker = ({
         return undefined;
     }
 
-    function calculateNewCursorForDownArrow(cursorCategory: string, emojiPositions: EmojiPosition[], currentCursorsPositionIndex: number, categories: Categories) {
+    function calculateNewCursorForDownArrow(cursorCategory: string, emojiPositions: EmojiPosition[], currentCursorsPositionIndex: number, categories: ListedCategories) {
         if ((currentCursorsPositionIndex + EMOJI_PER_ROW) < emojiPositions.length) {
             // Emoji is present down a row in same x position
             const downTheRowCategoryName = emojiPositions[currentCursorsPositionIndex + EMOJI_PER_ROW].categoryName as EmojiCategory;
 
             if (downTheRowCategoryName !== cursorCategory) {
                 // If down the row emoji is in different category, move to that category's first emoji
-                const downTheRowCategorysEmojis = categories[downTheRowCategoryName].emojiIds || [];
+                const downTheRowCategorysEmojis = categories[downTheRowCategoryName as keyof ListedCategories]!.emojiIds || [];
                 const firstEmojiIdDownTheRow = downTheRowCategorysEmojis[0];
                 const firstEmojiPositionDownTheRow = emojiPositions.find((emojiPosition) => {
                     return emojiPosition.emojiId.toLowerCase() === firstEmojiIdDownTheRow.toLowerCase() && emojiPosition.categoryName === downTheRowCategoryName;

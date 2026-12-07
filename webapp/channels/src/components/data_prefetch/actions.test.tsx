@@ -24,7 +24,7 @@ describe('DataPrefetchActions', () => {
 
     it('prefetchQueue', () => {
         // Unread channels only
-        expect(prefetchQueue(unreadChannels, channelMemberships, true)).toEqual({1: [], 2: [], 3: []});
+        expect(prefetchQueue(unreadChannels, channelMemberships, true)).toEqual({1: [], 2: []});
 
         const unreadChannels9 = unreadChannels.slice(0, 9);
         let unreadQueue = prefetchQueue(unreadChannels9, channelMemberships, true);
@@ -37,7 +37,7 @@ describe('DataPrefetchActions', () => {
         expect(unreadQueue['2'].length).toBe(0);
 
         // Mention channels only
-        expect(prefetchQueue(mentionChannels, channelMemberships, true)).toEqual({1: [], 2: [], 3: []});
+        expect(prefetchQueue(mentionChannels, channelMemberships, true)).toEqual({1: [], 2: []});
 
         const mentionChannels9 = mentionChannels.slice(0, 9);
         let mentionQueue = prefetchQueue(mentionChannels9, channelMemberships, true);
@@ -50,7 +50,7 @@ describe('DataPrefetchActions', () => {
         expect(unreadQueue['2'].length).toBe(0);
 
         // Mixing unread and mention channels
-        expect(prefetchQueue([...unreadChannels, ...mentionChannels], channelMemberships, true)).toEqual({1: [], 2: [], 3: []});
+        expect(prefetchQueue([...unreadChannels, ...mentionChannels], channelMemberships, true)).toEqual({1: [], 2: []});
 
         const mixedQueue = prefetchQueue([...unreadChannels9, ...mentionChannels10], channelMemberships, true);
         expect(mixedQueue['1'].length).toBe(10);

@@ -185,7 +185,4 @@ const MobileChannelHeaderPlugins = (props: Props): JSX.Element => {
     );
 };
 
-// Exported for tests
-export {MobileChannelHeaderPlugins as RawMobileChannelHeaderPlug};
-
 export default memo(MobileChannelHeaderPlugins);

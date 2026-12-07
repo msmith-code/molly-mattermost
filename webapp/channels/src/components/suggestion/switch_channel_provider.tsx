@@ -948,9 +948,6 @@ export default class SwitchChannelProvider extends Provider {
     }
 
     getLastViewedAt(member: ChannelMembership, myPreferences: Record<string, PreferenceType>, channel: Channel) {
-        // The server only ever sets the last_viewed_at to the time of the last post in channel,
-        // So thought of using preferences but it seems that also not keeping track.
-        // TODO Update and remove comment once solution is finalized
         return Math.max(
             member.last_viewed_at,
             this.getTimestampFromPrefs(myPreferences, Preferences.CATEGORY_CHANNEL_APPROXIMATE_VIEW_TIME, channel.id),

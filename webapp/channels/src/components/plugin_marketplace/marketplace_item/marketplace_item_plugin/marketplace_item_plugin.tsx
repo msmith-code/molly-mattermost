@@ -21,7 +21,6 @@ type UpdateVersionProps = {
     releaseNotesUrl?: string;
 };
 
-// UpdateVersion renders the version text in the update details, linking out to release notes if available.
 export const UpdateVersion = ({version, releaseNotesUrl}: UpdateVersionProps): JSX.Element => {
     if (!releaseNotesUrl) {
         return (
@@ -49,7 +48,6 @@ export type UpdateDetailsProps = {
     onUpdate: (e: React.MouseEvent<HTMLAnchorElement, MouseEvent>) => void;
 };
 
-// UpdateDetails renders an inline update prompt for plugins, when available.
 export const UpdateDetails = ({version, releaseNotesUrl, installedVersion, isInstalling, onUpdate}: UpdateDetailsProps): JSX.Element | null => {
     if (!installedVersion || isInstalling) {
         return null;
@@ -100,7 +98,6 @@ export type UpdateConfirmationModalProps = {
     onCancel: (checked: boolean) => void;
 };
 
-// UpdateConfirmationModal prompts before allowing upgrade, specially handling major version changes.
 export const UpdateConfirmationModal = ({show, name, version, installedVersion, releaseNotesUrl, onUpdate, onCancel}: UpdateConfirmationModalProps): JSX.Element | null => {
     if (!installedVersion) {
         return null;

@@ -12,18 +12,17 @@ import {
     CATEGORY_HEADER_ROW,
     EMOJIS_ROW,
     SEARCH_RESULTS,
-    RECENT,
     RECENT_EMOJI_CATEGORY,
     CATEGORIES,
 } from 'components/emoji_picker/constants';
 import type {
-    Categories,
     Category,
     CategoryOrEmojiRow,
     CategoryHeaderRow,
     EmojiRow,
     EmojiPosition,
     EmojiCursor,
+    ListedCategories,
 } from 'components/emoji_picker/types';
 
 import {EmojiIndicesByCategory, Emojis as EmojisJson} from 'utils/emoji';
@@ -119,9 +118,9 @@ export function getUpdatedCategoriesAndAllEmojis(
     recentEmojis: string[],
     userSkinTone: string,
     allEmojis: Record<string, Emoji>,
-): [Categories, Record<string, Emoji>] {
+): [ListedCategories, Record<string, Emoji>] {
     const customEmojiMap = emojiMap.customEmojis;
-    const categories: Categories = recentEmojis.length ? {...RECENT_EMOJI_CATEGORY, ...CATEGORIES} : CATEGORIES;
+    const categories: ListedCategories = recentEmojis.length ? {...RECENT_EMOJI_CATEGORY, ...CATEGORIES} : CATEGORIES;
 
     Object.keys(categories).forEach((categoryName) => {
         let categoryEmojis: Emoji[] = [];
@@ -145,7 +144,7 @@ export function getUpdatedCategoriesAndAllEmojis(
         }
 
         // populate each category with emojiIds
-        categories[categoryName as EmojiCategory].emojiIds = categoryEmojis.
+        categories[categoryName as keyof ListedCategories]!.emojiIds = categoryEmojis.
             map((emoji: Emoji) => (isSystemEmoji(emoji) ? emoji.unified.toLowerCase() : emoji.id));
 
         // populate allEmojis with emoji objects
@@ -164,7 +163,7 @@ export function getUpdatedCategoriesAndAllEmojis(
     return [categories, updatedAllEmojis];
 }
 
-export function calculateCategoryRowIndex(categories: Categories, categoryName: EmojiCategory) {
+export function calculateCategoryRowIndex(categories: ListedCategories, categoryName: EmojiCategory) {
     const categoryIndex = Object.keys(categories).findIndex((category) => category === categoryName);
 
     const categoriesTillCurrentCategory = Object.values(categories).slice(0, categoryIndex);
@@ -247,7 +246,7 @@ export function createEmojisPositions(categoryOrEmojiRows: CategoryOrEmojiRow[])
 
 export function createCategoryAndEmojiRows(
     allEmojis: Record<string, Emoji>,
-    categories: Categories,
+    categories: ListedCategories,
     filter: string,
     userSkinTone: string,
 ): [CategoryOrEmojiRow[], EmojiPosition[]] {
@@ -269,7 +268,7 @@ export function createCategoryAndEmojiRows(
             }],
         };
 
-        const recentEmojiIds = categories?.[RECENT]?.emojiIds ?? [];
+        const recentEmojiIds = categories.recent?.emojiIds ?? [];
         const filteredEmojis = getFilteredEmojis(allEmojis, filter, recentEmojiIds, userSkinTone);
         const [searchEmojisRows] = splitEmojisToRows(filteredEmojis, 0, SEARCH_RESULTS, 1);
 
@@ -287,7 +286,7 @@ export function createCategoryAndEmojiRows(
     Object.keys(categories).forEach((categoryName, categoryIndex) => {
         const emojis = getEmojisByCategory(
             allEmojis,
-            categories[categoryName as EmojiCategory],
+            categories[categoryName as keyof ListedCategories]!,
         );
 
         sortedEmojis = [...sortedEmojis, ...emojis];

@@ -140,13 +140,6 @@ export class SidebarList extends React.PureComponent<Props, State> {
             this.scrollbar.current!.scrollTo({top: 0});
         }
 
-        // Scroll to selected channel so it's in view
-        if (this.props.currentChannelId !== prevProps.currentChannelId) {
-            // This will be re-enabled when we can avoid animating the scroll on first load and team switch
-            // this.scrollToChannel(this.props.currentChannelId);
-        }
-
-        // TODO: Copying over so it doesn't get lost, but we don't have a design for the sidebar on mobile yet
         // close the LHS on mobile when you change channels
         if (this.props.currentChannelId !== prevProps.currentChannelId) {
             this.props.actions.close();
@@ -395,7 +388,7 @@ export class SidebarList extends React.PureComponent<Props, State> {
     }, 100);
 
     onBeforeCapture = (before: BeforeCapture) => {
-        // // Ensure no channels are animating
+        // Ensure no channels are animating
         this.channelRefs.forEach((ref) => ref.classList.remove('animating'));
 
         // Turn off scrolling temporarily so that dimensions can be captured

@@ -14,8 +14,6 @@ import {ItemStatus} from 'utils/constants';
 
 import './dropdown_input.scss';
 
-// TODO: This component needs work, should not be used outside of AddressInfo until this comment is removed.
-
 export type ValueType = {
     label: string;
     value: string;
