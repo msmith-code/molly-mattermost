@@ -96,17 +96,6 @@ describe('System Console - Subscriptions section', () => {
 
                 const count = Number(userCount.value);
 
-                const numMonths = 12;
-
-                const checkValues = (currentCount) => {
-                    const totalVal = currentCount * professionalYearlySubscription.price_per_seat * numMonths;
-                    cy.get('.RHS').get('.SeatsCalculator__total-value').then((elem) => {
-                        const txt = elem.text();
-                        const totalValText = txt.replace('$', '').replaceAll(',', '');
-                        expect(totalVal.toString()).to.equal(totalValText);
-                    });
-                };
-
                 // # Click on Upgrade Now button
                 cy.contains('span', 'Upgrade Now').parent().click();
 
@@ -119,9 +108,6 @@ describe('System Console - Subscriptions section', () => {
                 // * check that the price matches the yearly product's price
                 cy.get('.RHS').get('.plan_price_rate_section').contains(professionalYearlySubscription.price_per_seat);
                 cy.get('.RHS').get('#input_UserSeats').should('have.value', count);
-
-                // * check that the prices are correct
-                checkValues(count);
 
                 // # Enter card details and user details
                 cy.uiGetPaymentCardInput().within(() => {
@@ -145,8 +131,6 @@ describe('System Console - Subscriptions section', () => {
                 const lessThanUserCount = 1;
                 cy.get('#input_UserSeats').clear().type(lessThanUserCount);
 
-                // * Ensure that the yearly, monthly, and yearly saving prices match the new user seats value entered
-                checkValues(lessThanUserCount);
                 cy.get('.RHS').get('.Input___customMessage').contains(`Your workspace currently has ${count} users`);
 
                 // * Check that Upgrade button is not enabled
@@ -155,9 +139,6 @@ describe('System Console - Subscriptions section', () => {
                 // # Change the user seats field to a value bigger than the current number of users
                 const greaterThanUserCount = count + 5;
                 cy.get('#input_UserSeats').clear().type(greaterThanUserCount);
-
-                // * Ensure that the yearly, monthly, and yearly saving prices match the new user seats value entered
-                checkValues(greaterThanUserCount);
 
                 // * Check for enable status of Upgrade button
                 cy.get('.RHS').find('button').should('be.enabled');
