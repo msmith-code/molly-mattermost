@@ -101,10 +101,6 @@ export function actionsToGlobalBanner(actions: string[], levelId: string): Globa
 
 // --- Option ID ↔ level name helpers ---
 
-export function findOptionIdByName(options: PropertyFieldOption[], name: string): string | undefined {
-    return options.find((o) => o.name === name)?.id;
-}
-
 export function findOptionById(options: PropertyFieldOption[], id: string): PropertyFieldOption | undefined {
     return options.find((o) => o.id === id);
 }

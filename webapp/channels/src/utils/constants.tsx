@@ -354,7 +354,6 @@ export const ModalIdentifiers = {
     NOTIFICATIONS: 'notifications',
     DELETE_POST: 'delete_post',
     BURN_ON_READ_CONFIRMATION: 'burn_on_read_confirmation',
-    CONVERT_CHANNEL: 'convert_channel',
     RESET_STATUS: 'reset_status',
     LEAVE_TEAM: 'leave_team',
     RENAME_CHANNEL: 'rename_channel',
@@ -397,7 +396,6 @@ export const ModalIdentifiers = {
     POST_REMINDER_CUSTOM_TIME_PICKER: 'post_reminder_custom_time_picker',
     CUSTOM_STATUS: 'custom_status',
     COMMERCIAL_SUPPORT: 'commercial_support',
-    NO_INTERNET_CONNECTION: 'no_internet_connection',
     JOIN_CHANNEL_PROMPT: 'join_channel_prompt',
     COLLAPSED_REPLY_THREADS_MODAL: 'collapsed_reply_threads_modal',
     NOTIFY_CONFIRM_MODAL: 'notify_confirm_modal',
@@ -808,7 +806,6 @@ export const StoragePrefixes = {
     HIDE_JOINED_CHANNELS: 'hideJoinedChannels',
     HIDE_NOTIFICATION_PERMISSION_REQUEST_BANNER: 'hideNotificationPermissionRequestBanner',
     MARK_ALL_READ_WITHOUT_CONFIRM: 'mark_all_as_read_without_confirm',
-    HAS_SEEN_FEATURE_TOAST: 'has_seen_feature_toast',
 };
 
 export const LandingPreferenceTypes = {

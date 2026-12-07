@@ -111,10 +111,10 @@ export const EMOJI_CATEGORIES: Categories = {
     },
 } as const;
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- searchResults is omitted from CATEGORIES
 const {recent, searchResults, ...standardCategories} = EMOJI_CATEGORIES;
 
 export const RECENT_EMOJI_CATEGORY: Pick<Categories, typeof RECENT> = {recent};
-export const SEARCH_EMOJI_CATEGORY: Pick<Categories, typeof SEARCH_RESULTS> = {searchResults};
 
 // TODO CATEGORIES doesn't contain 'recent' or 'searchResults' as it's type claims
 export const CATEGORIES = standardCategories as Categories;

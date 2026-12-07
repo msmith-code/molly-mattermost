@@ -113,10 +113,6 @@ export const useCanGetPublicLink = () => {
     return useSelector((state: GlobalState) => isPublicLinksEnabled(getConfig(state)));
 };
 
-export const useCanGetLinkPreviews = () => {
-    return useSelector((state: GlobalState) => getConfig(state).EnableLinkPreviews === 'true');
-};
-
 export const getIsChannelBookmarksEnabled = (state: GlobalState) => {
     const isEnabled = getFeatureFlagValue(state, 'ChannelBookmarks') === 'true';
 

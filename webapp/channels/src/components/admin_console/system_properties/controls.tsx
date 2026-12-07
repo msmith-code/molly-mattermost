@@ -84,10 +84,6 @@ export const DangerText = styled.span`
     color: #D24B4E;
 `;
 
-export const FieldDeleteButton = styled.button.attrs({className: 'btn btn-sm btn-transparent'})`
-    font-weight: normal;
-`;
-
 export const LinkButton = styled.button.attrs({className: 'btn btn-link'})`
     font-weight: normal;
     padding: 8px 16px !important;
