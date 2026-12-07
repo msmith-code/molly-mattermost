@@ -69,7 +69,6 @@ const PostMessagePreview = (props: Props) => {
     if (props.permissionPoliciesEnabled && redactedFileCount > 0) {
         fileAttachmentPreview = (
             <RedactedFilesPlaceholder
-                count={redactedFileCount}
                 compactDisplay={compactDisplay}
             />
         );

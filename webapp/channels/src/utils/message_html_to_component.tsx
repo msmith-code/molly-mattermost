@@ -27,7 +27,6 @@ export type Options = Partial<{
     markdown: boolean;
     latex: boolean;
     inlinelatex: boolean;
-    postType: string;
     imageProps: {[key: string]: any};
     imagesMetadata: any;
     emoji: boolean;
@@ -249,7 +248,6 @@ export default function messageHtmlToComponent(html: string, options: Options = 
                         {...options.imageProps}
                         postId={options.postId}
                         imageIsLink={imageIsLink(node.parentNode)}
-                        postType={options.postType}
                     />
                 );
             },

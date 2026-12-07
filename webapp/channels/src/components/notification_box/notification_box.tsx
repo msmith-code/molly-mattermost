@@ -10,7 +10,6 @@ type NotificationVariant = 'general' | 'info' | 'success' | 'warning' | 'danger'
 
 type NotificationProps = {
     id?: string;
-    dismissable?: boolean;
     title?: JSX.Element | string;
     text: JSX.Element | string;
     variant: NotificationVariant;

@@ -6,7 +6,6 @@ import React from 'react';
 import {FormattedMessage} from 'react-intl';
 
 import type {Post} from '@mattermost/types/posts';
-import type {UserProfile} from '@mattermost/types/users';
 
 import * as PostListUtils from 'mattermost-redux/utils/post_list';
 
@@ -27,13 +26,11 @@ import type {NewMessagesSeparatorActionComponent} from 'types/store/plugins';
 export type PostListRowProps = {
     listId: string;
     previousListId?: string;
-    fullWidth?: boolean;
     shouldHighlight?: boolean;
     loadOlderPosts: () => void;
     loadNewerPosts: () => void;
     togglePostMenu: (opened: boolean) => void;
     post: Post;
-    currentUserId: UserProfile['id'];
 
     /**
      * To Check if the current post is last in the list
@@ -51,7 +48,6 @@ export type PostListRowProps = {
     loadingNewerPosts: boolean;
     loadingOlderPosts: boolean;
     exceededLimitChannelId?: string;
-    firstInaccessiblePostTime?: number;
     channelId: string;
 
     newMessagesSeparatorActions: NewMessagesSeparatorActionComponent[];

@@ -16,13 +16,7 @@ import logoImage from 'images/logo.png';
 import Confirm from '../confirm';
 import Setup from '../setup';
 
-type Location = {
-    search: string;
-};
-
 type Props = {
-    location: Location;
-    children?: React.ReactNode;
     mfa: boolean;
     enableMultifactorAuthentication: boolean;
     enforceMultifactorAuthentication: boolean;

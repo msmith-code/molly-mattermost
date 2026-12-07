@@ -63,7 +63,6 @@ describe('components/post_view/post_list_row', () => {
         limits: {},
         usage: {} as CloudUsage,
         post: TestHelper.getPostMock({id: 'post_id_1'}),
-        currentUserId: 'user_id_1',
         newMessagesSeparatorActions: [],
         channelId: 'channel_id_1',
         isChannelAutotranslated: false,
@@ -118,7 +117,6 @@ describe('components/post_view/post_list_row', () => {
                 last_post_at: 0,
                 last_root_post_at: 0,
             },
-            fullWidth: true,
             listId,
         };
 

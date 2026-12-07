@@ -11,7 +11,6 @@ import {getBool} from 'mattermost-redux/selectors/entities/preferences';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
 import {editPost} from 'actions/views/posts';
-import {arePreviewsCollapsed} from 'selectors/preferences';
 
 import {Preferences} from 'utils/constants';
 
@@ -24,7 +23,6 @@ type OwnProps = Pick<Props, 'postId' | 'link'>;
 
 function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
     const config = getConfig(state);
-    const imageCollapsed = arePreviewsCollapsed(state);
 
     return {
         currentUserId: getCurrentUserId(state),
@@ -40,7 +38,6 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
             Preferences.LINK_PREVIEW_DISPLAY,
             true,
         ),
-        imageCollapsed,
     };
 }
 

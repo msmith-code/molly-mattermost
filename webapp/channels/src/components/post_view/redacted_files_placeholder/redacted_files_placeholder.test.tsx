@@ -10,7 +10,7 @@ import RedactedFilesPlaceholder from './index';
 describe('RedactedFilesPlaceholder', () => {
     it('should render title "Files not available"', () => {
         renderWithContext(
-            <RedactedFilesPlaceholder count={1}/>,
+            <RedactedFilesPlaceholder/>,
         );
 
         const placeholder = screen.getByTestId('redactedFilesPlaceholder');
@@ -20,7 +20,7 @@ describe('RedactedFilesPlaceholder', () => {
 
     it('should render subtitle about attribute restriction', () => {
         renderWithContext(
-            <RedactedFilesPlaceholder count={1}/>,
+            <RedactedFilesPlaceholder/>,
         );
 
         expect(screen.getByTestId('redactedFilesPlaceholder')).toHaveTextContent(
@@ -30,7 +30,7 @@ describe('RedactedFilesPlaceholder', () => {
 
     it('should render normal (non-compact) layout by default', () => {
         const {container} = renderWithContext(
-            <RedactedFilesPlaceholder count={2}/>,
+            <RedactedFilesPlaceholder/>,
         );
 
         expect(container.querySelector('.post-image__columns')).toBeInTheDocument();
@@ -41,7 +41,6 @@ describe('RedactedFilesPlaceholder', () => {
     it('should render compact layout when compactDisplay is true', () => {
         const {container} = renderWithContext(
             <RedactedFilesPlaceholder
-                count={2}
                 compactDisplay={true}
             />,
         );
@@ -52,7 +51,7 @@ describe('RedactedFilesPlaceholder', () => {
 
     it('should render file icon', () => {
         const {container} = renderWithContext(
-            <RedactedFilesPlaceholder count={1}/>,
+            <RedactedFilesPlaceholder/>,
         );
 
         expect(container.querySelector('svg')).toBeInTheDocument();
@@ -61,7 +60,6 @@ describe('RedactedFilesPlaceholder', () => {
     it('should render file icon in compact mode', () => {
         const {container} = renderWithContext(
             <RedactedFilesPlaceholder
-                count={1}
                 compactDisplay={true}
             />,
         );
@@ -72,7 +70,6 @@ describe('RedactedFilesPlaceholder', () => {
     it('should render with compactDisplay=false same as default', () => {
         const {container} = renderWithContext(
             <RedactedFilesPlaceholder
-                count={2}
                 compactDisplay={false}
             />,
         );

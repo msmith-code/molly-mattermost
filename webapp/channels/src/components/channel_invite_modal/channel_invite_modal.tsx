@@ -808,7 +808,6 @@ const ChannelInviteModalComponent = (props: Props) => {
             handleDelete={handleDelete}
             handleAdd={addValue}
             handleSubmit={handleSubmit}
-            handleCancel={closeMembersInviteModal}
             buttonSubmitText={buttonSubmitText}
             buttonSubmitLoadingText={buttonSubmitLoadingText}
             saving={saving}

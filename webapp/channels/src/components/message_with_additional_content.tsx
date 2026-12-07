@@ -14,7 +14,6 @@ import PostMessageView from 'components/post_view/post_message_view';
 import type {PluginsState} from 'types/store/plugins';
 
 type Props = {
-    id?: string;
     post: Post;
     isEmbedVisible?: boolean;
     pluginPostTypes?: PluginsState['postTypes'];

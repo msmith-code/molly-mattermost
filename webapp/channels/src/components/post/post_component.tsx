@@ -931,7 +931,6 @@ function PostComponent(props: Props) {
                             }
                             {props.permissionPoliciesEnabled && redactedFileCount > 0 && !props.isPostBeingEdited && !showConcealedPlaceholder && post.state !== Posts.POST_DELETED && (
                                 <RedactedFilesPlaceholder
-                                    count={redactedFileCount}
                                     compactDisplay={props.compactDisplay}
                                 />
                             )}

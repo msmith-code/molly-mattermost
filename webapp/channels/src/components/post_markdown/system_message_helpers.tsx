@@ -40,7 +40,6 @@ function renderFormattedText(value: unknown, options?: Partial<TextFormattingOpt
             message={verifiedValue}
             options={options}
             postId={post && post.id}
-            postType={post && post.type}
         />
     );
 }

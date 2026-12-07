@@ -31,7 +31,6 @@ export type Props = {
     imageIsLink: boolean;
     onImageLoaded?: ({height, width}: {height: number; width: number}) => void;
     onImageHeightChanged?: (isExpanded: boolean) => void;
-    postType?: string;
     actions: {
         openModal: <P>(modalData: ModalData<P>) => void;
     };

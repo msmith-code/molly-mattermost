@@ -25,7 +25,6 @@ describe('components/MarkdownImage', () => {
         imageIsLink: false,
         onImageLoaded: jest.fn(),
         onImageHeightChanged: jest.fn(),
-        postType: 'system_generic',
         actions: {
             openModal: jest.fn(),
         },

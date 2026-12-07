@@ -7,7 +7,6 @@ import {useIntl} from 'react-intl';
 import './redacted_files_placeholder.scss';
 
 type Props = {
-    count?: number;
     compactDisplay?: boolean;
 };
 

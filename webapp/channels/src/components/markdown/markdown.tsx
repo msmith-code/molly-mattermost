@@ -3,7 +3,7 @@
 
 import React from 'react';
 
-import type {PostImage, PostType} from '@mattermost/types/posts';
+import type {PostImage} from '@mattermost/types/posts';
 
 import type {HighlightWithoutNotificationKey} from 'mattermost-redux/selectors/entities/users';
 
@@ -63,11 +63,6 @@ export type OwnProps = {
     hasPluginTooltips?: boolean;
 
     channelId?: string;
-
-    /**
-     * Post id prop passed down to markdown image
-     */
-    postType?: PostType;
     emojiMap?: EmojiMap;
 
     /**
@@ -90,7 +85,6 @@ function Markdown({
     imageProps,
     channelId,
     hasPluginTooltips,
-    postType,
     emojiMap,
     allowInlineActions,
     enableFormatting,
@@ -132,7 +126,6 @@ function Markdown({
         hasPluginTooltips,
         postId,
         channelId,
-        postType,
         mentionHighlight: options?.mentionHighlight,
         disableGroupHighlight: options?.disableGroupHighlight,
         editedAt,

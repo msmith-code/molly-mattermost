@@ -48,7 +48,6 @@ export type Props = {
         editPost: (post: Post) => void;
     };
     isInPermalink?: boolean;
-    imageCollapsed?: boolean;
 };
 
 type ImageMetadata = Partial<OpenGraphMetadataImage> & PostImage;

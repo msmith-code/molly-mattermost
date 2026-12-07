@@ -66,7 +66,6 @@ export type Props<T extends Value> = {
     values: T[];
     focusOnLoad?: boolean;
     savingEnabled?: boolean;
-    handleCancel?: () => void;
     customNoOptionsMessage?: React.ReactNode;
     required?: boolean;
 };
