@@ -496,7 +496,6 @@ describe('websocketclient', () => {
             window.addEventListener = addEventListenerMock;
             window.removeEventListener = removeEventListenerMock;
 
-            // Create client
             const mockWebSocket = new MockWebSocket();
             const client = new WebSocketClient({
                 newWebSocketFn: (url: string) => {
@@ -505,22 +504,16 @@ describe('websocketclient', () => {
                 },
             });
 
-            // No listeners should be added on construction
             expect(addEventListenerMock).not.toHaveBeenCalled();
 
-            // Initialize should add listeners
             client.initialize('mock.url');
 
-            // Verify event listeners are added on initialize
             expect(addEventListenerMock).toHaveBeenCalledWith('online', expect.any(Function));
 
-            // Clean up
             client.close();
 
-            // Verify event listeners are removed
             expect(removeEventListenerMock).toHaveBeenCalledWith('online', expect.any(Function));
 
-            // Restore mocks
             window.addEventListener = originalAddEventListener;
             window.removeEventListener = originalRemoveEventListener;
         });
@@ -550,43 +543,31 @@ describe('websocketclient', () => {
                 maxWebSocketRetryTime: 1000,
             });
 
-            // Initialize the client
             client.initialize('mock.url');
             mockWebSocket.open();
             expect(newWebSocketFn).toHaveBeenCalledTimes(1);
 
-            // Simulate network going offline
             mockWebSocket.close();
             connected = false;
 
-            // Connection should be closed
             expect(mockWebSocket.readyState).toBe(WebSocket.CLOSED);
 
-            // Wait a very long time to max out retry timeout
             jest.advanceTimersByTime(10000);
 
-            // Reset the mock to track the next retry
-            // which should be quicker than the max
             newWebSocketFn.mockClear();
 
-            // Simulate network coming back online
             connected = true;
             const onlineEvent = new Event('online');
             window.dispatchEvent(onlineEvent);
 
-            // Should not reconnect immediately (should wait for the timeout)
             expect(newWebSocketFn).not.toHaveBeenCalled();
 
-            // Advance timers to trigger the reconnect
             jest.advanceTimersByTime(110);
 
-            // Should have reconnected after the timeout
             expect(newWebSocketFn).toHaveBeenCalledTimes(1);
 
-            // Clean up
             client.close();
 
-            // Reset timers
             jest.useRealTimers();
         });
 

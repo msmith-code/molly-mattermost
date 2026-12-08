@@ -50,13 +50,13 @@ If needed, methods exist to set other headers such as the User-Agent (`Client4.s
 
 Methods of `Client4` which make requests to the server return a `Promise` which does the following:
 
-- On success, the promise resolves to a `ClientResponse<T>` object which contains the the [Response](https://developer.mozilla.org/en-US/docs/Web/API/Response) (`response`), a [Map](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map) of headers (`headers`), and the data sent from the server (`data`).
-- On an error, the promise rejects with a `ClientError` which contains the error message and the URL being requested. If the error happened on the server, the status code and an error ID (`server_error_id`) are included.
+- On success, most methods resolve to the response data (`T`) from `doFetch`. A few, such as `getServerLimits` and the scheduled post methods, use `doFetchWithResponse` and resolve to a `ClientResponse<T>` with the [Response](https://developer.mozilla.org/en-US/docs/Web/API/Response) (`response`), a [Map](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map) of headers (`headers`), and the data (`data`).
+- On an error, the promise rejects with a `ClientError` (defined in `client4.ts`) which contains the error message and the URL being requested. If the error happened on the server, the status code and an error ID (`server_error_id`) are included.
 
 ```js
 let user;
 try {
-    user = (await client.getUser('userid')).data;
+    user = await client.getUser('userid');
 } catch (e) {
     console.error(`An error occurred when making a request to ${e.url}: ${e.message}`);
 }

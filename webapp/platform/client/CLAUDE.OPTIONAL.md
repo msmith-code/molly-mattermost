@@ -5,20 +5,12 @@
 - Source of truth for API endpoint definitions and low-level networking helpers.
 
 ## Structure
-- `src/client4.ts` – REST endpoints, auth handling, retries.
+- `src/client4.ts` – REST endpoints, auth handling, retries, and `ClientError`.
 - `src/websocket.ts` – WebSocket manager for real-time events.
-- `src/helpers.ts` / `errors.ts` – shared logic for response parsing and error types.
+- `src/helpers.ts` / `errors.ts` – query strings and URL scrubbing for logs.
 
 ## Client4 Usage
-Singleton HTTP client for all Mattermost API requests. Methods return `Promise<ClientResponse<T>>`:
-
-```typescript
-interface ClientResponse<T> {
-    response: Response;  // Fetch Response object
-    headers: Headers;    // Response headers
-    data: T;            // Parsed response data
-}
-```
+Singleton HTTP client for all Mattermost API requests. Most methods return `Promise<T>` via `doFetch`. A few, such as `getServerLimits` and the scheduled post methods, use `doFetchWithResponse` and return `Promise<ClientResponse<T>>` (`response`, `headers`, `data`).
 
 ### Usage Rules
 1. **Actions Only**: `Client4` should only be called from Redux actions, never directly in components.
@@ -37,7 +29,7 @@ getSomething = (id: string) => {
 ```
 
 ## Error Handling
-- Throw `ClientError` (see `errors.ts`) with enough context.
+- Throw `ClientError` (defined in `client4.ts`) with enough context.
 - Include `forceLogoutIfNecessary` logic upstream in calling actions; do not couple that here.
 
 ## WebSocket Client
