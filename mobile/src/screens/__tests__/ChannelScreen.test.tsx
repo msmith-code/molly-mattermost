@@ -327,7 +327,10 @@ describe('ChannelScreen', () => {
         });
 
         expect(setOptions).toHaveBeenCalledWith({title: '# Town Square'});
-        expect(getChannelPostsSpy).toHaveBeenCalledWith('ch-1', {perPage: 30});
+        expect(getChannelPostsSpy).toHaveBeenCalledWith('ch-1', {
+            perPage: 30,
+            collapsedThreads: true,
+        });
         expect(viewChannelSpy).toHaveBeenCalledWith('ch-1', '');
 
         // Day separators rendered for both days
@@ -360,7 +363,11 @@ describe('ChannelScreen', () => {
             expect(getByTestId('timeline-beginning')).toBeTruthy();
         });
 
-        expect(getChannelPostsSpy).toHaveBeenCalledWith('ch-1', {before: 'post-1', perPage: 30});
+        expect(getChannelPostsSpy).toHaveBeenCalledWith('ch-1', {
+            before: 'post-1',
+            perPage: 30,
+            collapsedThreads: true,
+        });
     });
 
     it('sends optimistic messages with pending state, handles error, and supports retry', async () => {
@@ -487,6 +494,42 @@ describe('ChannelScreen', () => {
         expect(navigate).toHaveBeenLastCalledWith('ThreadDetail', {
             channelId: 'ch-1',
             rootId: 'post-1',
+        });
+    });
+
+    it('derives reply count pill from inline replies when server returns reply_count 0', async () => {
+        const {renderScreen} = setup({
+            order: ['reply-2', 'reply-1', 'root-0'],
+            posts: {
+                'root-0': {
+                    ...initialPost1,
+                    id: 'root-0',
+                    reply_count: 0,
+                },
+                'reply-1': {
+                    ...initialPost2,
+                    id: 'reply-1',
+                    create_at: yesterdayTs + 1000,
+                    root_id: 'root-0',
+                    message: 'First inline reply',
+                },
+                'reply-2': {
+                    ...initialPost2,
+                    id: 'reply-2',
+                    create_at: yesterdayTs + 2000,
+                    root_id: 'root-0',
+                    message: 'Second inline reply',
+                },
+            },
+            next_post_id: '',
+            prev_post_id: '',
+        });
+
+        const {getByTestId} = await renderScreen();
+
+        await waitFor(() => {
+            expect(getByTestId('thread-replies-button-root-0')).toBeTruthy();
+            expect(getByTestId('post-reply-count-root-0').props.children).toBe('2 replies');
         });
     });
 

@@ -119,6 +119,22 @@ export function useChannelTimeline(channelId: string): ChannelTimelineState {
             for (const post of incomingPosts) {
                 next[post.id] = post;
             }
+            // Derive reply counts from any inline replies when the server omits reply_count.
+            const replyCountsByRoot: Record<string, number> = {};
+            for (const post of Object.values(next)) {
+                if (post.delete_at === 0 && post.root_id) {
+                    replyCountsByRoot[post.root_id] = (replyCountsByRoot[post.root_id] ?? 0) + 1;
+                }
+            }
+            for (const [rootId, inlineCount] of Object.entries(replyCountsByRoot)) {
+                const rootPost = next[rootId];
+                if (rootPost && (rootPost.reply_count ?? 0) < inlineCount) {
+                    next[rootId] = {
+                        ...rootPost,
+                        reply_count: inlineCount,
+                    };
+                }
+            }
             return next;
         });
 
@@ -234,6 +250,7 @@ export function useChannelTimeline(channelId: string): ChannelTimelineState {
         try {
             const postList = await client.getChannelPosts(channelId, {
                 perPage: DEFAULT_PAGE_SIZE,
+                collapsedThreads: true,
             });
 
             if (!mountedRef.current) {
@@ -273,6 +290,7 @@ export function useChannelTimeline(channelId: string): ChannelTimelineState {
             const postList = await client.getChannelPosts(channelId, {
                 before: oldestPostIdRef.current,
                 perPage: DEFAULT_PAGE_SIZE,
+                collapsedThreads: true,
             });
 
             if (!mountedRef.current) {
@@ -307,6 +325,7 @@ export function useChannelTimeline(channelId: string): ChannelTimelineState {
             const postList = await client.getChannelPosts(channelId, {
                 after: newestPostIdRef.current,
                 perPage: DEFAULT_PAGE_SIZE,
+                collapsedThreads: true,
             });
 
             if (!mountedRef.current) {

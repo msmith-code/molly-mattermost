@@ -93,6 +93,7 @@ export type GetChannelPostsOptions = {
     before?: string;
     after?: string;
     since?: number;
+    collapsedThreads?: boolean;
 };
 
 export type GetPostThreadOptions = {
@@ -310,6 +311,7 @@ export class MattermostClient {
             before: options.before,
             after: options.after,
             since: options.since,
+            collapsedThreads: options.collapsedThreads,
         });
         return this.request<PostList>(`/channels/${encodeURIComponent(channelId)}/posts${query}`, {
             method: 'GET',
