@@ -119,5 +119,4 @@ describe('Markdown', () => {
         // # Close the modal
         cy.uiCloseFilePreviewModal();
     });
-
 });

@@ -258,7 +258,6 @@ describe('Channel Settings Modal', () => {
 
         // * Verify changes are saved
         cy.get('.SaveChangesPanel').should('contain', 'Settings saved');
-
     });
 
     it('MM-T7: Shows error when purpose exceeds character limit', () => {
