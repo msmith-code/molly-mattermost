@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import type {AdminState} from './admin';
-import type {LLMService} from './agents';
+import type {Agent, LLMService} from './agents';
 import type {AppsState} from './apps';
 import type {Bot} from './bots';
 import type {ChannelBookmarksState} from './channel_bookmarks';
@@ -19,7 +19,7 @@ import type {IntegrationsState} from './integrations';
 import type {JobsState} from './jobs';
 import type {LimitsState} from './limits';
 import type {PostsState} from './posts';
-import type {PreferenceType} from './preferences';
+import type {PreferencesType} from './preferences';
 import type {PropertiesState} from './properties';
 import type {Recap} from './recaps';
 import type {
@@ -32,7 +32,7 @@ import type {Role} from './roles';
 import type {ScheduledPostsState} from './schedule_post';
 import type {SchemesState} from './schemes';
 import type {SearchState} from './search';
-import type {RemoteClusterInfo} from './shared_channels';
+import type {SharedChannelsState} from './shared_channels';
 import type {TeamsState} from './teams';
 import type {ThreadsState} from './threads';
 import type {Typing} from './typing';
@@ -53,13 +53,7 @@ export type GlobalState = {
             allIds: string[];
         };
         agents: {
-            agents: Array<{
-                id: string;
-                displayName: string;
-                username: string;
-                service_id: string;
-                service_type: string;
-            }>;
+            agents: Agent[];
             llmServices: LLMService[];
             agentsStatus: {available: boolean; reason?: string};
         };
@@ -67,13 +61,9 @@ export type GlobalState = {
             accounts: Record<string, Bot>;
         };
         preferences: {
-            myPreferences: {
-                [x: string]: PreferenceType;
-            };
+            myPreferences: PreferencesType;
             userPreferences: {
-                [userID: string]: {
-                    [x: string]: PreferenceType;
-                };
+                [userID: string]: PreferencesType;
             };
         };
         admin: AdminState;
@@ -97,10 +87,7 @@ export type GlobalState = {
         hostedCustomer: HostedCustomerState;
         usage: CloudUsage;
         scheduledPosts: ScheduledPostsState;
-        sharedChannels?: {
-            remotes?: Record<string, RemoteClusterInfo[]>;
-            remotesByRemoteId?: Record<string, RemoteClusterInfo>;
-        };
+        sharedChannels?: Partial<SharedChannelsState>;
         contentFlagging: ContentFlaggingState;
         properties: PropertiesState;
     };

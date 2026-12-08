@@ -73,10 +73,6 @@ export function isRecordOf<T>(v: unknown, check: (e: unknown) => boolean): v is 
         return false;
     }
 
-    if (!(Object.keys(v).every((k) => typeof k === 'string'))) {
-        return false;
-    }
-
     if (!(Object.values(v).every(check))) {
         return false;
     }

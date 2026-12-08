@@ -24,10 +24,6 @@ export type PostsRequestsStatuses = {
     getPostThread: RequestStatusType;
 };
 
-export type ThreadsRequestStatuses = {
-    getThreads: RequestStatusType;
-};
-
 export type TeamsRequestsStatuses = {
     getTeams: RequestStatusType;
 };
@@ -43,13 +39,6 @@ export type AdminRequestsStatuses = {
     createCompliance: RequestStatusType;
 };
 
-export type EmojisRequestsStatuses = {
-    createCustomEmoji: RequestStatusType;
-    getCustomEmojis: RequestStatusType;
-    deleteCustomEmoji: RequestStatusType;
-    getCustomEmoji: RequestStatusType;
-};
-
 export type FilesRequestsStatuses = {
     uploadFiles: RequestStatusType;
 };
@@ -59,9 +48,4 @@ export type RolesRequestsStatuses = {
     getRoleByName: RequestStatusType;
     getRole: RequestStatusType;
     editRole: RequestStatusType;
-};
-
-export type SearchRequestsStatuses = {
-    flaggedPosts: RequestStatusType;
-    pinnedPosts: RequestStatusType;
 };

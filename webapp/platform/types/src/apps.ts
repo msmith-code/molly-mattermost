@@ -174,8 +174,6 @@ function isAppCall(obj: unknown): obj is AppCall {
         return false;
     }
 
-    // Here we're assuming that 'state' can be of any type, so no type check for 'state'
-
     return true;
 }
 
@@ -450,7 +448,6 @@ export type DateTimeConfig = {
     allow_manual_time_entry?: boolean;
 };
 
-// This should go in mattermost-redux
 export type AppField = {
 
     // Name is the name of the JSON field to use.
@@ -640,18 +637,6 @@ function isAppField(v: unknown): v is AppField {
 
     return true;
 }
-
-export type AutocompleteSuggestion = {
-    suggestion: string;
-    complete?: string;
-    description?: string;
-    hint?: string;
-    iconData?: string;
-};
-
-export type AutocompleteSuggestionWithComplete = AutocompleteSuggestion & {
-    complete: string;
-};
 
 export type AutocompleteElement = AppField;
 export type AutocompleteStaticSelect = AutocompleteElement & {
