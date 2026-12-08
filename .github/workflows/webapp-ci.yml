@@ -92,6 +92,9 @@ jobs:
       - name: ci/setup
         uses: ./.github/actions/webapp-setup
       - name: ci/lint
+        env:
+          # channels `tsc -b` exceeds Node's default ~2GB old space and aborts with code 134.
+          NODE_OPTIONS: --max_old_space_size=8192
         run: |
           npm run check-types
 
