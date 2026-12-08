@@ -181,6 +181,8 @@ export type WebSocketEventName =
     | 'channel_viewed'
     | 'direct_added'
     | 'group_added'
+    | 'user_added'
+    | 'user_removed'
     | 'added_to_team'
     | 'leave_team'
     | 'update_team'

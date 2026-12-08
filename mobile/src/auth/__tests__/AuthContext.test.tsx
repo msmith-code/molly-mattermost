@@ -5,6 +5,7 @@ import {Pressable, Text, View} from 'react-native';
 import {MattermostApiError, MattermostClient} from '../../api/client';
 import type {UserProfile} from '../../api/types';
 import {MattermostWebSocketClient} from '../../api/websocket';
+import {defaultActiveTeamStorage} from '../../store/activeTeamStorage';
 import {AuthProvider, useAuth} from '../AuthContext';
 import type {SessionStorage, StoredSession} from '../sessionStorage';
 
@@ -161,6 +162,8 @@ describe('AuthProvider', () => {
         });
         expect(connectSpy).toHaveBeenCalledWith('https://chat.example.com', 'fresh-token');
 
+        const clearActiveTeamSpy = jest.spyOn(defaultActiveTeamStorage, 'clearActiveTeamId');
+
         fireEvent.press(getByTestId('do-logout'));
 
         await waitFor(() => {
@@ -169,6 +172,8 @@ describe('AuthProvider', () => {
 
         expect(disconnectSpy).toHaveBeenCalled();
         expect(storage.getCurrent()).toBeNull();
+        expect(clearActiveTeamSpy).toHaveBeenCalledTimes(1);
         expect(logoutSpy).toHaveBeenCalledTimes(0); // client.token was not set by mocked login
+        clearActiveTeamSpy.mockRestore();
     });
 });

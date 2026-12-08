@@ -7,13 +7,20 @@ import {ActivityIndicator, StyleSheet, Text, View} from 'react-native';
 
 import {useAuth} from '../auth/AuthContext';
 import {AccountScreen} from '../screens/AccountScreen';
+import {ChannelScreen} from '../screens/ChannelScreen';
 import {ChannelsScreen} from '../screens/ChannelsScreen';
 import {LoginScreen} from '../screens/LoginScreen';
 import {ThreadsScreen} from '../screens/ThreadsScreen';
+import {WorkspaceProvider, useWorkspace} from '../store/WorkspaceContext';
 import {Colors, Spacing} from '../theme/colors';
 
 export type AuthStackParamList = {
     Login: undefined;
+};
+
+export type ChannelsStackParamList = {
+    ChannelsList: undefined;
+    ChannelDetail: {channelId: string};
 };
 
 export type MainTabParamList = {
@@ -23,9 +30,35 @@ export type MainTabParamList = {
 };
 
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
+const ChannelsStack = createNativeStackNavigator<ChannelsStackParamList>();
 const MainTabs = createBottomTabNavigator<MainTabParamList>();
 
-function MainTabNavigator(): React.JSX.Element {
+function ChannelsStackNavigator(): React.JSX.Element {
+    return (
+        <ChannelsStack.Navigator
+            screenOptions={{
+                headerStyle: {backgroundColor: Colors.navy},
+                headerTintColor: Colors.textOnDark,
+                headerTitleStyle: {fontWeight: '600'},
+            }}
+        >
+            <ChannelsStack.Screen
+                name="ChannelsList"
+                component={ChannelsScreen}
+                options={{headerShown: false}}
+            />
+            <ChannelsStack.Screen
+                name="ChannelDetail"
+                component={ChannelScreen}
+                options={{title: 'Channel'}}
+            />
+        </ChannelsStack.Navigator>
+    );
+}
+
+function MainTabNavigatorContent(): React.JSX.Element {
+    const {activeTeamMentionCount} = useWorkspace();
+
     return (
         <MainTabs.Navigator
             screenOptions={({route}) => ({
@@ -60,10 +93,25 @@ function MainTabNavigator(): React.JSX.Element {
                 },
             })}
         >
-            <MainTabs.Screen name="Channels" component={ChannelsScreen} />
+            <MainTabs.Screen
+                name="Channels"
+                component={ChannelsStackNavigator}
+                options={{
+                    headerShown: false,
+                    tabBarBadge: activeTeamMentionCount > 0 ? activeTeamMentionCount : undefined,
+                }}
+            />
             <MainTabs.Screen name="Threads" component={ThreadsScreen} />
             <MainTabs.Screen name="Account" component={AccountScreen} />
         </MainTabs.Navigator>
+    );
+}
+
+function MainTabNavigator(): React.JSX.Element {
+    return (
+        <WorkspaceProvider>
+            <MainTabNavigatorContent />
+        </WorkspaceProvider>
     );
 }
 
