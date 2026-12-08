@@ -46,6 +46,7 @@ export type WorkspaceContextValue = {
     refresh: () => Promise<void>;
     markChannelViewed: (channelId: string) => Promise<void>;
     setActiveChannelId: (channelId: string | null) => void;
+    ensureUsersLoaded: (userIds: string[]) => Promise<void>;
 };
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
@@ -108,6 +109,7 @@ export function WorkspaceProvider({
     const activeChannelIdRef = useRef<string | null>(null);
     const prevViewedChannelIdRef = useRef<string>('');
     const usersByIdRef = useRef<Record<string, UserProfile>>({});
+    const inFlightUserIdsRef = useRef<Set<string>>(new Set());
     const channelsByIdRef = useRef<Record<string, Channel>>({});
     const mountedRef = useRef(true);
 
@@ -134,21 +136,16 @@ export function WorkspaceProvider({
         };
     }, []);
 
-    const resolveDirectMessageUsers = useCallback(async (channels: Channel[]) => {
-        const currentUserId = user?.id ?? '';
+    const ensureUsersLoaded = useCallback(async (userIds: string[]) => {
         const missingIds = new Set<string>();
-
-        for (const channel of channels) {
-            if (channel.type !== 'D') {
-                continue;
-            }
-            const otherUserId = getDirectChannelOtherUserId(channel.name, currentUserId);
+        for (const id of userIds) {
             if (
-                otherUserId &&
-                otherUserId !== currentUserId &&
-                !usersByIdRef.current[otherUserId]
+                id &&
+                id !== user?.id &&
+                !usersByIdRef.current[id] &&
+                !inFlightUserIdsRef.current.has(id)
             ) {
-                missingIds.add(otherUserId);
+                missingIds.add(id);
             }
         }
 
@@ -156,8 +153,13 @@ export function WorkspaceProvider({
             return;
         }
 
+        const idsToFetch = Array.from(missingIds);
+        for (const id of idsToFetch) {
+            inFlightUserIdsRef.current.add(id);
+        }
+
         try {
-            const profiles = await client.getUsersByIds(Array.from(missingIds));
+            const profiles = await client.getUsersByIds(idsToFetch);
             if (!mountedRef.current) {
                 return;
             }
@@ -170,8 +172,29 @@ export function WorkspaceProvider({
             });
         } catch {
             // Keep graceful fallback display names if user lookup fails.
+        } finally {
+            for (const id of idsToFetch) {
+                inFlightUserIdsRef.current.delete(id);
+            }
         }
     }, [client, user?.id]);
+
+    const resolveDirectMessageUsers = useCallback(async (channels: Channel[]) => {
+        const currentUserId = user?.id ?? '';
+        const candidateIds: string[] = [];
+
+        for (const channel of channels) {
+            if (channel.type !== 'D') {
+                continue;
+            }
+            const otherUserId = getDirectChannelOtherUserId(channel.name, currentUserId);
+            if (otherUserId && otherUserId !== currentUserId) {
+                candidateIds.push(otherUserId);
+            }
+        }
+
+        await ensureUsersLoaded(candidateIds);
+    }, [ensureUsersLoaded, user?.id]);
 
     const loadChannelsForTeam = useCallback(async (teamId: string, showSpinner = true) => {
         if (showSpinner) {
@@ -730,6 +753,13 @@ export function WorkspaceProvider({
         return total;
     }, [activeTeamChannels, membershipsByChannel]);
 
+    const usersByIdWithCurrentUser = useMemo<Record<string, UserProfile>>(() => {
+        if (!user) {
+            return usersById;
+        }
+        return usersById[user.id] === user ? usersById : {...usersById, [user.id]: user};
+    }, [user, usersById]);
+
     const value = useMemo<WorkspaceContextValue>(() => ({
         teams,
         teamUnreadsByTeam,
@@ -738,7 +768,7 @@ export function WorkspaceProvider({
         activeTeamChannels,
         channelsById,
         membershipsByChannel,
-        usersById,
+        usersById: usersByIdWithCurrentUser,
         activeChannelId,
         otherTeamsHasUnread,
         activeTeamMentionCount,
@@ -750,6 +780,7 @@ export function WorkspaceProvider({
         refresh,
         markChannelViewed,
         setActiveChannelId,
+        ensureUsersLoaded,
     }), [
         teams,
         teamUnreadsByTeam,
@@ -758,7 +789,7 @@ export function WorkspaceProvider({
         activeTeamChannels,
         channelsById,
         membershipsByChannel,
-        usersById,
+        usersByIdWithCurrentUser,
         activeChannelId,
         otherTeamsHasUnread,
         activeTeamMentionCount,
@@ -770,6 +801,7 @@ export function WorkspaceProvider({
         refresh,
         markChannelViewed,
         setActiveChannelId,
+        ensureUsersLoaded,
     ]);
 
     return (
