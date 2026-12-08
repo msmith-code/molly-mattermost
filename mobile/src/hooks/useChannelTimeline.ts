@@ -59,7 +59,7 @@ function findBoundaryPostIds(postList: PostList): {oldestId: string; newestId: s
 
 export function useChannelTimeline(channelId: string): ChannelTimelineState {
     const {status, user, client, webSocket} = useAuth();
-    const {ensureUsersLoaded} = useWorkspace();
+    const {ensureUsersLoaded, subscribeThreadReplyCount} = useWorkspace();
 
     const [postsById, setPostsById] = useState<Record<string, Post>>({});
     const [pendingPostsById, setPendingPostsById] = useState<Record<string, TimelinePost>>({});
@@ -558,15 +558,18 @@ export function useChannelTimeline(channelId: string): ChannelTimelineState {
 
                 setPostsById((prev) => {
                     const existing = prev[postId];
-                    if (!existing) {
+                    const deletedRootId = existing?.root_id || post?.root_id || '';
+                    if (!existing && (!deletedRootId || !prev[deletedRootId])) {
                         return prev;
                     }
                     const next = {...prev};
-                    delete next[postId];
+                    if (existing) {
+                        delete next[postId];
+                    }
 
-                    if (existing.root_id && next[existing.root_id]) {
-                        const rootPost = next[existing.root_id];
-                        next[existing.root_id] = {
+                    if (deletedRootId && next[deletedRootId]) {
+                        const rootPost = next[deletedRootId];
+                        next[deletedRootId] = {
                             ...rootPost,
                             reply_count: Math.max(0, (rootPost.reply_count ?? 0) - 1),
                         };
@@ -618,12 +621,28 @@ export function useChannelTimeline(channelId: string): ChannelTimelineState {
         const unsubscribeMissed = webSocket.onMissedEvents(() => {
             void loadNewer();
         });
+        const unsubscribeThreadCount = subscribeThreadReplyCount((rootId, replyCount) => {
+            setPostsById((prev) => {
+                const target = prev[rootId];
+                if (!target || target.reply_count === replyCount) {
+                    return prev;
+                }
+                return {
+                    ...prev,
+                    [rootId]: {
+                        ...target,
+                        reply_count: replyCount,
+                    },
+                };
+            });
+        });
 
         return () => {
             unsubscribeEvent();
             unsubscribeMissed();
+            unsubscribeThreadCount();
         };
-    }, [channelId, loadNewer, status, upsertConfirmedPost, webSocket]);
+    }, [channelId, loadNewer, status, subscribeThreadReplyCount, upsertConfirmedPost, webSocket]);
 
     const timelineItems = useMemo(() => {
         const combinedPosts: TimelinePost[] = [

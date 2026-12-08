@@ -12,6 +12,7 @@ export type ReplyTarget = {
 
 export type MessageComposerProps = {
     channelName: string;
+    placeholder?: string;
     replyTarget?: ReplyTarget | null;
     onCancelReply?: () => void;
     onSend: (message: string, rootId?: string) => void;
@@ -20,6 +21,7 @@ export type MessageComposerProps = {
 
 export function MessageComposer({
     channelName,
+    placeholder: placeholderOverride,
     replyTarget,
     onCancelReply,
     onSend,
@@ -38,9 +40,10 @@ export function MessageComposer({
         onCancelReply?.();
     };
 
-    const placeholder = replyTarget
-        ? `Reply to ${replyTarget.authorName}...`
-        : `Write to ${channelName}...`;
+    const placeholder = placeholderOverride
+        ?? (replyTarget
+            ? `Reply to ${replyTarget.authorName}...`
+            : `Write to ${channelName}...`);
 
     return (
         <View

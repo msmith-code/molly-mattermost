@@ -285,6 +285,7 @@ describe('ChannelScreen', () => {
         };
 
         const setOptions = jest.fn();
+        const navigate = jest.fn();
 
         const renderScreen = () => render(
             <SafeAreaProvider initialMetrics={initialMetrics}>
@@ -292,7 +293,7 @@ describe('ChannelScreen', () => {
                     <WorkspaceProvider teamStorage={teamStorage}>
                         <ChannelScreen
                             route={{key: 'ChannelDetail-1', name: 'ChannelDetail', params: {channelId: 'ch-1'}}}
-                            navigation={{setOptions}}
+                            navigation={{navigate, setOptions}}
                         />
                     </WorkspaceProvider>
                 </AuthProvider>
@@ -307,6 +308,7 @@ describe('ChannelScreen', () => {
             addReactionSpy,
             removeReactionSpy,
             emit,
+            navigate,
             setOptions,
             renderScreen,
         };
@@ -440,6 +442,52 @@ describe('ChannelScreen', () => {
             message: 'Count me in!',
             root_id: 'post-1',
         }));
+    });
+
+    it('navigates to ThreadDetail when tapping a post or its reply count', async () => {
+        const {navigate, renderScreen} = setup({
+            order: ['post-reply', 'post-2', 'post-1'],
+            posts: {
+                'post-reply': {
+                    ...initialPost2,
+                    id: 'post-reply',
+                    create_at: now - 30_000,
+                    root_id: 'post-1',
+                    message: 'A thread reply in channel',
+                },
+                'post-2': initialPost2,
+                'post-1': initialPost1,
+            },
+            next_post_id: '',
+            prev_post_id: '',
+        });
+
+        const {getByTestId} = await renderScreen();
+
+        await waitFor(() => {
+            expect(getByTestId('thread-replies-button-post-1')).toBeTruthy();
+        });
+
+        // Tapping the reply count pill opens the root post's thread
+        await fireEvent.press(getByTestId('thread-replies-button-post-1'));
+        expect(navigate).toHaveBeenCalledWith('ThreadDetail', {
+            channelId: 'ch-1',
+            rootId: 'post-1',
+        });
+
+        // Tapping a post without replies opens a thread for that post
+        await fireEvent.press(getByTestId('open-thread-post-2'));
+        expect(navigate).toHaveBeenCalledWith('ThreadDetail', {
+            channelId: 'ch-1',
+            rootId: 'post-2',
+        });
+
+        // Tapping a reply post opens its root thread
+        await fireEvent.press(getByTestId('open-thread-post-reply'));
+        expect(navigate).toHaveBeenLastCalledWith('ThreadDetail', {
+            channelId: 'ch-1',
+            rootId: 'post-1',
+        });
     });
 
     it('toggles reactions via chip tap and reaction picker modal, and rolls back on failure', async () => {
