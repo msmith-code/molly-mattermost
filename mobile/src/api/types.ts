@@ -129,6 +129,7 @@ export type CreatePostRequest = {
     root_id?: string;
     file_ids?: string[];
     props?: Record<string, unknown>;
+    pending_post_id?: string;
 };
 
 export type UserThread = {
