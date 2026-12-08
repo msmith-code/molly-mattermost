@@ -20,7 +20,6 @@ describe('Channel Info RHS', () => {
     let testTeam: Team;
     let testChannel: Channel;
     let groupChannel: Channel;
-    let directChannel: Channel;
     let directUser: UserProfile;
     let admin: UserProfile;
     let user: UserProfile;
@@ -46,9 +45,7 @@ describe('Channel Info RHS', () => {
             cy.apiCreateUser().then(({user: newUser}) => {
                 otherUsers.push(newUser);
                 cy.apiPatchUser(newUser.id, {position: 'Upside down'} as UserProfile).then(({user: patchedUser}) => {
-                    cy.apiCreateDirectChannel([newAdmin.id, newUser.id]).then(({channel}) => {
-                        directChannel = channel;
-                    });
+                    cy.apiCreateDirectChannel([newAdmin.id, newUser.id]);
                     directUser = patchedUser;
                 });
 
