@@ -6,7 +6,9 @@ import React from 'react';
 import type {Channel} from '@mattermost/types/channels';
 
 import {favoriteChannel, unfavoriteChannel} from 'mattermost-redux/actions/channels';
+import {Preferences} from 'mattermost-redux/constants';
 import * as channelsSelectors from 'mattermost-redux/selectors/entities/channels';
+import {getPreferenceKey} from 'mattermost-redux/utils/preference_utils';
 
 import {act, fireEvent, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 import type {A11yFocusEventDetail} from 'utils/constants';
@@ -243,5 +245,31 @@ describe('ChannelHeaderTitleFavorite Component', () => {
 
         // Cleanup
         dispatchEventSpy.mockRestore();
+    });
+
+    it('should render CoquetteHeartIcon when Pink Coquette theme is active', () => {
+        isCurrentChannelFavoriteMock.mockReturnValue(true);
+        getCurrentChannelMock.mockReturnValue(activeChannel);
+
+        renderWithContext(<ChannelHeaderTitleFavorite/>, {
+            entities: {
+                preferences: {
+                    myPreferences: {
+                        [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: {
+                            category: Preferences.CATEGORY_THEME,
+                            name: '',
+                            value: JSON.stringify(Preferences.THEMES.pink_coquette),
+                        },
+                    },
+                },
+            },
+        });
+
+        const button = screen.getByRole('button', {name: REMOVE_FROM_FAVORITES_REGEX});
+        expect(button.querySelector('i')).toBeNull();
+
+        const heartIcon = screen.getByTestId('channel-header-coquette-heart-icon');
+        expect(heartIcon).toBeInTheDocument();
+        expect(heartIcon.querySelector('path')).toHaveAttribute('fill', 'currentColor');
     });
 });

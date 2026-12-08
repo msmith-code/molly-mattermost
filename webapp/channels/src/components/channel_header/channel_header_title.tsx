@@ -9,10 +9,13 @@ import type {UserProfile} from '@mattermost/types/users';
 
 import {Client4} from 'mattermost-redux/client';
 import {getCurrentChannel} from 'mattermost-redux/selectors/entities/channels';
+import {getTheme} from 'mattermost-redux/selectors/entities/preferences';
+import {isPinkCoquetteTheme} from 'mattermost-redux/utils/theme_utils';
 
 import {compassIconForName, useChannelIconOverrideName} from 'components/channel_type_icon';
 import ProfilePicture from 'components/profile_picture';
 import SharedChannelIndicator from 'components/shared_channel_indicator';
+import {CoquetteSparklesIcon} from 'components/widgets/icons/coquette_icons';
 import BotTag from 'components/widgets/tag/bot_tag';
 
 import {getArchiveIconComponent} from 'utils/channel_utils';
@@ -36,6 +39,8 @@ const ChannelHeaderTitle = ({
     remoteNames,
 }: Props) => {
     const channel = useSelector(getCurrentChannel);
+    const theme = useSelector(getTheme);
+    const showCoquetteAccent = isPinkCoquetteTheme(theme);
     const overrideName = useChannelIconOverrideName(channel ?? undefined);
 
     if (!channel) {
@@ -118,6 +123,12 @@ const ChannelHeaderTitle = ({
                 sharedIcon={sharedIcon}
                 archivedIcon={archivedIcon}
             />
+            {showCoquetteAccent && (
+                <CoquetteSparklesIcon
+                    size={15}
+                    data-testid='channel-header-coquette-sparkles-icon'
+                />
+            )}
         </div>
     );
 };

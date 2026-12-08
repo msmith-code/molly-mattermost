@@ -11,6 +11,10 @@ import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import {favoriteChannel, unfavoriteChannel} from 'mattermost-redux/actions/channels';
 import {isChannelInManagedCategory} from 'mattermost-redux/selectors/entities/channel_categories';
 import {getCurrentChannel, isCurrentChannelFavorite} from 'mattermost-redux/selectors/entities/channels';
+import {getTheme} from 'mattermost-redux/selectors/entities/preferences';
+import {isPinkCoquetteTheme} from 'mattermost-redux/utils/theme_utils';
+
+import {CoquetteHeartIcon} from 'components/widgets/icons/coquette_icons';
 
 import type {A11yFocusEventDetail} from 'utils/constants';
 import {A11yCustomEventTypes} from 'utils/constants';
@@ -22,6 +26,8 @@ const ChannelHeaderTitleFavorite = () => {
     const dispatch = useDispatch();
     const isFavorite = useSelector(isCurrentChannelFavorite);
     const channel = useSelector(getCurrentChannel);
+    const theme = useSelector(getTheme);
+    const showCoquetteHeart = isPinkCoquetteTheme(theme);
     const channelIsArchived = (channel?.delete_at ?? 0) > 0;
     const isInManagedCategory = useSelector((state: GlobalState) => (channel ? isChannelInManagedCategory(state, channel.id) : false));
     const favIconRef = useRef<HTMLButtonElement>(null);
@@ -97,7 +103,15 @@ const ChannelHeaderTitleFavorite = () => {
                 ref={favIconRef}
                 disabled={isInManagedCategory}
             >
-                <i className={classNames('icon', {'icon-star': isFavorite, 'icon-star-outline': !isFavorite})}/>
+                {showCoquetteHeart ? (
+                    <CoquetteHeartIcon
+                        size={16}
+                        filled={isFavorite}
+                        data-testid='channel-header-coquette-heart-icon'
+                    />
+                ) : (
+                    <i className={classNames('icon', {'icon-star': isFavorite, 'icon-star-outline': !isFavorite})}/>
+                )}
             </button>
         </WithTooltip>
     );

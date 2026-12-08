@@ -23,9 +23,11 @@ import type {Team} from '@mattermost/types/teams';
 import {Permissions} from 'mattermost-redux/constants';
 import {getCloudSubscription, getSubscriptionProduct} from 'mattermost-redux/selectors/entities/cloud';
 import {getConfig, getLicense} from 'mattermost-redux/selectors/entities/general';
+import {getTheme} from 'mattermost-redux/selectors/entities/preferences';
 import {haveICurrentTeamPermission} from 'mattermost-redux/selectors/entities/roles';
 import {haveISystemPermission} from 'mattermost-redux/selectors/entities/roles_helpers';
 import {getJoinableTeamIds} from 'mattermost-redux/selectors/entities/teams';
+import {isPinkCoquetteTheme} from 'mattermost-redux/utils/theme_utils';
 
 import {openModal} from 'actions/views/modals';
 import {getMainMenuPluginComponents} from 'selectors/plugins';
@@ -38,6 +40,7 @@ import * as Menu from 'components/menu';
 import TeamGroupsManageModal from 'components/team_groups_manage_modal';
 import TeamMembersModal from 'components/team_members_modal';
 import TeamSettingsModal from 'components/team_settings_modal';
+import {CoquetteBowIcon} from 'components/widgets/icons/coquette_icons';
 import RestrictedIndicator from 'components/widgets/menu/menu_items/restricted_indicator';
 
 import {FREEMIUM_TO_ENTERPRISE_TRIAL_LENGTH_DAYS} from 'utils/cloud_utils';
@@ -53,6 +56,8 @@ interface Props {
 export default function SidebarTeamMenu(props: Props) {
     const license = useSelector(getLicense);
     const config = useSelector(getConfig);
+    const theme = useSelector(getTheme);
+    const showCoquetteIcon = isPinkCoquetteTheme(theme);
 
     const havePermissionToCreateTeam = useSelector((state: GlobalState) => haveISystemPermission(state, {permission: Permissions.CREATE_TEAM}));
     const havePermissionToManageTeam = useSelector((state: GlobalState) => haveICurrentTeamPermission(state, Permissions.MANAGE_TEAM));
@@ -76,6 +81,12 @@ export default function SidebarTeamMenu(props: Props) {
                 class: buttonClassNames({emphasis: 'quaternary', size: 'sm'}, 'btn-inverted'),
                 children: (
                     <>
+                        {showCoquetteIcon && (
+                            <CoquetteBowIcon
+                                size={16}
+                                data-testid='sidebar-coquette-bow-icon'
+                            />
+                        )}
                         <span>{props.currentTeam.display_name}</span>
                         <i className='icon icon-chevron-down'/>
                     </>

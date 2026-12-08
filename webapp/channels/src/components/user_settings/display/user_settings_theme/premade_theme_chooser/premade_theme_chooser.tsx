@@ -5,7 +5,9 @@ import React from 'react';
 
 import {Preferences} from 'mattermost-redux/constants';
 import type {Theme, ThemeKey} from 'mattermost-redux/selectors/entities/preferences';
-import {changeOpacity} from 'mattermost-redux/utils/theme_utils';
+import {changeOpacity, isPinkCoquetteTheme} from 'mattermost-redux/utils/theme_utils';
+
+import {CoquetteBowIcon} from 'components/widgets/icons/coquette_icons';
 
 import {toTitleCase} from 'utils/utils';
 
@@ -59,7 +61,10 @@ const PremadeThemeChooser = ({theme, updateTheme, allowedThemes = []}: Props) =>
                                 newMessageSeparator={premadeTheme.newMessageSeparator}
                                 buttonBg={premadeTheme.buttonBg}
                             />
-                            <div className='theme-label'>{toTitleCase(premadeTheme.type || '')}</div>
+                            <div className='theme-label'>
+                                {isPinkCoquetteTheme(premadeTheme) && <CoquetteBowIcon size={14}/>}
+                                <span>{toTitleCase(premadeTheme.type || '')}</span>
+                            </div>
                         </label>
                     </button>
                 </div>,
