@@ -9,7 +9,6 @@ type ChannelInput = {
     displayName: string;
     type?: ChannelType;
     purpose?: string;
-    header?: string;
     unique?: boolean;
 };
 
@@ -24,7 +23,6 @@ export function createRandomChannel(channelInput: ChannelInput): Channel {
         display_name: channelInput.displayName,
         type: channelInput.type || 'O',
         purpose: channelInput.type || '',
-        header: channelInput.type || '',
     };
 
     if (channelInput.unique) {
