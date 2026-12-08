@@ -3,6 +3,7 @@ import React, {createContext, useCallback, useContext, useEffect, useMemo, useSt
 import {MattermostApiError, MattermostClient, normalizeServerUrl} from '../api/client';
 import type {UserProfile, WebSocketConnectionStatus} from '../api/types';
 import {MattermostWebSocketClient} from '../api/websocket';
+import {defaultActiveTeamStorage} from '../store/activeTeamStorage';
 import {defaultSessionStorage} from './sessionStorage';
 import type {SessionStorage} from './sessionStorage';
 
@@ -97,6 +98,7 @@ export function AuthProvider({
 
                 if (err instanceof MattermostApiError && err.isUnauthorized) {
                     await storage.clearSession();
+                    await defaultActiveTeamStorage.clearActiveTeamId();
                 }
 
                 client.clearSession();
@@ -141,6 +143,7 @@ export function AuthProvider({
         } finally {
             client.clearSession();
             await storage.clearSession();
+            await defaultActiveTeamStorage.clearActiveTeamId();
             setUser(null);
             setToken('');
             setStatus('unauthenticated');

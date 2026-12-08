@@ -112,11 +112,33 @@ export function ChannelsScreen({navigation}: ChannelsScreenProps): React.JSX.Ele
                     <Ionicons name="chevron-down" size={18} color={Colors.textOnDarkMuted} />
                 </Pressable>
 
-                <View
-                    style={styles.connectionIndicator}
-                    accessibilityLabel={`Realtime connection ${connectionStatus}`}
-                >
-                    <View style={[styles.statusDot, {backgroundColor: statusColor}]} />
+                <View style={styles.headerActions}>
+                    <Pressable
+                        testID="channels-refresh-button"
+                        accessibilityRole="button"
+                        accessibilityLabel="Refresh channels"
+                        disabled={isRefreshing}
+                        onPress={() => {
+                            void refresh();
+                        }}
+                        style={({pressed}) => [
+                            styles.refreshButton,
+                            pressed && !isRefreshing ? styles.teamButtonPressed : null,
+                        ]}
+                    >
+                        {isRefreshing ? (
+                            <ActivityIndicator size="small" color={Colors.textOnDark} />
+                        ) : (
+                            <Ionicons name="refresh" size={18} color={Colors.textOnDarkMuted} />
+                        )}
+                    </Pressable>
+
+                    <View
+                        style={styles.connectionIndicator}
+                        accessibilityLabel={`Realtime connection ${connectionStatus}`}
+                    >
+                        <View style={[styles.statusDot, {backgroundColor: statusColor}]} />
+                    </View>
                 </View>
             </View>
 
@@ -286,6 +308,18 @@ const styles = StyleSheet.create({
         fontSize: 18,
         fontWeight: '700',
         flexShrink: 1,
+    },
+    headerActions: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: Spacing.xs,
+    },
+    refreshButton: {
+        width: 32,
+        height: 32,
+        borderRadius: Radii.sm,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     connectionIndicator: {
         width: 28,

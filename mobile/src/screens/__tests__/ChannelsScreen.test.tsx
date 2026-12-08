@@ -330,4 +330,30 @@ describe('ChannelsScreen', () => {
             expect(queryByTestId('channel-mention-badge-ch-dm')).toBeNull();
         });
     });
+
+    it('refetches teams and channels when the header refresh button is pressed', async () => {
+        const {client, webSocket, sessionStorage, teamStorage, navigate} = setup();
+        const getMyChannelsSpy = jest.spyOn(client, 'getMyChannels');
+
+        const {getByTestId, getByText} = await render(
+            <SafeAreaProvider initialMetrics={initialMetrics}>
+                <AuthProvider storage={sessionStorage} client={client} webSocket={webSocket}>
+                    <WorkspaceProvider teamStorage={teamStorage}>
+                        <ChannelsScreen navigation={{navigate}} />
+                    </WorkspaceProvider>
+                </AuthProvider>
+            </SafeAreaProvider>,
+        );
+
+        await waitFor(() => {
+            expect(getByText('Town Square')).toBeTruthy();
+            expect(getMyChannelsSpy).toHaveBeenCalledTimes(1);
+        });
+
+        await fireEvent.press(getByTestId('channels-refresh-button'));
+
+        await waitFor(() => {
+            expect(getMyChannelsSpy).toHaveBeenCalledTimes(2);
+        });
+    });
 });
