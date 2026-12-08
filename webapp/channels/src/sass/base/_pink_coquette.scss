@@ -9,10 +9,13 @@
         display: flex;
         align-items: center;
         gap: 4px;
-    }
 
-    .coquette-icon--bow {
-        color: #c93674;
+        .coquette-icon--bow {
+            width: 14px;
+            height: 14px;
+            border: none;
+            color: #c93674;
+        }
     }
 }
 
