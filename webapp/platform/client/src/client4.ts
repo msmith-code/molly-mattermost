@@ -109,7 +109,7 @@ import type {
     PluginsResponse,
     PluginStatus,
 } from '@mattermost/types/plugins';
-import type {Post, PostList, PostSearchResults, PostsUsageResponse, TeamsUsageResponse, PaginatedPostList, FilesUsageResponse, PostAcknowledgement, PostAnalytics, PostInfo} from '@mattermost/types/posts';
+import type {Post, PostList, PostSearchResults, PostsUsageResponse, TeamsUsageResponse, PaginatedPostList, FilesUsageResponse, PostAcknowledgement, PostInfo} from '@mattermost/types/posts';
 import type {PreferenceType} from '@mattermost/types/preferences';
 import type {ProductNotices} from '@mattermost/types/product_notices';
 import type {
@@ -963,11 +963,9 @@ export default class Client4 {
     getProfilesNotInChannel = (teamId: string, channelId: string, groupConstrained: boolean, page = 0, perPage = PER_PAGE_DEFAULT, cursorId = '') => {
         const queryStringObj: any = {in_team: teamId, not_in_channel: channelId, per_page: perPage};
 
-        // If cursorId is provided, use cursor-based pagination
         if (cursorId) {
             queryStringObj.cursor_id = cursorId;
         } else {
-            // Otherwise use traditional page-based pagination
             queryStringObj.page = page;
         }
         if (groupConstrained) {
@@ -1275,12 +1273,10 @@ export default class Client4 {
     ) => {
         const body: any = {client_id: clientId, response_type: responseType, redirect_uri: redirectUri, state, scope};
 
-        // Include resource parameter if provided
         if (resource) {
             body.resource = resource;
         }
 
-        // Include PKCE parameters if provided
         if (codeChallenge) {
             body.code_challenge = codeChallenge;
         }
@@ -2380,7 +2376,6 @@ export default class Client4 {
         );
     };
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     deleteCustomProfileAttributeField = async (fieldId: string) => {
         return this.doFetch<StatusOK>(
             `${this.getCustomProfileAttributeFieldRoute(fieldId)}`,
@@ -2455,18 +2450,11 @@ export default class Client4 {
 
     // Post Routes
 
-    createPost = async (post: PartialExcept<Post, 'channel_id' | 'message'>) => {
-        const result = await this.doFetch<Post>(
+    createPost = (post: PartialExcept<Post, 'channel_id' | 'message'>) => {
+        return this.doFetch<Post>(
             `${this.getPostsRoute()}`,
             {method: 'post', body: JSON.stringify(post)},
         );
-        const analyticsData = {channel_id: result.channel_id, post_id: result.id, user_actual_id: result.user_id, root_id: result.root_id} as PostAnalytics;
-        if (post.metadata?.priority) {
-            analyticsData.priority = post.metadata.priority.priority;
-            analyticsData.requested_ack = post.metadata.priority.requested_ack;
-            analyticsData.persistent_notifications = post.metadata.priority.persistent_notifications;
-        }
-        return result;
     };
 
     createPostEphemeral = async (userID: string, post: PartialExcept<Post, 'channel_id' | 'message'>) => {
@@ -2520,12 +2508,10 @@ export default class Client4 {
     };
 
     getPostThread = (postId: string, fetchThreads = true, collapsedThreads = false, collapsedThreadsExtended = false) => {
-        // this is to ensure we have backwards compatibility for `getPostThread`
         return this.getPaginatedPostThread(postId, {fetchThreads, collapsedThreads, collapsedThreadsExtended});
     };
 
     getPaginatedPostThread = async (postId: string, options: FetchPaginatedThreadOptions): Promise<PaginatedPostList> => {
-        // getting all option parameters with defaults from the options object and spread the rest
         const {
             fetchThreads = true,
             collapsedThreads = false,
@@ -4625,7 +4611,6 @@ export default class Client4 {
     };
 
     updateNoticesAsViewed = (noticeIds: string[]) => {
-        // Only one notice is marked as viewed at a time so using 0 index
         return this.doFetch<StatusOK>(
             `${this.getNoticesRoute()}/view`,
             {method: 'put', body: JSON.stringify(noticeIds)},

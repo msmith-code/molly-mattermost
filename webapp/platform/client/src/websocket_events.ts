@@ -86,7 +86,7 @@ export const enum WebSocketEvents {
     ChannelAccessControlUpdated = 'channel_access_control_updated',
     TeamAccessControlUpdated = 'team_access_control_updated',
     PresenceIndicator = 'presence',
-    PostedNotifyAck = 'posted_notify_ack', // This isn't currently used by the web app
+    PostedNotifyAck = 'posted_notify_ack',
     ScheduledPostCreated = 'scheduled_post_created',
     ScheduledPostUpdated = 'scheduled_post_updated',
     ScheduledPostDeleted = 'scheduled_post_deleted',

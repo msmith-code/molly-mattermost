@@ -6,10 +6,8 @@
 export function cleanUrlForLogging(baseUrl: string, apiUrl: string): string {
     let url = apiUrl;
 
-    // Trim the host name
     url = url.substring(baseUrl.length);
 
-    // Filter the query string
     const index = url.indexOf('?');
     if (index !== -1) {
         url = url.substring(0, index);
@@ -44,7 +42,6 @@ export function cleanUrlForLogging(baseUrl: string, apiUrl: string): string {
     }).join('/');
 
     if (index !== -1) {
-        // Add this on afterwards since it wouldn't pass the whitelist
         url += '?<filtered>';
     }
 
