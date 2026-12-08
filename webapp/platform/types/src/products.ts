@@ -17,5 +17,5 @@ export function isProductScope(v: unknown): v is ProductScope {
         return true;
     }
 
-    return isArrayOf(v, (e) => e === null || typeof v === 'string');
+    return isArrayOf(v, (e) => e === null || typeof e === 'string');
 }
