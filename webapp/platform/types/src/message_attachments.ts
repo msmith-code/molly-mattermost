@@ -35,7 +35,6 @@ function isMessageAttachment(v: unknown): v is MessageAttachment {
         return false;
     }
 
-    // We may consider adding more validation to what color may be
     if ('color' in v && typeof v.color !== 'string') {
         return false;
     }
@@ -48,12 +47,10 @@ function isMessageAttachment(v: unknown): v is MessageAttachment {
         return false;
     }
 
-    // Where it is used, we are calling isUrlSafe. We could consider calling it here
     if ('author_link' in v && typeof v.author_link !== 'string') {
         return false;
     }
 
-    // We may need more validation since this is going to be passed to an img src prop
     if ('author_icon' in v && typeof v.author_icon !== 'string') {
         return false;
     }
@@ -62,7 +59,6 @@ function isMessageAttachment(v: unknown): v is MessageAttachment {
         return false;
     }
 
-    // Where it is used, we are calling isUrlSafe. We could consider calling it here
     if ('title_link' in v && typeof v.title_link !== 'string') {
         return false;
     }
@@ -71,22 +67,18 @@ function isMessageAttachment(v: unknown): v is MessageAttachment {
         return false;
     }
 
-    // We may need more validation since this is going to be passed to an img src prop
     if ('image_url' in v && typeof v.image_url !== 'string') {
         return false;
     }
 
-    // We may need more validation since this is going to be passed to an img src prop
     if ('thumb_url' in v && typeof v.thumb_url !== 'string') {
         return false;
     }
 
-    // We are truncating if the size is more than some constant. We could check this here
     if ('footer' in v && typeof v.footer !== 'string') {
         return false;
     }
 
-    // We may need more validation since this is going to be passed to an img src prop
     if ('footer_icon' in v && typeof v.footer_icon !== 'string') {
         return false;
     }

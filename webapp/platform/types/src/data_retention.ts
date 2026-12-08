@@ -21,14 +21,6 @@ export type PatchDataRetentionCustomPolicy = {
     post_duration: number;
 };
 
-export type PatchDataRetentionCustomPolicyTeams = {
-    team_ids: string[];
-};
-
-export type PatchDataRetentionCustomPolicyChannels = {
-    channel_ids: string[];
-};
-
 export type DataRetentionCustomPolicies = {
     [x: string]: DataRetentionCustomPolicy;
 };

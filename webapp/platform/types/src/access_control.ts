@@ -58,7 +58,6 @@ export type AccessControlPolicyRule = {
     role?: string;
 };
 
-export const ACCESS_CONTROL_POLICY_VERSION_V0_3 = 'v0.3';
 export const ACCESS_CONTROL_POLICY_VERSION_V0_4 = 'v0.4';
 
 export const ACCESS_CONTROL_ACTION_MEMBERSHIP = 'membership';
@@ -73,12 +72,6 @@ export const ACCESS_CONTROL_PERMISSION_ACTIONS: string[] = [
 export const ACCESS_CONTROL_CHANNEL_ROLE_GUEST = 'channel_guest';
 export const ACCESS_CONTROL_CHANNEL_ROLE_USER = 'channel_user';
 export const ACCESS_CONTROL_CHANNEL_ROLE_ADMIN = 'channel_admin';
-
-export const ACCESS_CONTROL_CHANNEL_ROLES: string[] = [
-    ACCESS_CONTROL_CHANNEL_ROLE_GUEST,
-    ACCESS_CONTROL_CHANNEL_ROLE_USER,
-    ACCESS_CONTROL_CHANNEL_ROLE_ADMIN,
-];
 
 /**
  * Returns the first rule with a "membership" action, falling back to rules[0]
@@ -190,21 +183,7 @@ export type AccessControlVisualASTNode = {
     has_masked_values?: boolean;
 };
 
-/**
- * Type definition for access control attributes
- */
 export type AccessControlAttributes = Record<string, string[]>;
-
-/**
- * Interface for entities that can have access control
- */
-export interface AccessControlled {
-
-    /**
-     * Whether access control is enforced for this entity
-     */
-    access_control_enforced?: boolean;
-}
 
 export type AccessControlPolicyActiveUpdate = {
     id: string;

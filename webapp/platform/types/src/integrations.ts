@@ -1,6 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import type {AutocompleteSuggestion as AutocompleteSuggestionBase} from './autocomplete';
 import type {MessageAttachment} from './message_attachments';
 import type {IDMappedObjects} from './utilities';
 
@@ -78,7 +79,7 @@ export type CommandResponse = {
     response_type: string;
     text: string;
     username: string;
-    channel_id: SVGAnimatedString;
+    channel_id: string;
     icon_url: string;
     type: string;
     props: Record<string, any>;
@@ -89,16 +90,9 @@ export type CommandResponse = {
     extra_responses: CommandResponse[];
 };
 
-export type AutocompleteSuggestion = {
-    Complete: string;
-    Suggestion: string;
-    Hint: string;
-    Description: string;
-    IconData: string;
+export type AutocompleteSuggestion = AutocompleteSuggestionBase & {
     type?: string;
 };
-
-export type CommandAutocompleteSuggestion = AutocompleteSuggestion; // TODO remove this alias after the mattermost-redux migration
 
 export type OAuthApp = {
     id: string;
