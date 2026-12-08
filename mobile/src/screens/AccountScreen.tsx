@@ -66,7 +66,7 @@ export function AccountScreen(): React.JSX.Element {
                     <Text style={styles.rowLabel}>WebSocket</Text>
                     <View style={styles.statusPill}>
                         <View style={[styles.statusDot, {backgroundColor: statusColor}]} />
-                        <Text style={styles.rowValue}>{connectionStatus}</Text>
+                        <Text style={styles.rowValue} numberOfLines={1}>{connectionStatus}</Text>
                     </View>
                 </View>
             </View>
@@ -170,6 +170,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: Spacing.xs + 2,
+        flexShrink: 0,
     },
     statusDot: {
         width: 8,
