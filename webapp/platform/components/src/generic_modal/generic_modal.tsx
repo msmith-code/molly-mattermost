@@ -43,7 +43,6 @@ export type Props = {
     compassDesign?: boolean;
     backdrop?: boolean | 'static';
     backdropClassName?: string;
-    tabIndex?: number;
     children: React.ReactNode;
     autoFocusConfirmButton?: boolean;
     keyboardEscape?: boolean;
@@ -345,7 +344,7 @@ export const GenericModal: React.FC<Props> = ({
                         )}
                     </Modal.Header>
                 )}
-                <Modal.Body className={classNames({divider: bodyDivider, 'overflow-visible': bodyOverflowVisible})}>
+                <Modal.Body className={classNames({divider: bodyDivider})}>
                     {compassDesign ? (
                         errorText && (
                             <div className='genericModalError'>
@@ -377,5 +376,3 @@ export const GenericModal: React.FC<Props> = ({
         </Modal>
     );
 };
-
-export default GenericModal;

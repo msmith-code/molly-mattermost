@@ -13,8 +13,6 @@ const externals = [
     ...Object.keys(packagejson.peerDependencies || {}),
     'lodash/throttle',
     'react',
-    'mattermost-redux',
-    'reselect',
 ];
 
 export default [
@@ -25,7 +23,6 @@ export default [
                 sourcemap: true,
                 file: packagejson.module,
                 format: 'es',
-                globals: {'styled-components': 'styled'},
             },
         ],
         plugins: [

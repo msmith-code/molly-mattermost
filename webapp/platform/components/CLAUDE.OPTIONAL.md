@@ -17,7 +17,7 @@
 ## Key Modules
 - `generic_modal/` – baseline modal with focus trapping and keyboard handling.
 - `tour_tip/` – coach marks with backdrop management.
-- `skeleton_loader/`, `pulsating_dot/` – loading indicators.
+- `pulsating_dot/` – loading indicators.
 - `hooks/` – shared hooks like `useFocusTrap`.
 
 ## Release Notes

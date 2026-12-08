@@ -30,13 +30,6 @@ const config = {
     plugins: [
         '@babel/plugin-transform-runtime',
         [
-            'babel-plugin-styled-components',
-            {
-                ssr: false,
-                fileName: false,
-            },
-        ],
-        [
             'formatjs',
             {
                 idInterpolationPattern: '[sha512:contenthash:base64:6]',

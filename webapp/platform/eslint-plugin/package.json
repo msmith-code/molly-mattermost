@@ -30,14 +30,6 @@
   "peerDependencies": {
     "eslint": "^9.0.0"
   },
-  "peerDependenciesMeta": {
-    "eslint-plugin-react": {
-      "optional": true
-    },
-    "eslint-plugin-react-hooks": {
-      "optional": true
-    }
-  },
   "scripts": {
     "check": "eslint . --quiet",
     "fix": "eslint . --quiet --fix",

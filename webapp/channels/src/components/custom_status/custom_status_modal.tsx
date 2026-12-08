@@ -369,7 +369,6 @@ const CustomStatusModal: React.FC<Props> = (props: Props) => {
             handleCancel={handleClearStatus}
             ariaLabel={formatMessage({id: 'custom_status.set_status', defaultMessage: 'Set a status'})}
             keyboardEscape={false}
-            tabIndex={-1}
             autoCloseOnConfirmButton={false}
         >
             <div className='StatusModal__body'>
