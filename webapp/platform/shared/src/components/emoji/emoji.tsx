@@ -7,8 +7,6 @@ import React from 'react';
 import {useEmojiByName} from '../../context/useEmojiByName';
 import {useEmojiUrl} from '../../context/useEmojiUrl';
 
-import './emoji.css';
-
 const emptyEmojiStyle = {};
 
 export interface EmojiProps {

@@ -21,8 +21,6 @@ import 'tippy.js/animations/perspective-subtle.css';
 
 import './tour_tip.scss';
 
-export type TourTipEventSource = 'next' | 'prev' | 'dismiss' | 'jump' | 'skipped' | 'open' | 'punchOut';
-
 // If this needs to alter, change in _variables $z-index-tour-tips-popover as well
 const DEFAULT_Z_INDEX_TOUR_TIPS_POPOVER = 1300;
 

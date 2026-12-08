@@ -4,10 +4,7 @@
 import {useLayoutEffect, useMemo, useRef, useState} from 'react';
 
 const BASE_MODAL_Z_INDEX = 1050; // Bootstrap default modal z-index
-const BASE_BACKDROP_Z_INDEX = 1040; // Bootstrap default backdrop z-index
 const Z_INDEX_INCREMENT = 10; // Increment for each stacked modal level
-
-// No options needed since delayMs is not used by any consumers
 
 type StackedModalResult = {
 
@@ -20,11 +17,6 @@ type StackedModalResult = {
      * Style object for the modal element
      */
     modalStyle: React.CSSProperties;
-
-    /**
-     * Reference to the parent modal element (if this is a stacked modal)
-     */
-    parentModalRef: React.RefObject<HTMLElement | null>;
 };
 
 /**
@@ -44,14 +36,7 @@ export function useStackedModal(
     // State to track z-index values
     const [zIndexes, setZIndexes] = useState({
         modal: BASE_MODAL_Z_INDEX,
-        backdrop: BASE_BACKDROP_Z_INDEX,
     });
-
-    // Ref to store the parent modal element
-    const parentModalRef = useRef<HTMLElement | null>(null);
-
-    // Ref to store the original z-index of the parent modal's backdrop
-    const originalBackdropZIndexRef = useRef<string | null>(null);
 
     // Ref to store the parent modal's backdrop element
     const backdropRef = useRef<HTMLElement | null>(null);
@@ -70,12 +55,9 @@ export function useStackedModal(
             setShouldRenderBackdrop(false);
             setZIndexes({
                 modal: BASE_MODAL_Z_INDEX,
-                backdrop: BASE_BACKDROP_Z_INDEX,
             });
             return;
         }
-
-        // No timeout needed since we're not using delay
 
         // Function to adjust the backdrop for stacked modals
         const adjustBackdrop = () => {
@@ -85,14 +67,11 @@ export function useStackedModal(
             // Calculate the z-index for the stacked modal
             const stackedModalZIndex = BASE_MODAL_Z_INDEX + Z_INDEX_INCREMENT;
 
-            // Update the z-index for this modal and its backdrop
-            // The backdrop should be above the parent modal (1050) but below the stacked modal
             setZIndexes({
                 modal: stackedModalZIndex,
-                backdrop: stackedModalZIndex - 1, // This is 1050 + 10 - 1 = 1059
             });
 
-            // Adjust the parent backdrop's opacity and z-index
+            // Adjust the parent backdrop's opacity
             if (typeof document !== 'undefined') {
                 // Find all existing backdrops in the DOM
                 const backdrops = document.querySelectorAll('.modal-backdrop');
@@ -101,7 +80,6 @@ export function useStackedModal(
                     // This should be the backdrop of the parent modal
                     const parentBackdrop = backdrops[backdrops.length - 1] as HTMLElement;
                     backdropRef.current = parentBackdrop;
-                    originalBackdropZIndexRef.current = parentBackdrop.style.zIndex || String(BASE_BACKDROP_Z_INDEX);
                     originalBackdropOpacityRef.current = parentBackdrop.style.opacity || '0.5'; // Default Bootstrap backdrop opacity
 
                     // Add a transition for smooth opacity change
@@ -111,7 +89,6 @@ export function useStackedModal(
             }
         };
 
-        // Adjust the backdrop immediately (no delay option)
         adjustBackdrop();
 
         // Cleanup function
@@ -119,11 +96,6 @@ export function useStackedModal(
         return () => {
             // Restore original backdrop properties
             if (backdropRef.current) {
-                if (originalBackdropZIndexRef.current) {
-                    // Restore original z-index if it was stored
-                    backdropRef.current.style.zIndex = originalBackdropZIndexRef.current;
-                }
-
                 if (originalBackdropOpacityRef.current) {
                     // Restore original opacity if it was stored
                     // Keep the transition for a smooth fade-in
@@ -133,7 +105,6 @@ export function useStackedModal(
 
                 // Clear refs
                 backdropRef.current = null;
-                originalBackdropZIndexRef.current = null;
                 originalBackdropOpacityRef.current = null;
             }
         };
@@ -148,8 +119,5 @@ export function useStackedModal(
     return {
         shouldRenderBackdrop,
         modalStyle,
-        parentModalRef,
     };
 }
-
-export default useStackedModal;

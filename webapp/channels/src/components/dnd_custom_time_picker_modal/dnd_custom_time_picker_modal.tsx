@@ -129,7 +129,6 @@ export default injectIntl(class DndCustomTimePicker extends React.PureComponent<
                 handleEnterKeyPress={this.handleConfirm}
                 id='dndCustomTimePickerModal'
                 className={'DndModal modal-overflow'}
-                tabIndex={-1}
                 keyboardEscape={true}
                 enforceFocus={false}
             >

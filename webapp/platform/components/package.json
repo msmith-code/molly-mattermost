@@ -28,10 +28,6 @@
     "@types/react": "18.2.64",
     "@types/react-bootstrap": "^0.32.35",
     "@types/react-dom": "18.2.25",
-    "@types/scheduler": "0.16.8",
-    "@types/shallow-equals": "^1.0.0",
-    "@types/styled-components": "^5.1.19",
-    "babel-plugin-styled-components": "2.1.4",
     "react": "18.2.0",
     "react-dom": "18.2.0",
     "rollup": "^2.75.7",
@@ -46,12 +42,10 @@
     "classnames": "^2.3.1",
     "lodash": "^4.17.21",
     "react-intl": "*",
-    "shallow-equals": "^1.0.0",
     "tippy.js": "^6.3.7"
   },
   "dependencies": {
     "@tippyjs/react": "4.2.6",
-    "react-bootstrap": "github:mattermost/react-bootstrap#05559f4c61c5a314783c390d2d82906ee8c7e558",
-    "styled-components": "5.3.7"
+    "react-bootstrap": "github:mattermost/react-bootstrap#05559f4c61c5a314783c390d2d82906ee8c7e558"
   }
 }
