@@ -6786,6 +6786,10 @@ const AdminDefinition: AdminDefinitionType = {
                                     value: 'onyx',
                                     display_name: defineMessage({id: 'admin.experimental.defaultTheme.options.onyx', defaultMessage: 'Onyx'}),
                                 },
+                                {
+                                    value: 'pink_coquette',
+                                    display_name: defineMessage({id: 'admin.experimental.defaultTheme.options.pink_coquette', defaultMessage: 'Pink Coquette'}),
+                                },
                             ],
                             isHidden: it.any(
                                 it.not(it.licensed),

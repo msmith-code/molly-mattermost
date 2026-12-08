@@ -1,0 +1,50 @@
+.coquette-icon {
+    display: inline-block;
+    flex-shrink: 0;
+    vertical-align: middle;
+}
+
+.premade-themes {
+    .theme-label {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .coquette-icon--bow {
+        color: #c93674;
+    }
+}
+
+body[data-theme='pink-coquette'] {
+    .coquette-icon--bow,
+    .coquette-icon--sparkles,
+    .coquette-icon--ribbon {
+        color: var(--sidebar-text-active-border);
+    }
+
+    .sidebarHeaderContainer {
+        .coquette-icon--bow {
+            margin-right: 4px;
+            color: var(--sidebar-text-active-border);
+        }
+    }
+
+    .channel-header {
+        .channel-header__favorites {
+            .coquette-icon--heart {
+                display: block;
+            }
+
+            &.active .coquette-icon--heart {
+                color: var(--button-bg);
+            }
+        }
+
+        .coquette-icon--sparkles {
+            margin-left: 2px;
+            color: var(--sidebar-text-active-border);
+            opacity: 0.85;
+        }
+    }
+}

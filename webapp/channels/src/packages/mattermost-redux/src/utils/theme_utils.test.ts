@@ -91,6 +91,25 @@ describe('ThemeUtils', () => {
             const input = {type: 'sometype' as any};
             expect(ThemeUtils.setThemeDefaults(input).type).toEqual('sometype');
         });
+
+        it('resolves Pink Coquette system theme', () => {
+            const input = {type: 'Pink Coquette' as const};
+            expect(ThemeUtils.setThemeDefaults(input)).toEqual(Preferences.THEMES.pink_coquette);
+        });
+    });
+
+    describe('isPinkCoquetteTheme', () => {
+        it('returns true for Pink Coquette theme', () => {
+            expect(ThemeUtils.isPinkCoquetteTheme(Preferences.THEMES.pink_coquette)).toBe(true);
+            expect(ThemeUtils.isPinkCoquetteTheme({type: 'Pink Coquette'})).toBe(true);
+        });
+
+        it('returns false for other themes and undefined', () => {
+            expect(ThemeUtils.isPinkCoquetteTheme(Preferences.THEMES.denim)).toBe(false);
+            expect(ThemeUtils.isPinkCoquetteTheme(Preferences.THEMES.quartz)).toBe(false);
+            expect(ThemeUtils.isPinkCoquetteTheme({type: 'custom'})).toBe(false);
+            expect(ThemeUtils.isPinkCoquetteTheme(undefined)).toBe(false);
+        });
     });
 });
 
@@ -169,5 +188,9 @@ describe('getContrastingSimpleColor', () => {
 
         // Mattermost quartz white
         expect(getContrastingSimpleColor('#f4f4f6')).toBe('#000000');
+
+        // Pink Coquette blush sidebar and rose button
+        expect(getContrastingSimpleColor(Preferences.THEMES.pink_coquette.sidebarBg)).toBe('#000000');
+        expect(getContrastingSimpleColor(Preferences.THEMES.pink_coquette.buttonBg)).toBe('#FFFFFF');
     });
 });

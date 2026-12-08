@@ -3,7 +3,8 @@
 
 import React from 'react';
 
-import {Permissions} from 'mattermost-redux/constants';
+import {Permissions, Preferences} from 'mattermost-redux/constants';
+import {getPreferenceKey} from 'mattermost-redux/utils/preference_utils';
 
 import {renderWithContext, screen} from 'tests/react_testing_utils';
 import {CloudProducts} from 'utils/constants';
@@ -152,5 +153,40 @@ describe('SidebarHeader', () => {
 
         expect(screen.queryByRole('button', {name: team.display_name})).toBeNull();
         expect(screen.queryByRole('button', {name: /Add Channel Dropdown/i})).toBeNull();
+    });
+
+    test('should render coquette bow icon only when Pink Coquette theme is active', () => {
+        renderWithContext(<SidebarHeader {...defaultProps}/>, {
+            ...initialState,
+            entities: {
+                ...initialState.entities,
+                teams: {
+                    ...initialState.entities.teams,
+                    currentTeamId: team.id,
+                },
+            },
+        });
+        expect(screen.queryByTestId('sidebar-coquette-bow-icon')).toBeNull();
+
+        renderWithContext(<SidebarHeader {...defaultProps}/>, {
+            ...initialState,
+            entities: {
+                ...initialState.entities,
+                teams: {
+                    ...initialState.entities.teams,
+                    currentTeamId: team.id,
+                },
+                preferences: {
+                    myPreferences: {
+                        [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: {
+                            category: Preferences.CATEGORY_THEME,
+                            name: '',
+                            value: JSON.stringify(Preferences.THEMES.pink_coquette),
+                        },
+                    },
+                },
+            },
+        });
+        expect(screen.getByTestId('sidebar-coquette-bow-icon')).toBeInTheDocument();
     });
 });

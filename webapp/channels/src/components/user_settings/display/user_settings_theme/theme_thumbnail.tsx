@@ -81,6 +81,29 @@ function ThemeThumbnail({
                     <rect x='11' y='23' width='28' height='4' rx='2'/>
                 </g>
             </g>
+            {themeKey === 'pink_coquette' && (
+                <g data-testid='coquette-thumbnail-accents'>
+                    <path
+                        d='M41.2 6.8C39.8 5.2 37.8 4.8 37.2 5.7C36.6 6.6 37.6 8.3 39.2 8.7C40.1 8.9 40.9 8.4 41.3 7.8'
+                        fill='#d94b86'
+                        fillOpacity='0.45'
+                        stroke='#c93674'
+                        strokeWidth='0.9'
+                        strokeLinecap='round'
+                    />
+                    <path
+                        d='M43.8 6.8C45.2 5.2 47.2 4.8 47.8 5.7C48.4 6.6 47.4 8.3 45.8 8.7C44.9 8.9 44.1 8.4 43.7 7.8'
+                        fill='#d94b86'
+                        fillOpacity='0.45'
+                        stroke='#c93674'
+                        strokeWidth='0.9'
+                        strokeLinecap='round'
+                    />
+                    <circle cx='42.5' cy='7.4' r='1.3' fill='#c93674'/>
+                    <path d='M100 66.2L100.8 68.4L103 69.2L100.8 70L100 72.2L99.2 70L97 69.2L99.2 68.4L100 66.2Z' fill='#d94b86'/>
+                    <path d='M62.5 68.8C62.5 68.8 60 67.2 59.7 65.5C59.5 64.4 60.3 63.7 61.2 63.7C61.8 63.7 62.3 64 62.5 64.5C62.7 64 63.2 63.7 63.8 63.7C64.7 63.7 65.5 64.4 65.3 65.5C65 67.2 62.5 68.8 62.5 68.8Z' fill='#d94b86'/>
+                </g>
+            )}
         </svg>
     );
 }

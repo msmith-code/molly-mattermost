@@ -7,6 +7,7 @@ import type {ComponentProps} from 'react';
 import {Preferences} from 'mattermost-redux/constants';
 
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {applyTheme} from 'utils/utils';
 
 import UserSettingsTheme from './user_settings_theme';
 
@@ -111,5 +112,29 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         await waitFor(() => {
             expect(props.actions.deleteTeamSpecificThemes).toHaveBeenCalled();
         });
+    });
+
+    it('should display Pink Coquette premade theme with coquette thumbnail accents and switch cleanly', async () => {
+        const props = {
+            ...requiredProps,
+            selected: true,
+        };
+
+        renderWithContext(
+            <UserSettingsTheme {...props}/>,
+        );
+
+        const pinkCoquetteButton = document.getElementById('premadeThemePinkCoquette');
+        expect(pinkCoquetteButton).toBeInTheDocument();
+        expect(screen.getByTestId('coquette-thumbnail-accents')).toBeInTheDocument();
+
+        await userEvent.click(pinkCoquetteButton!);
+        expect(applyTheme).toHaveBeenCalledWith(Preferences.THEMES.pink_coquette);
+
+        const denimButton = document.getElementById('premadeThemeDenim');
+        expect(denimButton).toBeInTheDocument();
+
+        await userEvent.click(denimButton!);
+        expect(applyTheme).toHaveBeenCalledWith(Preferences.THEMES.denim);
     });
 });

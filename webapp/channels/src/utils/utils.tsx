@@ -358,6 +358,10 @@ export function toRgbValues(hexStr: string): string {
 export function applyTheme(theme: Theme) {
     DesktopApp.updateTheme({...theme, isUsingSystemTheme: false});
 
+    if (typeof document !== 'undefined' && document.body) {
+        document.body.dataset.theme = theme.type ? theme.type.toLowerCase().replace(/\s+/g, '-') : 'custom';
+    }
+
     if (theme.centerChannelColor) {
         changeCss('.app__body .markdown__table tbody tr:nth-child(2n)', 'background:' + changeOpacity(theme.centerChannelColor, 0.07));
         changeCss('.app__body .channel-header__info .header-dropdown__icon', 'color:' + changeOpacity(theme.centerChannelColor, 0.75));

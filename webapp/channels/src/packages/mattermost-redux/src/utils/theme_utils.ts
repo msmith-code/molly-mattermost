@@ -130,7 +130,12 @@ const themeTypeMap: ThemeTypeMap = {
     Quartz: 'quartz',
     Indigo: 'indigo',
     Onyx: 'onyx',
+    'Pink Coquette': 'pink_coquette',
 };
+
+export function isPinkCoquetteTheme(theme?: Partial<Theme>): boolean {
+    return theme?.type === Preferences.THEMES.pink_coquette.type;
+}
 
 // setThemeDefaults will set defaults on the theme for any unset properties.
 export function setThemeDefaults(theme: Partial<Theme>): Theme {
