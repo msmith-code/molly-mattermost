@@ -21,9 +21,11 @@ export type MessageItemProps = {
     reactions: Reaction[];
     onToggleReaction: (postId: string, emojiName: string) => void;
     onOpenReactionPicker: (postId: string) => void;
-    onReplyPress: (post: TimelinePost) => void;
+    onReplyPress?: (post: TimelinePost) => void;
+    onOpenThread?: (post: TimelinePost) => void;
     onRetryPendingPost: (pendingPostId: string) => void;
     onDismissPendingPost: (pendingPostId: string) => void;
+    hideReplyContext?: boolean;
 };
 
 export function MessageItem({
@@ -34,8 +36,10 @@ export function MessageItem({
     onToggleReaction,
     onOpenReactionPicker,
     onReplyPress,
+    onOpenThread,
     onRetryPendingPost,
     onDismissPendingPost,
+    hideReplyContext = false,
 }: MessageItemProps): React.JSX.Element {
     const isPending = Boolean(post.pendingStatus);
     const isSending = post.pendingStatus === 'sending';
@@ -77,19 +81,45 @@ export function MessageItem({
                     ) : null}
                 </View>
 
-                {isReply ? (
-                    <View style={styles.replyContextRow}>
-                        <Ionicons name="return-down-forward-outline" size={13} color={Colors.textMuted} />
-                        <Text style={styles.replyContextText}>Replied to a thread</Text>
-                    </View>
-                ) : null}
+                {!isPending && onOpenThread ? (
+                    <Pressable
+                        testID={`open-thread-${post.id}`}
+                        accessibilityRole="button"
+                        accessibilityLabel="Open thread"
+                        onPress={() => onOpenThread(post)}
+                        style={({pressed}) => (pressed ? styles.bodyPressed : null)}
+                    >
+                        {isReply && !hideReplyContext ? (
+                            <View style={styles.replyContextRow}>
+                                <Ionicons name="return-down-forward-outline" size={13} color={Colors.textMuted} />
+                                <Text style={styles.replyContextText}>Replied to a thread</Text>
+                            </View>
+                        ) : null}
 
-                <Text
-                    style={[styles.messageText, isSending ? styles.messageTextSending : null]}
-                    testID={`message-body-${post.id}`}
-                >
-                    {post.message}
-                </Text>
+                        <Text
+                            style={styles.messageText}
+                            testID={`message-body-${post.id}`}
+                        >
+                            {post.message}
+                        </Text>
+                    </Pressable>
+                ) : (
+                    <>
+                        {isReply && !hideReplyContext ? (
+                            <View style={styles.replyContextRow}>
+                                <Ionicons name="return-down-forward-outline" size={13} color={Colors.textMuted} />
+                                <Text style={styles.replyContextText}>Replied to a thread</Text>
+                            </View>
+                        ) : null}
+
+                        <Text
+                            style={[styles.messageText, isSending ? styles.messageTextSending : null]}
+                            testID={`message-body-${post.id}`}
+                        >
+                            {post.message}
+                        </Text>
+                    </>
+                )}
 
                 {isSending ? (
                     <Text style={styles.sendingStatus} testID={`message-sending-${post.id}`}>
@@ -122,6 +152,28 @@ export function MessageItem({
                             <Ionicons name="close" size={16} color={Colors.textSecondary} />
                         </Pressable>
                     </View>
+                ) : null}
+
+                {!isPending && !isReply && replyCount > 0 && onOpenThread ? (
+                    <Pressable
+                        testID={`thread-replies-button-${post.id}`}
+                        accessibilityRole="button"
+                        accessibilityLabel={replyCount === 1 ? 'View 1 reply' : `View ${replyCount} replies`}
+                        onPress={() => onOpenThread(post)}
+                        style={({pressed}) => [
+                            styles.threadBar,
+                            pressed ? styles.chipPressed : null,
+                        ]}
+                    >
+                        <Ionicons name="chatbubbles-outline" size={14} color={Colors.primary} />
+                        <Text
+                            style={styles.replyCountText}
+                            testID={`post-reply-count-${post.id}`}
+                        >
+                            {replyCount === 1 ? '1 reply' : `${replyCount} replies`}
+                        </Text>
+                        <Ionicons name="chevron-forward" size={14} color={Colors.primary} />
+                    </Pressable>
                 ) : null}
 
                 {!isPending ? (
@@ -167,26 +219,28 @@ export function MessageItem({
                             <Ionicons name="happy-outline" size={15} color={Colors.textSecondary} />
                         </Pressable>
 
-                        <Pressable
-                            testID={`reply-post-${post.id}`}
-                            accessibilityRole="button"
-                            accessibilityLabel="Reply to message"
-                            onPress={() => onReplyPress(post)}
-                            style={({pressed}) => [
-                                styles.actionChip,
-                                pressed ? styles.chipPressed : null,
-                            ]}
-                        >
-                            <Ionicons name="chatbubble-outline" size={14} color={Colors.textSecondary} />
-                            {!isReply && replyCount > 0 ? (
-                                <Text
-                                    style={styles.replyCountText}
-                                    testID={`post-reply-count-${post.id}`}
-                                >
-                                    {replyCount === 1 ? '1 reply' : `${replyCount} replies`}
-                                </Text>
-                            ) : null}
-                        </Pressable>
+                        {onReplyPress ? (
+                            <Pressable
+                                testID={`reply-post-${post.id}`}
+                                accessibilityRole="button"
+                                accessibilityLabel="Reply to message"
+                                onPress={() => onReplyPress(post)}
+                                style={({pressed}) => [
+                                    styles.actionChip,
+                                    pressed ? styles.chipPressed : null,
+                                ]}
+                            >
+                                <Ionicons name="chatbubble-outline" size={14} color={Colors.textSecondary} />
+                                {!onOpenThread && !isReply && replyCount > 0 ? (
+                                    <Text
+                                        style={styles.replyCountText}
+                                        testID={`post-reply-count-${post.id}`}
+                                    >
+                                        {replyCount === 1 ? '1 reply' : `${replyCount} replies`}
+                                    </Text>
+                                ) : null}
+                            </Pressable>
+                        ) : null}
                     </View>
                 ) : null}
             </View>
@@ -344,6 +398,20 @@ const styles = StyleSheet.create({
         fontSize: 12,
         fontWeight: '600',
         color: Colors.primary,
+    },
+    threadBar: {
+        alignSelf: 'flex-start',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        marginTop: Spacing.xs + 2,
+        paddingHorizontal: Spacing.sm + 2,
+        paddingVertical: 5,
+        borderRadius: Radii.sm,
+        backgroundColor: Colors.primarySoft,
+    },
+    bodyPressed: {
+        opacity: 0.75,
     },
     chipPressed: {
         opacity: 0.7,

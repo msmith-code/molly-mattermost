@@ -47,6 +47,8 @@ export type WorkspaceContextValue = {
     markChannelViewed: (channelId: string) => Promise<void>;
     setActiveChannelId: (channelId: string | null) => void;
     ensureUsersLoaded: (userIds: string[]) => Promise<void>;
+    notifyThreadReplyCount: (rootId: string, replyCount: number) => void;
+    subscribeThreadReplyCount: (listener: (rootId: string, replyCount: number) => void) => () => void;
 };
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
@@ -111,6 +113,7 @@ export function WorkspaceProvider({
     const usersByIdRef = useRef<Record<string, UserProfile>>({});
     const inFlightUserIdsRef = useRef<Set<string>>(new Set());
     const channelsByIdRef = useRef<Record<string, Channel>>({});
+    const threadReplyCountListenersRef = useRef<Set<(rootId: string, replyCount: number) => void>>(new Set());
     const mountedRef = useRef(true);
 
     useEffect(() => {
@@ -385,6 +388,25 @@ export function WorkspaceProvider({
         setActiveChannelIdState(channelId);
         activeChannelIdRef.current = channelId;
     }, []);
+
+    const notifyThreadReplyCount = useCallback((rootId: string, replyCount: number) => {
+        if (!rootId) {
+            return;
+        }
+        threadReplyCountListenersRef.current.forEach((listener) => {
+            listener(rootId, Math.max(0, replyCount));
+        });
+    }, []);
+
+    const subscribeThreadReplyCount = useCallback(
+        (listener: (rootId: string, replyCount: number) => void) => {
+            threadReplyCountListenersRef.current.add(listener);
+            return () => {
+                threadReplyCountListenersRef.current.delete(listener);
+            };
+        },
+        [],
+    );
 
     // Wire real-time WebSocket event stream
     useEffect(() => {
@@ -781,6 +803,8 @@ export function WorkspaceProvider({
         markChannelViewed,
         setActiveChannelId,
         ensureUsersLoaded,
+        notifyThreadReplyCount,
+        subscribeThreadReplyCount,
     }), [
         teams,
         teamUnreadsByTeam,
@@ -802,6 +826,8 @@ export function WorkspaceProvider({
         markChannelViewed,
         setActiveChannelId,
         ensureUsersLoaded,
+        notifyThreadReplyCount,
+        subscribeThreadReplyCount,
     ]);
 
     return (

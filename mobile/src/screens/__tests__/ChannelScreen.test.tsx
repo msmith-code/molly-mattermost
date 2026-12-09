@@ -285,6 +285,7 @@ describe('ChannelScreen', () => {
         };
 
         const setOptions = jest.fn();
+        const navigate = jest.fn();
 
         const renderScreen = () => render(
             <SafeAreaProvider initialMetrics={initialMetrics}>
@@ -292,7 +293,7 @@ describe('ChannelScreen', () => {
                     <WorkspaceProvider teamStorage={teamStorage}>
                         <ChannelScreen
                             route={{key: 'ChannelDetail-1', name: 'ChannelDetail', params: {channelId: 'ch-1'}}}
-                            navigation={{setOptions}}
+                            navigation={{navigate, setOptions}}
                         />
                     </WorkspaceProvider>
                 </AuthProvider>
@@ -307,6 +308,7 @@ describe('ChannelScreen', () => {
             addReactionSpy,
             removeReactionSpy,
             emit,
+            navigate,
             setOptions,
             renderScreen,
         };
@@ -325,7 +327,10 @@ describe('ChannelScreen', () => {
         });
 
         expect(setOptions).toHaveBeenCalledWith({title: '# Town Square'});
-        expect(getChannelPostsSpy).toHaveBeenCalledWith('ch-1', {perPage: 30});
+        expect(getChannelPostsSpy).toHaveBeenCalledWith('ch-1', {
+            perPage: 30,
+            collapsedThreads: true,
+        });
         expect(viewChannelSpy).toHaveBeenCalledWith('ch-1', '');
 
         // Day separators rendered for both days
@@ -358,7 +363,11 @@ describe('ChannelScreen', () => {
             expect(getByTestId('timeline-beginning')).toBeTruthy();
         });
 
-        expect(getChannelPostsSpy).toHaveBeenCalledWith('ch-1', {before: 'post-1', perPage: 30});
+        expect(getChannelPostsSpy).toHaveBeenCalledWith('ch-1', {
+            before: 'post-1',
+            perPage: 30,
+            collapsedThreads: true,
+        });
     });
 
     it('sends optimistic messages with pending state, handles error, and supports retry', async () => {
@@ -415,7 +424,7 @@ describe('ChannelScreen', () => {
     it('supports reply-count-aware post creation from the composer', async () => {
         const {createPostSpy, renderScreen} = setup();
 
-        const {getByTestId, getByText} = await renderScreen();
+        const {getByTestId, queryByText} = await renderScreen();
 
         await waitFor(() => {
             expect(getByTestId('post-reply-count-post-1').props.children).toBe('1 reply');
@@ -431,8 +440,8 @@ describe('ChannelScreen', () => {
         await fireEvent.press(getByTestId('message-send-button'));
 
         await waitFor(() => {
-            expect(getByText('Count me in!')).toBeTruthy();
             expect(getByTestId('post-reply-count-post-1').props.children).toBe('2 replies');
+            expect(queryByText('Count me in!')).toBeNull();
         });
 
         expect(createPostSpy).toHaveBeenCalledWith(expect.objectContaining({
@@ -440,6 +449,160 @@ describe('ChannelScreen', () => {
             message: 'Count me in!',
             root_id: 'post-1',
         }));
+    });
+
+    it('navigates to ThreadDetail when tapping a post or its reply count', async () => {
+        const {navigate, renderScreen} = setup({
+            order: ['post-reply', 'post-2', 'post-1'],
+            posts: {
+                'post-reply': {
+                    ...initialPost2,
+                    id: 'post-reply',
+                    create_at: now - 30_000,
+                    root_id: 'post-1',
+                    message: 'A thread reply in channel',
+                },
+                'post-2': initialPost2,
+                'post-1': initialPost1,
+            },
+            next_post_id: '',
+            prev_post_id: '',
+        });
+
+        const {getByTestId} = await renderScreen();
+
+        await waitFor(() => {
+            expect(getByTestId('thread-replies-button-post-1')).toBeTruthy();
+        });
+
+        // Tapping the reply count pill opens the root post's thread
+        await fireEvent.press(getByTestId('thread-replies-button-post-1'));
+        expect(navigate).toHaveBeenCalledWith('ThreadDetail', {
+            channelId: 'ch-1',
+            rootId: 'post-1',
+        });
+
+        // Tapping a post without replies opens a thread for that post
+        await fireEvent.press(getByTestId('open-thread-post-2'));
+        expect(navigate).toHaveBeenCalledWith('ThreadDetail', {
+            channelId: 'ch-1',
+            rootId: 'post-2',
+        });
+
+        // Tapping a reply post opens its root thread
+        await fireEvent.press(getByTestId('open-thread-post-reply'));
+        expect(navigate).toHaveBeenLastCalledWith('ThreadDetail', {
+            channelId: 'ch-1',
+            rootId: 'post-1',
+        });
+    });
+
+    it('derives reply count pill from inline replies when server returns reply_count 0', async () => {
+        const {renderScreen} = setup({
+            order: ['reply-2', 'reply-1', 'root-0'],
+            posts: {
+                'root-0': {
+                    ...initialPost1,
+                    id: 'root-0',
+                    reply_count: 0,
+                },
+                'reply-1': {
+                    ...initialPost2,
+                    id: 'reply-1',
+                    create_at: yesterdayTs + 1000,
+                    root_id: 'root-0',
+                    message: 'First inline reply',
+                },
+                'reply-2': {
+                    ...initialPost2,
+                    id: 'reply-2',
+                    create_at: yesterdayTs + 2000,
+                    root_id: 'root-0',
+                    message: 'Second inline reply',
+                },
+            },
+            next_post_id: '',
+            prev_post_id: '',
+        });
+
+        const {getByTestId} = await renderScreen();
+
+        await waitFor(() => {
+            expect(getByTestId('thread-replies-button-root-0')).toBeTruthy();
+            expect(getByTestId('post-reply-count-root-0').props.children).toBe('2 replies');
+        });
+    });
+
+    it('updates root reply count without rendering live WebSocket thread replies inline', async () => {
+        const {emit, renderScreen} = setup();
+
+        const {getByTestId, queryByText} = await renderScreen();
+
+        await waitFor(() => {
+            expect(getByTestId('post-reply-count-post-1').props.children).toBe('1 reply');
+        });
+
+        // Live thread reply arrives from another client (e.g. web app)
+        await act(async () => {
+            emit({
+                event: 'posted',
+                seq: 1,
+                broadcast: {channel_id: 'ch-1', team_id: 'team-1'},
+                data: {
+                    post: JSON.stringify({
+                        id: 'reply-ws-1',
+                        create_at: now + 3000,
+                        update_at: now + 3000,
+                        edit_at: 0,
+                        delete_at: 0,
+                        is_pinned: false,
+                        user_id: 'user-bob',
+                        channel_id: 'ch-1',
+                        root_id: 'post-1',
+                        message: 'Reply from web app',
+                        type: '',
+                        props: {},
+                        hashtags: '',
+                        reply_count: 0,
+                    }),
+                },
+            });
+        });
+
+        await waitFor(() => {
+            expect(getByTestId('post-reply-count-post-1').props.children).toBe('2 replies');
+        });
+        expect(queryByText('Reply from web app')).toBeNull();
+
+        // Editing that reply also must not insert it inline in the channel timeline
+        await act(async () => {
+            emit({
+                event: 'post_edited',
+                seq: 2,
+                broadcast: {channel_id: 'ch-1'},
+                data: {
+                    post: JSON.stringify({
+                        id: 'reply-ws-1',
+                        create_at: now + 3000,
+                        update_at: now + 4000,
+                        edit_at: now + 4000,
+                        delete_at: 0,
+                        is_pinned: false,
+                        user_id: 'user-bob',
+                        channel_id: 'ch-1',
+                        root_id: 'post-1',
+                        message: 'Reply from web app (edited)',
+                        type: '',
+                        props: {},
+                        hashtags: '',
+                        reply_count: 0,
+                    }),
+                },
+            });
+        });
+
+        expect(queryByText('Reply from web app (edited)')).toBeNull();
+        expect(getByTestId('post-reply-count-post-1').props.children).toBe('2 replies');
     });
 
     it('toggles reactions via chip tap and reaction picker modal, and rolls back on failure', async () => {

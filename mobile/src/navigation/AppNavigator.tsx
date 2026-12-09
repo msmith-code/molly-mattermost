@@ -10,6 +10,7 @@ import {AccountScreen} from '../screens/AccountScreen';
 import {ChannelScreen} from '../screens/ChannelScreen';
 import {ChannelsScreen} from '../screens/ChannelsScreen';
 import {LoginScreen} from '../screens/LoginScreen';
+import {ThreadScreen} from '../screens/ThreadScreen';
 import {ThreadsScreen} from '../screens/ThreadsScreen';
 import {WorkspaceProvider, useWorkspace} from '../store/WorkspaceContext';
 import {Colors, Spacing} from '../theme/colors';
@@ -21,6 +22,7 @@ export type AuthStackParamList = {
 export type ChannelsStackParamList = {
     ChannelsList: undefined;
     ChannelDetail: {channelId: string};
+    ThreadDetail: {channelId: string; rootId: string};
 };
 
 export type MainTabParamList = {
@@ -51,6 +53,11 @@ function ChannelsStackNavigator(): React.JSX.Element {
                 name="ChannelDetail"
                 component={ChannelScreen}
                 options={{title: 'Channel'}}
+            />
+            <ChannelsStack.Screen
+                name="ThreadDetail"
+                component={ThreadScreen}
+                options={{title: 'Thread'}}
             />
         </ChannelsStack.Navigator>
     );

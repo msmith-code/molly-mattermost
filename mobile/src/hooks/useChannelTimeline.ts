@@ -59,7 +59,7 @@ function findBoundaryPostIds(postList: PostList): {oldestId: string; newestId: s
 
 export function useChannelTimeline(channelId: string): ChannelTimelineState {
     const {status, user, client, webSocket} = useAuth();
-    const {ensureUsersLoaded} = useWorkspace();
+    const {ensureUsersLoaded, subscribeThreadReplyCount} = useWorkspace();
 
     const [postsById, setPostsById] = useState<Record<string, Post>>({});
     const [pendingPostsById, setPendingPostsById] = useState<Record<string, TimelinePost>>({});
@@ -79,6 +79,7 @@ export function useChannelTimeline(channelId: string): ChannelTimelineState {
     const hasMoreOlderRef = useRef<boolean>(false);
     const isLoadingOlderRef = useRef<boolean>(false);
     const pendingCounterRef = useRef<number>(0);
+    const seenReplyIdsRef = useRef<Set<string>>(new Set());
     const mountedRef = useRef<boolean>(true);
 
     useEffect(() => {
@@ -118,6 +119,22 @@ export function useChannelTimeline(channelId: string): ChannelTimelineState {
             const next: Record<string, Post> = mode === 'replace' ? {} : {...prev};
             for (const post of incomingPosts) {
                 next[post.id] = post;
+            }
+            // Derive reply counts from any inline replies when the server omits reply_count.
+            const replyCountsByRoot: Record<string, number> = {};
+            for (const post of Object.values(next)) {
+                if (post.delete_at === 0 && post.root_id) {
+                    replyCountsByRoot[post.root_id] = (replyCountsByRoot[post.root_id] ?? 0) + 1;
+                }
+            }
+            for (const [rootId, inlineCount] of Object.entries(replyCountsByRoot)) {
+                const rootPost = next[rootId];
+                if (rootPost && (rootPost.reply_count ?? 0) < inlineCount) {
+                    next[rootId] = {
+                        ...rootPost,
+                        reply_count: inlineCount,
+                    };
+                }
             }
             return next;
         });
@@ -172,24 +189,35 @@ export function useChannelTimeline(channelId: string): ChannelTimelineState {
             });
         }
 
-        setPostsById((prev) => {
-            const alreadyExists = Boolean(prev[post.id]);
-            const next: Record<string, Post> = {
-                ...prev,
-                [post.id]: post,
-            };
-
-            if (!alreadyExists && post.root_id && next[post.root_id]) {
-                const rootPost = next[post.root_id];
-                next[post.root_id] = {
-                    ...rootPost,
-                    reply_count: (rootPost.reply_count ?? 0) + 1,
-                    last_reply_at: Math.max(rootPost.last_reply_at ?? 0, post.create_at),
-                };
+        // With collapsedThreads=true, thread replies stay collapsed into their root post
+        // rather than appearing inline in the channel timeline.
+        if (post.root_id) {
+            if (seenReplyIdsRef.current.has(post.id)) {
+                return;
             }
+            seenReplyIdsRef.current.add(post.id);
 
-            return next;
-        });
+            setPostsById((prev) => {
+                const rootPost = prev[post.root_id];
+                if (!rootPost) {
+                    return prev;
+                }
+                return {
+                    ...prev,
+                    [post.root_id]: {
+                        ...rootPost,
+                        reply_count: (rootPost.reply_count ?? 0) + 1,
+                        last_reply_at: Math.max(rootPost.last_reply_at ?? 0, post.create_at),
+                    },
+                };
+            });
+            return;
+        }
+
+        setPostsById((prev) => ({
+            ...prev,
+            [post.id]: post,
+        }));
 
         if (post.metadata?.reactions !== undefined) {
             setReactionsByPostId((prev) => ({
@@ -225,6 +253,7 @@ export function useChannelTimeline(channelId: string): ChannelTimelineState {
             newestPostIdRef.current = '';
             hasMoreOlderRef.current = false;
             isLoadingOlderRef.current = false;
+            seenReplyIdsRef.current.clear();
         }
 
         setIsLoadingInitial(true);
@@ -234,6 +263,7 @@ export function useChannelTimeline(channelId: string): ChannelTimelineState {
         try {
             const postList = await client.getChannelPosts(channelId, {
                 perPage: DEFAULT_PAGE_SIZE,
+                collapsedThreads: true,
             });
 
             if (!mountedRef.current) {
@@ -273,6 +303,7 @@ export function useChannelTimeline(channelId: string): ChannelTimelineState {
             const postList = await client.getChannelPosts(channelId, {
                 before: oldestPostIdRef.current,
                 perPage: DEFAULT_PAGE_SIZE,
+                collapsedThreads: true,
             });
 
             if (!mountedRef.current) {
@@ -307,6 +338,7 @@ export function useChannelTimeline(channelId: string): ChannelTimelineState {
             const postList = await client.getChannelPosts(channelId, {
                 after: newestPostIdRef.current,
                 perPage: DEFAULT_PAGE_SIZE,
+                collapsedThreads: true,
             });
 
             if (!mountedRef.current) {
@@ -556,17 +588,22 @@ export function useChannelTimeline(channelId: string): ChannelTimelineState {
                     return;
                 }
 
+                seenReplyIdsRef.current.delete(postId);
+
                 setPostsById((prev) => {
                     const existing = prev[postId];
-                    if (!existing) {
+                    const deletedRootId = existing?.root_id || post?.root_id || '';
+                    if (!existing && (!deletedRootId || !prev[deletedRootId])) {
                         return prev;
                     }
                     const next = {...prev};
-                    delete next[postId];
+                    if (existing) {
+                        delete next[postId];
+                    }
 
-                    if (existing.root_id && next[existing.root_id]) {
-                        const rootPost = next[existing.root_id];
-                        next[existing.root_id] = {
+                    if (deletedRootId && next[deletedRootId]) {
+                        const rootPost = next[deletedRootId];
+                        next[deletedRootId] = {
                             ...rootPost,
                             reply_count: Math.max(0, (rootPost.reply_count ?? 0) - 1),
                         };
@@ -618,12 +655,28 @@ export function useChannelTimeline(channelId: string): ChannelTimelineState {
         const unsubscribeMissed = webSocket.onMissedEvents(() => {
             void loadNewer();
         });
+        const unsubscribeThreadCount = subscribeThreadReplyCount((rootId, replyCount) => {
+            setPostsById((prev) => {
+                const target = prev[rootId];
+                if (!target || target.reply_count === replyCount) {
+                    return prev;
+                }
+                return {
+                    ...prev,
+                    [rootId]: {
+                        ...target,
+                        reply_count: replyCount,
+                    },
+                };
+            });
+        });
 
         return () => {
             unsubscribeEvent();
             unsubscribeMissed();
+            unsubscribeThreadCount();
         };
-    }, [channelId, loadNewer, status, upsertConfirmedPost, webSocket]);
+    }, [channelId, loadNewer, status, subscribeThreadReplyCount, upsertConfirmedPost, webSocket]);
 
     const timelineItems = useMemo(() => {
         const combinedPosts: TimelinePost[] = [

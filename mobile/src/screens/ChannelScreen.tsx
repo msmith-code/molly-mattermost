@@ -29,7 +29,7 @@ export type ChannelScreenProps = {
     route: NativeStackScreenProps<ChannelsStackParamList, 'ChannelDetail'>['route'];
     navigation: Pick<
         NativeStackScreenProps<ChannelsStackParamList, 'ChannelDetail'>['navigation'],
-        'setOptions'
+        'navigate' | 'setOptions'
     >;
 };
 
@@ -119,6 +119,14 @@ export function ChannelScreen({route, navigation}: ChannelScreenProps): React.JS
         });
     }, [channelId, user, usersById]);
 
+    const handleOpenThread = useCallback((post: TimelinePost) => {
+        const rootId = post.root_id || post.id;
+        navigation.navigate('ThreadDetail', {
+            channelId: post.channel_id || channelId,
+            rootId,
+        });
+    }, [channelId, navigation]);
+
     const handleOpenReactionPicker = useCallback((postId: string) => {
         setReactionPickerState({channelId, postId});
     }, [channelId]);
@@ -162,6 +170,7 @@ export function ChannelScreen({route, navigation}: ChannelScreenProps): React.JS
                     onToggleReaction={handleToggleReaction}
                     onOpenReactionPicker={handleOpenReactionPicker}
                     onReplyPress={handleReplyPress}
+                    onOpenThread={handleOpenThread}
                     onRetryPendingPost={handleRetryPending}
                     onDismissPendingPost={dismissPendingPost}
                 />
@@ -176,6 +185,7 @@ export function ChannelScreen({route, navigation}: ChannelScreenProps): React.JS
         currentUserId,
         dismissPendingPost,
         handleOpenReactionPicker,
+        handleOpenThread,
         handleReplyPress,
         handleRetryPending,
         handleToggleReaction,
