@@ -79,6 +79,7 @@ export function useChannelTimeline(channelId: string): ChannelTimelineState {
     const hasMoreOlderRef = useRef<boolean>(false);
     const isLoadingOlderRef = useRef<boolean>(false);
     const pendingCounterRef = useRef<number>(0);
+    const seenReplyIdsRef = useRef<Set<string>>(new Set());
     const mountedRef = useRef<boolean>(true);
 
     useEffect(() => {
@@ -188,24 +189,35 @@ export function useChannelTimeline(channelId: string): ChannelTimelineState {
             });
         }
 
-        setPostsById((prev) => {
-            const alreadyExists = Boolean(prev[post.id]);
-            const next: Record<string, Post> = {
-                ...prev,
-                [post.id]: post,
-            };
-
-            if (!alreadyExists && post.root_id && next[post.root_id]) {
-                const rootPost = next[post.root_id];
-                next[post.root_id] = {
-                    ...rootPost,
-                    reply_count: (rootPost.reply_count ?? 0) + 1,
-                    last_reply_at: Math.max(rootPost.last_reply_at ?? 0, post.create_at),
-                };
+        // With collapsedThreads=true, thread replies stay collapsed into their root post
+        // rather than appearing inline in the channel timeline.
+        if (post.root_id) {
+            if (seenReplyIdsRef.current.has(post.id)) {
+                return;
             }
+            seenReplyIdsRef.current.add(post.id);
 
-            return next;
-        });
+            setPostsById((prev) => {
+                const rootPost = prev[post.root_id];
+                if (!rootPost) {
+                    return prev;
+                }
+                return {
+                    ...prev,
+                    [post.root_id]: {
+                        ...rootPost,
+                        reply_count: (rootPost.reply_count ?? 0) + 1,
+                        last_reply_at: Math.max(rootPost.last_reply_at ?? 0, post.create_at),
+                    },
+                };
+            });
+            return;
+        }
+
+        setPostsById((prev) => ({
+            ...prev,
+            [post.id]: post,
+        }));
 
         if (post.metadata?.reactions !== undefined) {
             setReactionsByPostId((prev) => ({
@@ -241,6 +253,7 @@ export function useChannelTimeline(channelId: string): ChannelTimelineState {
             newestPostIdRef.current = '';
             hasMoreOlderRef.current = false;
             isLoadingOlderRef.current = false;
+            seenReplyIdsRef.current.clear();
         }
 
         setIsLoadingInitial(true);
@@ -574,6 +587,8 @@ export function useChannelTimeline(channelId: string): ChannelTimelineState {
                 if (post?.channel_id && post.channel_id !== channelId) {
                     return;
                 }
+
+                seenReplyIdsRef.current.delete(postId);
 
                 setPostsById((prev) => {
                     const existing = prev[postId];

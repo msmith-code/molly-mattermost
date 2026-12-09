@@ -424,7 +424,7 @@ describe('ChannelScreen', () => {
     it('supports reply-count-aware post creation from the composer', async () => {
         const {createPostSpy, renderScreen} = setup();
 
-        const {getByTestId, getByText} = await renderScreen();
+        const {getByTestId, queryByText} = await renderScreen();
 
         await waitFor(() => {
             expect(getByTestId('post-reply-count-post-1').props.children).toBe('1 reply');
@@ -440,8 +440,8 @@ describe('ChannelScreen', () => {
         await fireEvent.press(getByTestId('message-send-button'));
 
         await waitFor(() => {
-            expect(getByText('Count me in!')).toBeTruthy();
             expect(getByTestId('post-reply-count-post-1').props.children).toBe('2 replies');
+            expect(queryByText('Count me in!')).toBeNull();
         });
 
         expect(createPostSpy).toHaveBeenCalledWith(expect.objectContaining({
@@ -531,6 +531,78 @@ describe('ChannelScreen', () => {
             expect(getByTestId('thread-replies-button-root-0')).toBeTruthy();
             expect(getByTestId('post-reply-count-root-0').props.children).toBe('2 replies');
         });
+    });
+
+    it('updates root reply count without rendering live WebSocket thread replies inline', async () => {
+        const {emit, renderScreen} = setup();
+
+        const {getByTestId, queryByText} = await renderScreen();
+
+        await waitFor(() => {
+            expect(getByTestId('post-reply-count-post-1').props.children).toBe('1 reply');
+        });
+
+        // Live thread reply arrives from another client (e.g. web app)
+        await act(async () => {
+            emit({
+                event: 'posted',
+                seq: 1,
+                broadcast: {channel_id: 'ch-1', team_id: 'team-1'},
+                data: {
+                    post: JSON.stringify({
+                        id: 'reply-ws-1',
+                        create_at: now + 3000,
+                        update_at: now + 3000,
+                        edit_at: 0,
+                        delete_at: 0,
+                        is_pinned: false,
+                        user_id: 'user-bob',
+                        channel_id: 'ch-1',
+                        root_id: 'post-1',
+                        message: 'Reply from web app',
+                        type: '',
+                        props: {},
+                        hashtags: '',
+                        reply_count: 0,
+                    }),
+                },
+            });
+        });
+
+        await waitFor(() => {
+            expect(getByTestId('post-reply-count-post-1').props.children).toBe('2 replies');
+        });
+        expect(queryByText('Reply from web app')).toBeNull();
+
+        // Editing that reply also must not insert it inline in the channel timeline
+        await act(async () => {
+            emit({
+                event: 'post_edited',
+                seq: 2,
+                broadcast: {channel_id: 'ch-1'},
+                data: {
+                    post: JSON.stringify({
+                        id: 'reply-ws-1',
+                        create_at: now + 3000,
+                        update_at: now + 4000,
+                        edit_at: now + 4000,
+                        delete_at: 0,
+                        is_pinned: false,
+                        user_id: 'user-bob',
+                        channel_id: 'ch-1',
+                        root_id: 'post-1',
+                        message: 'Reply from web app (edited)',
+                        type: '',
+                        props: {},
+                        hashtags: '',
+                        reply_count: 0,
+                    }),
+                },
+            });
+        });
+
+        expect(queryByText('Reply from web app (edited)')).toBeNull();
+        expect(getByTestId('post-reply-count-post-1').props.children).toBe('2 replies');
     });
 
     it('toggles reactions via chip tap and reaction picker modal, and rolls back on failure', async () => {
